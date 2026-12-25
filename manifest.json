@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "categories": ["agents", "developers"],
@@ -11,7 +11,7 @@
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgment-dev/Tisty",
+  "repository": "https://github.com/rgment-dev/tisty-plugin-agents",
   "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
