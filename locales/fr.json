@@ -1,8 +1,8 @@
 {
   "name": "Agents",
-  "description": "Règles, skills, hooks et mémoires pour chaque assistant, gardés dans le dossier AGENTS et écrits dans les fichiers de chacun seulement après ton accord.",
+  "description": "Les règles, skills, hooks et mémoires de tes assistants, dans le dossier AGENTS. Tisty demande avant d'écrire dans leurs fichiers, puis garde tes règles et tes skills à jour.",
   "keywords": ["règles", "skills", "hooks", "mémoire", "assistants", "AGENTS.md"],
-  "about": "Les règles, skills, hooks et mémoires de tes assistants, au même endroit.\n\nAu-dessus de chaque fichier, tu vois à qui il s'adresse, où il est écrit, s'il est à jour et combien il sert. Si un fichier a changé hors de Tisty, tu compares les deux versions et tu choisis celle qui reste.\n\nRien n'est écrit dans les fichiers d'un assistant avant que tu approuves ce que Tisty te montre. Si tu la désactives, ce qui était déjà écrit reste tel quel. Elle ne se connecte jamais à Internet.",
+  "about": "Les règles, skills, hooks et mémoires de tes assistants, au même endroit.\n\nAu-dessus de chaque fichier, tu vois à qui il s'adresse, où il est écrit et s'il est à jour, et combien servent tes skills et tes hooks. Si un fichier a changé hors de Tisty, tu compares les deux versions et tu choisis celle qui reste.\n\nTisty demande avant d'écrire dans les fichiers d'un assistant. Si tu choisis de les garder synchronisés, ce que tu changes dans une règle ou un skill est écrit sans redemander. Si tu désactives l'extension, ce qui était déjà écrit reste tel quel. Elle ne se connecte jamais à Internet.",
   "permissions": {
     "docs.read": "Lire les règles, skills, hooks et la mémoire du dossier AGENTS.",
     "docs.locked": "Montrer aussi tes règles, skills, hooks et ta mémoire verrouillés, sans les modifier.",

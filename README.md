@@ -1,20 +1,21 @@
 # Agents
 
 Tisty's official plugin for assistants: their rules, skills, hooks and memory,
-kept in the AGENTS folder and written to each assistant's files only after the
-person approves them.
+kept in the AGENTS folder. Tisty asks before it writes to an assistant's files, and
+then keeps up to date the rules and skills the person chose to sync.
 
-- Over each file, a card: whom it reaches, where it is written, how it stands and
-  how much it is used.
+- Over each file, a card: whom it reaches, where it is written and how it stands, and
+  how much a skill or a hook is used.
 - When a file changed outside Tisty, compare it there and choose which side stays.
 - Copy a rule to an assistant, change whom a skill is for, register a hook,
   try it once or take it out.
 - In the sidebar, the AGENTS folder by skills, rules and hooks.
 
-Tisty draws the first line of the card, every question and every row: the plugin
-asks, and nothing is written outside Tisty without a yes to what Tisty shows. It
-never reaches the network and brings no libraries. Turned off, the files already
-written stay as they are.
+Tisty draws the first line of the card, every question and every row: what the
+plugin asks to write outside Tisty waits for a yes to what Tisty shows. What the
+person changes in a synced rule or skill is written by Tisty itself, with no new
+question. The plugin never reaches the network and brings no libraries. Turned off,
+the files already written stay as they are.
 
 ## What is where
 

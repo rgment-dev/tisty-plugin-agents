@@ -8,3 +8,4 @@ each thing they would notice.
 - The first version published from a repository of its own. It does the same as the one
   that came with Tisty.
 - Each permission says all that it is for.
+- The description says when Tisty asks before it writes, and when it does not ask again.

@@ -1,6 +1,6 @@
 {
   "name": "Agents",
-  "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
+  "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
   "commands": {
     "rule-new": "New rule, for all your computers",
     "skill-new": "New skill",
