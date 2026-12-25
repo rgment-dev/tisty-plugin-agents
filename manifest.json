@@ -20,22 +20,22 @@
       "id": "docs.read",
       "required": true,
       "root": "agents",
-      "why": "Read the rules, skills and hooks kept in the AGENTS folder."
+      "why": "Read the rules, skills, hooks and memory kept in the AGENTS folder."
     },
     {
       "id": "docs.locked",
       "required": false,
-      "why": "Show your locked rules, skills and hooks too, without changing them."
+      "why": "Show your locked rules, skills, hooks and memory too, without changing them."
     },
     {
       "id": "agents.read",
       "required": true,
-      "why": "Show how your rules, skills and hooks stand on this computer and how much they are used."
+      "why": "Show how your rules, skills, hooks and memory stand on this computer, and how much your skills and hooks are used."
     },
     {
       "id": "agents.resolve",
       "required": true,
-      "why": "Compare your documents with your assistants' files and let you choose which side stays."
+      "why": "Compare your documents with your assistants' files, show you the copies kept of them, and let you choose which side stays or put a copy back."
     },
     {
       "id": "agents.write",
@@ -45,17 +45,17 @@
     {
       "id": "agents.hooks",
       "required": true,
-      "why": "Register your hooks in your assistants' files and take them out. It also runs a hook on this computer when you try it, and deletes or puts back the entry you had written yourself."
+      "why": "Make hooks, register them in your assistants' files and take them out. It also runs one on this computer when you try it, and deletes or puts back the entry you had written yourself."
     },
     {
       "id": "platform.wsl",
       "required": false,
-      "why": "Reach the assistants you use inside WSL."
+      "why": "Show your hooks in the assistants you use inside WSL, and register, take out or run them there when you ask. For that it starts a distribution that was stopped."
     },
     {
       "id": "ui.trees",
       "required": true,
-      "why": "Draw the AGENTS folder of the sidebar by rules, skills and hooks."
+      "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory."
     },
     {
       "id": "ui.cards",
@@ -70,7 +70,7 @@
     {
       "id": "ui.open",
       "required": true,
-      "why": "Open what you just made."
+      "why": "Open what you just made, or the rule that was already there."
     },
     {
       "id": "ui.copy",
