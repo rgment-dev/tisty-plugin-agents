@@ -8,7 +8,7 @@
     "docs.locked": "Montrer aussi tes règles, skills, hooks et ta mémoire verrouillés, sans les modifier.",
     "agents.read": "Montrer où en sont tes règles, skills, hooks et ta mémoire sur cet ordinateur, et combien servent tes skills et tes hooks.",
     "agents.resolve": "Comparer tes documents aux fichiers de tes assistants, te montrer les copies gardées de ces fichiers et te laisser choisir lequel reste ou remettre une copie.",
-    "agents.write": "Créer, copier et déplacer règles et skills, même proposés par un assistant, et les écrire dans ses fichiers, ou faire une pause. Supprime aussi ici les copies inchangées d'un skill, avec sauvegarde.",
+    "agents.write": "Créer, copier, déplacer règles et skills, les écrire dans les fichiers de tes assistants, ou suspendre. Crée aussi ce qu'ils proposent et supprime ici les copies inchangées d'un skill (sauvegardées).",
     "agents.hooks": "Créer des hooks, les inscrire dans les fichiers de tes assistants et les retirer. En exécute aussi un sur cet ordinateur quand tu l'essaies, et supprime ou remet l'entrée que tu avais écrite.",
     "agents.import": "Te proposer d'apporter les fichiers que tes assistants ont déjà et qui ne sont pas encore dans le dossier AGENTS.",
     "platform.wsl": "Montrer tes hooks dans les assistants que tu utilises dans WSL, et les y inscrire, retirer ou exécuter quand tu le demandes. Pour cela, démarre une distribution arrêtée.",

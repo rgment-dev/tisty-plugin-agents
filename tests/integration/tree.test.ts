@@ -114,6 +114,13 @@ describe("what the sidebar is told", () => {
     assert.doesNotMatch(JSON.stringify(drawn?.rows), /"old"|"page"/);
   });
 
+  it("offers a new rule alone without ui.open, since the others open the page", async (t) => {
+    const { mine } = await sidebar(t, { without: ["ui.open"] });
+    const said = JSON.stringify(told(mine).at(-1));
+    assert.match(said, /"action":"rule-new"/);
+    assert.doesNotMatch(said, /"action":"(?:skill-new|skill-new-here|hook-new)"/);
+  });
+
   it("asks for no hooks and offers nothing without the permissions", async (t) => {
     const without = ["agents.hooks", "agents.write", "ui.commands"];
     const { mine } = await sidebar(t, { without });

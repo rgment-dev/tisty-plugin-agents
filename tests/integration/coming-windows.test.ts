@@ -5,6 +5,8 @@ import { becomes, called, count, offered, quiet, radio, says, sent } from "../ag
 import { alerted, no } from "../coming.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 
+const WRITTEN = { folder: "{home}/tidy", readers: ["Codex"], change: "add" };
+
 type Page = Awaited<ReturnType<typeof folderPage>>;
 
 const field = (frame: Frame, at: number) => frame.locator("dialog input[type=text]").nth(at);
@@ -107,9 +109,8 @@ describe("the window of a new skill", () => {
 
   it("asks again what it would write when they try again", async (t) => {
     let shut = true;
-    const written = { folder: "{home}/tidy", readers: ["Codex"], change: "add" };
     const { mine, frame, inside } = await skillWindow(t, {
-      "agents.planSkill": () => (shut ? no() : { items: [written], next: null }),
+      "agents.planSkill": () => (shut ? no() : { items: [WRITTEN], next: null }),
     });
     await alerted(frame, "dialog");
     shut = false;
@@ -141,6 +142,17 @@ describe("the window of a new skill", () => {
     await page.inside("Create skill").click();
     await quiet(page.mine);
     assert.deepEqual(sent(page.mine, "agents.createSkill"), [{ ...SKILL, everyone: false }]);
+  });
+
+  it("stays as it is, with what it would write, when Tisty opens it again", async (t) => {
+    const { mine, frame, name, askedToOpen } = await skillWindow(t, {
+      "agents.planSkill": { items: [WRITTEN], next: null },
+    });
+    await name.fill("sweep");
+    await quiet(mine);
+    await askedToOpen("skill");
+    assert.equal(await name.inputValue(), "sweep");
+    assert.equal(await count(frame, ".plan li"), 1);
   });
 
   it("opens none by a name it does not know", async (t) => {

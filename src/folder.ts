@@ -147,7 +147,7 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const opened = (what: string | null | undefined) => {
     const asks = ASKS.find((one) => one === what);
-    if (asks) act.ask(asks);
+    if (asks && asks !== page.asks) act.ask(asks);
   };
 
   onAsked("look.changed", draw);
@@ -157,8 +157,8 @@ export async function start(into: HTMLElement): Promise<void> {
   });
   const told = await hello;
   page.rights = rightsOf(told.permissions);
-  await reads();
   opened(told.folder?.open);
+  await reads();
 }
 
 const into = document.getElementById("root");
