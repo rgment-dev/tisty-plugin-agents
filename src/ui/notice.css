@@ -61,9 +61,10 @@
 .aside.boxed {
   margin-top: 8px;
   padding: 6px 10px;
-  border: 1px solid color-mix(in oklab, var(--tisty-hue-amber) 40%, transparent);
+  /* Over the sheet and not over the notice, whose purple would turn it pink. */
+  border: 1px solid color-mix(in oklab, var(--tisty-hue-amber) 40%, var(--tisty-sheet));
   border-radius: 6px;
-  background: color-mix(in oklab, var(--tisty-hue-amber) 10%, transparent);
+  background: color-mix(in oklab, var(--tisty-hue-amber) 10%, var(--tisty-sheet));
 }
 
 .aside.boxed > .about {

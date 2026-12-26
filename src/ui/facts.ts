@@ -14,7 +14,7 @@ import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
 import { pill, stateOf } from "./pill.ts";
-import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { copiesNamed, copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
 import { triggerSaid } from "./saying/hooks.ts";
 import { fileSaid } from "./saying/places.ts";
 import { costSaid, unseenSaid, usesSaid } from "./saying/skills.ts";
@@ -86,7 +86,7 @@ function folder({ path }: AgentPlace, tools: With) {
     const facts = [
       now.readers.length > 1 && words.t("agentTogether"),
       sizeOf(doc, now, words)?.value,
-      copiesSaid(now, words),
+      copiesNamed(now, words),
     ];
     say(said, facts.filter(Boolean).join(" · ") + (kept.see ? " · " : ""));
     place(told, [said, kept.see]);

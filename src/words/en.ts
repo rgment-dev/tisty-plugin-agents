@@ -552,4 +552,7 @@ export const en = {
   agentsInFolder: "in {{name}}",
   agentDraftApprove: "Approve",
   agentDraftsUnread: "What your agents ask to create could not be read.",
+  agentNoCopies: "no copies",
+  agentCopies_one: "1 copy",
+  agentCopies_other: "{{count}} copies",
 };

@@ -13,10 +13,11 @@ const ANTIGRAVITY_CAP = 24_000;
 export function sizeOf(
   { kind }: AgentDoc,
   { agent, bytes }: Place,
-  { fill }: Speech,
+  words: Speech,
 ): Sized | null {
+  const { fill } = words;
   if (bytes === null) return null;
-  const value = weigh(bytes);
+  const value = weigh(bytes, words);
   if (kind !== "rule") return { value };
   if (agent === "antigravity" && bytes > ANTIGRAVITY_CAP)
     return { value: fill("agentFileOverAntigravity", value), tone: "red" };
@@ -76,10 +77,21 @@ function standsOf(doc: AgentDoc, { t, fill }: Speech): string {
 export const syncsOf = (doc: AgentDoc, words: Speech): string =>
   doc.proposal ? words.fill("agentFileSyncsProposal", standsOf(doc, words)) : standsOf(doc, words);
 
-export function copiesSaid({ copies }: Place, { t, fill, perCount }: Speech): string {
-  if (copies.length === 0) return t("agentFileNone");
-  const said = perCount("agentBackups", copies.length);
-  return copies.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
+const withOriginal = (said: string, { copies }: Place, { fill }: Speech): string =>
+  copies.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
+
+/** How many copies are kept of a file, beside a label that says so. */
+export function copiesSaid(file: Place, words: Speech): string {
+  const many = file.copies.length;
+  if (many === 0) return words.t("agentFileNone");
+  return withOriginal(words.perCount("agentBackups", many), file, words);
+}
+
+/** The same with no label, among other facts of the file. */
+export function copiesNamed(file: Place, words: Speech): string {
+  const many = file.copies.length;
+  if (many === 0) return words.t("agentNoCopies");
+  return withOriginal(words.perCount("agentCopies", many), file, words);
 }
 
 export function noteOf(doc: AgentDoc, place: Place, { t, fill }: Speech): string | null {

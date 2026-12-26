@@ -6,12 +6,14 @@ import { weigh } from "../words/weigh.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 
-const copySaid = ({ pinned, copy, bytes }: AgentBackup, { t, fill }: Speech): string =>
-  [
+const copySaid = ({ pinned, copy, bytes }: AgentBackup, words: Speech): string => {
+  const { t, fill } = words;
+  return [
     pinned ? t("agentCopyFirst") : fill("agentCopyNumber", String(copy)),
-    weigh(bytes),
+    weigh(bytes, words),
     ...(pinned ? [t("agentCopyStays")] : []),
   ].join(" · ");
+};
 
 function row({ copy }: AgentBackup, path: string, { act, redraw }: With) {
   let text: string | null = null;

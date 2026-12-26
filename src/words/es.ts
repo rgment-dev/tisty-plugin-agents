@@ -554,4 +554,7 @@ export const es: Words = {
   agentsInFolder: "en {{name}}",
   agentDraftApprove: "Aprobar",
   agentDraftsUnread: "No se pudo leer lo que tus agentes proponen crear.",
+  agentNoCopies: "sin copias",
+  agentCopies_one: "1 copia",
+  agentCopies_other: "{{count}} copias",
 };
