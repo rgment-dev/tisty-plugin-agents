@@ -52,16 +52,7 @@ for (const name of carried) {
   copyFileSync(join(here, name), join(out, name));
 }
 
-const lock = JSON.parse(readFileSync(join(here, "package-lock.json"), "utf8"));
-const notices = Object.entries(lock.packages)
-  .filter(([path, one]) => path && !one.dev && !one.link)
-  .map(([path, { version }]) => {
-    const licence = readdirSync(join(here, path)).find((name) => /^(licen[cs]e|copying)/i.test(name));
-    if (!licence) throw new Error(`${path} ships no licence file to carry`);
-    return `${path.replace(/^.*node_modules\//, "")} ${version}\n\n${readFileSync(join(here, path, licence), "utf8").trim()}\n`;
-  });
 // The icons are drawn in the code, so their notice is carried by hand.
-notices.push(readFileSync(join(here, "icons-notice.txt"), "utf8").replace(/\r\n/g, "\n"));
-writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
+writeFileSync(join(out, "NOTICES.txt"), readFileSync(join(here, "icons-notice.txt"), "utf8").replace(/\r\n/g, "\n"));
 
 if (!existsSync(join(out, "index.html"))) throw new Error("src/index.html is the page that hears the commands");
