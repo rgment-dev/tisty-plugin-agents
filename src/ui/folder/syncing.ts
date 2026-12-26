@@ -8,7 +8,7 @@ import { button, fact } from "../parts.ts";
 export function syncing({ act }: FolderWith) {
   const title = made("dt");
   const stop = button("link", () => act.setSync(false));
-  const start = button("link", () => act.runSync());
+  const start = button("link", () => act.setSync(true));
   const whole = made("dd");
   const head = made("div", { className: "fact all" }, title, whole);
   const agents = each(

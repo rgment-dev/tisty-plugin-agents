@@ -309,7 +309,6 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
     setHeader: (header) => done(coming.setHeader(id, docPrint(), header)),
     setTrigger: (trigger) => done(coming.setTrigger(id, docPrint(), trigger)),
-    runSync: () => done(agents.runSync()),
     setSync: (on, agent) => done(agents.setSync(on, agent)),
     edit: (on) => tell(coming.setEditing(on)),
     openHistory: () => tell(openHistory(id)),

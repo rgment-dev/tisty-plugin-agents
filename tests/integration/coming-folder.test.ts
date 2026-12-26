@@ -44,16 +44,24 @@ describe("how far the folder has come", () => {
     assert.deepEqual(sent(mine, "agents.runSync"), [{}]);
   });
 
+  it("resumes what was paused when the files are brought with no folder left", async (t) => {
+    const over = checked({ folder: null, consented: true, allOn: false });
+    const { mine, press } = await folderPage(t, over);
+    await press("Bring");
+    assert.deepEqual(sent(mine, "agents.setSync"), [{ on: true }]);
+    assert.deepEqual(sent(mine, "agents.runSync"), []);
+  });
+
   it("says it does not sync once brought, and offers to start", async (t) => {
     const over = checked({ consented: true, allOn: false });
     const { mine, frame, press } = await folderPage(t, over);
     await says(frame, "Not synced with your agents");
     assert.ok(!(await text(frame)).includes("Your agents, in one place"));
     assert.equal(await count(frame, "dl .fact"), 1);
-    for (const name of ["New skill", "New hook", "Look again"])
-      assert.equal(await offered(frame, name), true, name);
+    for (const name of ["New skill", "New hook"]) assert.equal(await offered(frame, name), true, name);
+    assert.equal(await offered(frame, "Look again"), false);
     await press("Sync");
-    assert.deepEqual(sent(mine, "agents.runSync"), [{}]);
+    assert.deepEqual(sent(mine, "agents.setSync"), [{ on: true }]);
   });
 
   it("says which assistants it keeps up, when it syncs", async (t) => {

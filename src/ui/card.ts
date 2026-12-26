@@ -47,7 +47,7 @@ function body(tools: With) {
   const quiet = made("p", { className: "fronted" });
   const idle = made("p", { className: "fronted" });
   const idleSaid = made("span");
-  const sync = button("link", () => void tools.act.runSync());
+  const sync = button("link", () => void tools.act.setSync(true));
   const here = hereNote(tools);
   const waits = sometimes<Now, HTMLElement>(() => unagreed(tools));
   const proposed = sometimes<readonly [AgentProposal, Now], HTMLElement>(() => {

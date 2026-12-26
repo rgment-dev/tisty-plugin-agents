@@ -36,7 +36,6 @@ export interface Actions {
   setHeader(header: SkillHeader): Promise<boolean>;
   setTrigger(trigger: Trigger): Promise<boolean>;
   /** Looks at the files again and writes what is missing; the first time, Tisty asks before it does. */
-  runSync(): Promise<boolean>;
   setSync(on: boolean, agent?: string): Promise<boolean>;
   edit(on: boolean): void;
   openHistory(): void;

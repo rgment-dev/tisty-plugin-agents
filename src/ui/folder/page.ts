@@ -45,7 +45,7 @@ function heading({ act }: Tools) {
     place(acts, [
       rights.write && isBrought ? skill.draw({ label: t("skillNew"), disabled: busy }) : null,
       rights.hooks && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
-      rights.write && isBrought
+      rights.write && stage === "syncs"
         ? again.draw({ label: t("agentsRescan"), disabled: busy })
         : null,
     ]);
@@ -58,9 +58,11 @@ function heading({ act }: Tools) {
 function firstTime({ act }: Tools) {
   const title = made("p", { className: "about" });
   const lead = made("p");
-  const start = made("button", { type: "button", className: "main", onclick: act.runSync });
+  const start = made("button", { type: "button", className: "main" });
   const one = made("section", { className: "first" }, title, lead, start);
-  return ({ rights, busy, words }: FolderNow): HTMLElement => {
+  return ({ read, rights, busy, words }: FolderNow): HTMLElement => {
+    const isPaused = read.state.consented && !read.state.allOn;
+    start.onclick = () => (isPaused ? act.setSync(true) : act.runSync());
     say(title, words.t("agentsFirstTitle"));
     say(lead, words.t("agentsFirstLead"));
     say(start, words.t("agentsBring"));

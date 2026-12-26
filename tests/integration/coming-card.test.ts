@@ -66,10 +66,10 @@ const turns: readonly (readonly [string, string, () => ReturnType<typeof doc>, s
   ["resumes one of two", "agents.setSync", two, "Resume Codex", { on: true, agent: "codex" }],
   [
     "starts to sync a folder that does not",
-    "agents.runSync",
+    "agents.setSync",
     () => doc({ folderOff: true, places: [place({ state: { kind: "off" } })] }),
     "Sync",
-    {},
+    { on: true },
   ],
   [
     "goes by its folder",
