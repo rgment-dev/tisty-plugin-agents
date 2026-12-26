@@ -1,6 +1,5 @@
-import type { AgentDraft, SkillShort } from "tisty-api";
+import type { AgentDraft, AgentLeaning, SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import type { Leaning } from "../../core/coming.ts";
 import { stamped } from "../../words/format.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
@@ -22,7 +21,7 @@ function draftBox({ act }: FolderWith, fold: Folding) {
   return (one: AgentDraft, { rights, busy, words }: FolderNow): HTMLElement => {
     const { t, fill } = words;
     const what = whatOf(one, words);
-    const choice = (leaning: Leaning, label: Word) => ({
+    const choice = (leaning: AgentLeaning, label: Word) => ({
       label: t(label),
       disabled: busy,
       press: () => act.resolveDraft(one, leaning),

@@ -3,8 +3,7 @@ import { call } from "../../sdk/bridge.ts";
 import type { CardRead, Hooked } from "../core/card.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
-import { agentDoc, agentsState, hookOf, meters } from "./agents.ts";
-import { changesOf, hookAgentsIn } from "./coming.ts";
+import { agentDoc, agentsState, changesOf, hookOf, meters } from "./agents.ts";
 import { textOf } from "./docs.ts";
 
 export const resize = (height: number) => call("card.resize", { height });
@@ -25,7 +24,10 @@ const hookedOf = async (id: string): Promise<Pick<CardRead, "hook" | "hookAgents
   const [look, all, known] = await Promise.all([
     hookOf(id),
     metered(),
-    agentsState().then(hookAgentsIn, () => []),
+    agentsState().then(
+      ({ hookAgents }) => hookAgents,
+      () => [],
+    ),
   ]);
   const meter = all?.hooks.find((one) => one.doc === id);
   const hook: Hooked = { look, meter, measured: all?.countsSkills ?? false };

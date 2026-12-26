@@ -222,7 +222,12 @@
         "root": "agents",
         "entry": "card.html",
         "hides": ["new-page", "duplicate", "languages", "width"],
-        "ahead": [{ "method": "agents.get" }, { "method": "docs.get" }]
+        "shows": ["proposal"],
+        "ahead": [
+          { "method": "agents.get" },
+          { "method": "docs.get" },
+          { "method": "agents.getChanges" }
+        ]
       }
     ]
   }

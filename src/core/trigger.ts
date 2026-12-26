@@ -1,6 +1,5 @@
-import type { HookEvent, HookTools } from "tisty-api";
+import type { HookAgent, HookEvent, HookTools } from "tisty-api";
 import { hookAgentNamed } from "./assistants.ts";
-import type { HookAgent } from "./coming.ts";
 import { onTools } from "./hook-rules.ts";
 
 export const HOOK_EVENTS: readonly HookEvent[] = [

@@ -1,7 +1,13 @@
-import type { AgentWhom, HookEntry, HookLook, HookTried } from "tisty-api";
+import type {
+  AgentLeaning,
+  AgentWaits,
+  AgentWhom,
+  HookEntry,
+  HookLook,
+  HookTried,
+} from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
-import type { Leaning, Settled } from "../core/coming.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
@@ -24,7 +30,7 @@ export interface Actions {
   applyHere(): Promise<boolean>;
   takeOutHere(): Promise<boolean>;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
-  resolve(what: Settled, leaning: Leaning): Promise<boolean>;
+  resolve(what: AgentWaits, leaning: AgentLeaning): Promise<boolean>;
   keepTheirs(path: string): Promise<boolean>;
   writeTisty(path: string): Promise<boolean>;
   setHeader(header: SkillHeader): Promise<boolean>;

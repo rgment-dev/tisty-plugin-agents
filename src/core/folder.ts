@@ -7,10 +7,10 @@ import type {
   AgentWhom,
   DocCard,
   FolderCard,
+  HookAgent,
   HookListed,
   SkillShort,
 } from "tisty-api";
-import type { HookAgent } from "./coming.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { meterFor } from "./skill-use.ts";
 import type { Trigger } from "./trigger.ts";

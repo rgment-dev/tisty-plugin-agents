@@ -1,11 +1,18 @@
-import type { AgentHand, AgentProposal, AgentUnfit } from "tisty-api";
-import type { Leaning, Signal, Waiting } from "../core/coming.ts";
+import type {
+  AgentHand,
+  AgentLeaning,
+  AgentProposal,
+  AgentUnfit,
+  AgentWords,
+  MeterSignal,
+  MeterSignalKind,
+} from "tisty-api";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { type Aside, type Change, notice, type Told } from "./notice.ts";
 
-const SIGNAL: Record<Signal["kind"], Word> = {
+const SIGNAL: Record<MeterSignalKind, Word> = {
   secret: "hookSafeSecret",
   fetched: "hookSafeFetched",
   network: "hookSafeNetwork",
@@ -27,7 +34,7 @@ const HAND: Record<AgentHand, Word> = {
 };
 
 const linesOf = (
-  waiting: Waiting | null | undefined,
+  waiting: AgentWords | null | undefined,
   inTisty: string,
   inFile: string,
 ): Change["sides"] =>
@@ -48,12 +55,12 @@ const shutOf = ({ rights, words }: Now): string[] =>
   rights.choose ? [] : [words.t(rights.see ? "agentChoiceShut" : "agentChoiceDenied")];
 
 /** Why the lines are not there, or that there are more than fit. */
-const cutOf = (waiting: Waiting | null | undefined, { unseen, words }: Now): string[] => [
+const cutOf = (waiting: AgentWords | null | undefined, { unseen, words }: Now): string[] => [
   ...(unseen ? [unseen] : []),
   ...(waiting?.more ? [words.t("agentDiffCut")] : []),
 ];
 
-function asidesOf({ retimed }: AgentProposal, signals: readonly Signal[], { t }: Speech): Aside[] {
+function asidesOf({ retimed }: AgentProposal, signals: readonly MeterSignal[], { t }: Speech): Aside[] {
   return [
     ...(retimed
       ? [{ title: t("agentProposalRetimed"), was: retimed.from, now: retimed.to } as const]
@@ -83,7 +90,7 @@ export function proposal({ act, fold }: With) {
     const watched = one.via
       ? fill("agentProposalHookWatch", one.via)
       : t("agentProposalHookWatchSomeone");
-    const choice = (leaning: Leaning, label: Word) => ({
+    const choice = (leaning: AgentLeaning, label: Word) => ({
       label: t(label),
       disabled: busy,
       press: () => void act.resolve("proposal", leaning),

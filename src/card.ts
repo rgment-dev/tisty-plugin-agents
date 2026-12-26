@@ -1,11 +1,10 @@
-import type { AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
+import type { AgentPlace, AgentWaits, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
 import { openHistory } from "./api/docs.ts";
 import * as coming from "./api/coming.ts";
 import { asking } from "./core/asking.ts";
-import type { Settled } from "./core/coming.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
 import { touched, whomOf } from "./core/places.ts";
@@ -280,7 +279,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     afresh(doing).catch((why: unknown) => refuse(said(why)));
   };
   const docPrint = (): string => page.read?.card?.doc.print ?? "";
-  const printOf = (what: Settled): string | null => {
+  const printOf = (what: AgentWaits): string | null => {
     const card = page.read?.card;
     if (what === "apart") return docPrint();
     if (what === "unagreed") return card?.changes?.unagreed?.print ?? docPrint();
@@ -304,9 +303,9 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     takeOutHere: () => done(agents.setHere(id, false)),
     resolve(what, leaning) {
       const print = printOf(what);
-      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print, leaning));
+      return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },
-    keepTheirs: (path) => done(coming.keepTheirs(id, path)),
+    keepTheirs: (path) => done(agents.keep(id, path, "theirs")),
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
     setHeader: (header) => done(coming.setHeader(id, docPrint(), header)),
     setTrigger: (trigger) => done(coming.setTrigger(id, docPrint(), trigger)),

@@ -1,13 +1,14 @@
 import type {
+  AgentChanges,
   AgentDoc,
   AgentLine,
   CardChangedArgs,
+  HookAgent,
   HookLook,
   HookMeter,
   SkillFolder,
   SkillMeter,
 } from "tisty-api";
-import type { Changes, HookAgent } from "./coming.ts";
 
 export interface Hooked {
   readonly look: HookLook;
@@ -24,7 +25,7 @@ export interface CardRead {
   readonly hook?: Hooked;
   readonly hookFailed?: unknown;
   /** The words that wait for the person, or null when none do or they could not be read. */
-  readonly changes?: Changes | null;
+  readonly changes?: AgentChanges | null;
   readonly changesFailed?: unknown;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];

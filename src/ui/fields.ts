@@ -1,6 +1,5 @@
-import type { HookEvent, HookTools } from "tisty-api";
+import type { HookAgent, HookEvent, HookTools } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
-import type { HookAgent } from "../core/coming.ts";
 import { isShort, onTools, SHORT_ON_EVERY_TOOL } from "../core/hook-rules.ts";
 import {
   HOOK_EVENTS,
