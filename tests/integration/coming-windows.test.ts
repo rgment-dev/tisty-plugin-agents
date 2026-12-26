@@ -1,0 +1,334 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { Frame } from "playwright-core";
+import { becomes, called, count, offered, quiet, radio, says, sent } from "../agents.ts";
+import { alerted, no } from "../coming.ts";
+import { CHECKED, folderPage } from "../folder.ts";
+
+type Page = Awaited<ReturnType<typeof folderPage>>;
+
+const field = (frame: Frame, at: number) => frame.locator("dialog input[type=text]").nth(at);
+const open = (frame: Frame) => count(frame, "dialog[open]");
+const title = (frame: Frame) => frame.locator("dialog h2").allTextContents();
+
+async function skillWindow(t: Parameters<typeof folderPage>[0], answers = {}) {
+  const page = await folderPage(t, answers);
+  await page.press("New skill");
+  const { frame, inside } = page;
+  return { ...page, name: field(frame, 0), about: field(frame, 1), make: inside("Create skill") };
+}
+
+const fill = async ({ name, about, mine }: Awaited<ReturnType<typeof skillWindow>>) => {
+  await name.fill("sweep");
+  await about.fill("Sweeps up");
+  await quiet(mine);
+};
+
+const SKILL = { name: "sweep", about: "Sweeps up", to: "global" };
+
+describe("the window of a new skill", () => {
+  it("opens over the page, with what it would write", async (t) => {
+    const { mine, frame, make } = await skillWindow(t);
+    assert.deepEqual(await title(frame), ["New skill"]);
+    await says(frame, "For all your computers.");
+    assert.deepEqual(sent(mine, "agents.planSkill"), [{ name: "skill", to: "global" }]);
+    assert.equal(await make.isDisabled(), true);
+  });
+
+  it("cannot make one with a name that does not fit or saying nothing", async (t) => {
+    const { mine, name, about, make } = await skillWindow(t);
+    await name.fill("SWEEP");
+    assert.equal(await name.inputValue(), "sweep");
+    assert.equal(await make.isDisabled(), true);
+    await about.fill("   ");
+    assert.equal(await make.isDisabled(), true);
+    await about.fill("Sweeps up");
+    assert.equal(await make.isDisabled(), false);
+    await name.fill("sweep up");
+    assert.equal(await make.isDisabled(), true);
+    await name.press("Enter");
+    await quiet(mine);
+    assert.deepEqual(sent(mine, "agents.createSkill"), []);
+  });
+
+  it("asks what would be written for the name and for whom", async (t) => {
+    const card = await skillWindow(t);
+    await card.name.fill("sweep");
+    await radio(card.frame, "Only Claude Code").click();
+    await becomes(
+      () => sent(card.mine, "agents.planSkill").at(-1),
+      { name: "sweep", to: "claude" },
+    );
+    await card.about.fill("Sweeps up");
+    await card.make.click();
+    await quiet(card.mine);
+    assert.deepEqual(sent(card.mine, "agents.createSkill"), [
+      { ...SKILL, to: "claude", everyone: true },
+    ]);
+  });
+
+  it("makes it on Enter, closes and opens its document", async (t) => {
+    const card = await skillWindow(t);
+    await fill(card);
+    await card.about.press("Enter");
+    await quiet(card.mine);
+    assert.deepEqual(sent(card.mine, "agents.createSkill"), [{ ...SKILL, everyone: true }]);
+    assert.equal(await open(card.frame), 0);
+    assert.deepEqual(sent(card.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
+  });
+
+  it("stays as it was when they decline", async (t) => {
+    const card = await skillWindow(t);
+    card.told.answer = "declined";
+    await fill(card);
+    await card.make.click();
+    await quiet(card.mine);
+    assert.equal(await open(card.frame), 1);
+    assert.equal(await card.name.inputValue(), "sweep");
+    assert.deepEqual(sent(card.mine, "ui.open"), []);
+  });
+
+  it("says inside why it was not made", async (t) => {
+    const card = await skillWindow(t, { "agents.createSkill": no });
+    await fill(card);
+    await card.make.click();
+    await quiet(card.mine);
+    assert.equal(called(card.mine, "agents.createSkill")[0]?.refused, "denied");
+    await alerted(card.frame, "dialog");
+    assert.equal(await count(card.frame, "main [role=alert]"), 0);
+    assert.equal(await open(card.frame), 1);
+  });
+
+  it("says what it would write could not be known", async (t) => {
+    const card = await skillWindow(t, { "agents.planSkill": no });
+    assert.equal(called(card.mine, "agents.planSkill")[0]?.refused, "denied");
+    await alerted(card.frame, "dialog");
+  });
+
+  it("closes on Escape and on Cancel, and opens empty again", async (t) => {
+    const { mine, frame, name, press, inside } = await skillWindow(t);
+    await name.fill("sweep");
+    await name.press("Escape");
+    await becomes(() => open(frame), 0);
+    await press("New skill");
+    assert.equal(await field(frame, 0).inputValue(), "");
+    await inside("Cancel").click();
+    await becomes(() => open(frame), 0);
+    assert.deepEqual(sent(mine, "agents.createSkill"), []);
+  });
+
+  it("makes one for this computer alone when Tisty opens it so", async (t) => {
+    const page = await folderPage(t);
+    await page.askedToOpen("skill-here");
+    await says(page.frame, "Only on this computer.");
+    await field(page.frame, 0).fill("sweep");
+    await field(page.frame, 1).fill("Sweeps up");
+    await page.inside("Create skill").click();
+    await quiet(page.mine);
+    assert.deepEqual(sent(page.mine, "agents.createSkill"), [{ ...SKILL, everyone: false }]);
+  });
+
+  it("opens none by a name it does not know", async (t) => {
+    const page = await folderPage(t);
+    await page.askedToOpen("other");
+    assert.equal(await open(page.frame), 0);
+  });
+});
+
+async function hookWindow(t: Parameters<typeof folderPage>[0], answers = {}) {
+  const page = await folderPage(t, answers);
+  await page.press("New hook");
+  const { frame, inside } = page;
+  return {
+    ...page,
+    name: field(frame, 0),
+    make: inside("Create"),
+    ending: frame.locator("dialog .file-name select"),
+    here: frame.locator("dialog label.check input"),
+  };
+}
+
+const HOOK = {
+  kind: "new",
+  event: "before-tool",
+  tools: "shell",
+  timeoutSeconds: 10,
+  agents: ["claude-code"],
+  name: "guard.ps1",
+  everyone: false,
+};
+
+const made = async (page: Page, name = "Create") => {
+  await page.inside(name).click();
+  await quiet(page.mine);
+};
+
+describe("the window of a new hook", () => {
+  it("starts before a terminal tool, for the connected assistants, on this computer", async (t) => {
+    const { frame, here, make } = await hookWindow(t);
+    assert.deepEqual(await title(frame), ["New hook"]);
+    assert.equal(await here.isChecked(), true);
+    assert.equal(await frame.locator("dialog fieldset input:checked").count(), 1);
+    assert.equal(await make.isDisabled(), true);
+  });
+
+  it("starts with the first assistant when none is connected", async (t) => {
+    const hookAgents = [{ id: "cursor", name: "Cursor", connected: false }];
+    const page = await hookWindow(t, { "agents.check": { ...CHECKED, hookAgents } });
+    await page.name.fill("guard");
+    await made(page);
+    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ ...HOOK, agents: ["cursor"] }]);
+  });
+
+  it("cannot make one with a bad name, no assistant or no time", async (t) => {
+    const { mine, frame, name, make } = await hookWindow(t);
+    await name.fill("MY HOOK");
+    assert.equal(await name.inputValue(), "my hook");
+    await says(frame, "Use lowercase letters, digits, dots, underscores or dashes");
+    assert.equal(await make.isDisabled(), true);
+    await name.press("Enter");
+    await name.fill("guard");
+    assert.equal(await make.isDisabled(), false);
+    const seconds = frame.locator("dialog input[type=number]");
+    await seconds.fill("0");
+    assert.equal(await make.isDisabled(), true);
+    await seconds.fill("10");
+    await frame.locator("dialog fieldset input").first().uncheck();
+    assert.equal(await make.isDisabled(), true);
+    await quiet(mine);
+    assert.deepEqual(sent(mine, "agents.createHook"), []);
+  });
+
+  it("sends what they chose, closes and opens its document", async (t) => {
+    const page = await hookWindow(t);
+    await page.name.fill("guard");
+    await page.ending.selectOption("sh");
+    await page.here.uncheck();
+    await page.frame.locator("dialog label.field select").first().selectOption("stop");
+    await made(page);
+    assert.deepEqual(sent(page.mine, "agents.createHook"), [
+      { ...HOOK, name: "guard.sh", everyone: true, event: "stop", tools: "any" },
+    ]);
+    assert.equal(await open(page.frame), 0);
+    assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
+  });
+
+  it("makes it on Enter, and stays when they decline", async (t) => {
+    const page = await hookWindow(t);
+    page.told.answer = "declined";
+    await page.name.fill("guard");
+    await page.name.press("Enter");
+    await quiet(page.mine);
+    assert.deepEqual(sent(page.mine, "agents.createHook"), [HOOK]);
+    assert.equal(await open(page.frame), 1);
+    assert.equal(await page.name.inputValue(), "guard");
+  });
+
+  it("says inside why it was not made", async (t) => {
+    const page = await hookWindow(t, { "agents.createHook": no });
+    await page.name.fill("guard");
+    await made(page);
+    assert.equal(called(page.mine, "agents.createHook")[0]?.refused, "denied");
+    await alerted(page.frame, "dialog");
+    assert.equal(await count(page.frame, "main [role=alert]"), 0);
+  });
+
+  it("closes on Escape and on Cancel", async (t) => {
+    const { mine, frame, name, press, inside } = await hookWindow(t);
+    await name.press("Escape");
+    await becomes(() => open(frame), 0);
+    await press("New hook");
+    await inside("Cancel").click();
+    await becomes(() => open(frame), 0);
+    assert.deepEqual(sent(mine, "agents.createHook"), []);
+  });
+});
+
+const found = (over: object) => ({
+  kind: "found",
+  key: "1",
+  name: "guard.ps1",
+  command: "pwsh guard.ps1",
+  agents: ["claude-code"],
+  event: "before-tool",
+  tools: "shell",
+  matcher: "Bash",
+  fits: [],
+  timeoutSeconds: 10,
+  unfit: null,
+  warns: [],
+  ...over,
+});
+const listed = (...items: object[]) => ({ "agents.listHooks": { items, next: null } });
+const BRING = "Bring one from your agents";
+
+async function foundWindow(t: Parameters<typeof folderPage>[0], answers: object) {
+  const page = await hookWindow(t, answers);
+  await page.inside(BRING).click();
+  await quiet(page.mine);
+  return page;
+}
+
+describe("the window that brings a hook", () => {
+  const two = listed(
+    found({ warns: ["speaks"] }),
+    found({ key: "2", name: null, command: "echo done", unfit: "inline" }),
+  );
+
+  it("lists what the assistants have, and offers to bring what can be", async (t) => {
+    const { mine, frame } = await foundWindow(t, two);
+    assert.deepEqual(sent(mine, "agents.listHooks"), [{ kind: "found" }]);
+    assert.deepEqual(await frame.locator("dialog li code").allTextContents(), [
+      "guard.ps1",
+      "echo done",
+    ]);
+    await says(frame, "Before a tool · Terminal · 10 s at most · Claude Code");
+    await says(frame, "It seems to answer the agent");
+    assert.equal(await frame.locator("dialog li button").count(), 1);
+  });
+
+  it("brings the one they press, closes and opens it", async (t) => {
+    const page = await foundWindow(t, two);
+    await made(page, "Bring it");
+    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
+    assert.equal(await open(page.frame), 0);
+    assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
+  });
+
+  it("stays as it was when they decline", async (t) => {
+    const page = await foundWindow(t, two);
+    page.told.answer = "declined";
+    await made(page, "Bring it");
+    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
+    assert.equal(await open(page.frame), 1);
+    assert.deepEqual(sent(page.mine, "ui.open"), []);
+  });
+
+  it("says inside why one was not brought", async (t) => {
+    const page = await foundWindow(t, { ...two, "agents.createHook": no });
+    await made(page, "Bring it");
+    assert.equal(called(page.mine, "agents.createHook")[0]?.refused, "denied");
+    await alerted(page.frame, "dialog");
+  });
+
+  it("says there are none", async (t) => {
+    const { frame } = await foundWindow(t, listed());
+    await says(frame, "Your agents have no hooks of their own on this computer.");
+  });
+
+  it("says inside why they could not be listed", async (t) => {
+    const { mine, frame } = await foundWindow(t, { "agents.listHooks": no });
+    assert.equal(called(mine, "agents.listHooks")[0]?.refused, "denied");
+    await alerted(frame, "dialog");
+    assert.equal(await offered(frame, "Bring it"), false);
+  });
+
+  it("goes back to the new hook on Cancel, and closes on Escape", async (t) => {
+    const { frame, inside } = await foundWindow(t, two);
+    await inside("Cancel").click();
+    await becomes(() => title(frame), ["New hook"]);
+    await inside(BRING).click();
+    await frame.locator("dialog li button").press("Escape");
+    await becomes(() => open(frame), 0);
+  });
+});

@@ -26,7 +26,10 @@ const metered = (over: Parameters<typeof meter>[0] = {}) => ({
 describe("a hook", () => {
   it("leaves when it runs to Tisty, and registers it", async (t) => {
     const { mine, frame, press } = await card(t, { shown });
-    assert.equal(await factOf(frame, "Runs"), null);
+    assert.equal(
+      await factOf(frame, "Runs"),
+      "Before a tool · Terminal · 10 s at most · Claude Code, CodexChange",
+    );
     await press("Register");
     assert.deepEqual(asked(mine), [{ method: "agents.setHook", args: { id: DOC, on: true } }]);
     assert.equal(await offered(frame, "Take it out of the agents"), false);

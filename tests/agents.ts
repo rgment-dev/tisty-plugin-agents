@@ -201,7 +201,7 @@ export async function card(t: TestContext, over: Partial<World> = {}, how: How =
   };
   const tell = async (
     frame: Frame,
-    changes: { doc?: string; locked?: boolean; rowsAbove?: boolean } = {},
+    changes: { doc?: string; locked?: boolean; rowsAbove?: boolean; editing?: boolean } = {},
   ) => {
     await mine.ask(frame, "card.changed", {
       doc: DOC,
