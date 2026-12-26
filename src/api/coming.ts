@@ -1,5 +1,5 @@
-import { call } from "../../sdk/bridge.ts";
-import type { Answer } from "tisty-api";
+import type { Answer, Hello } from "tisty-api";
+import { call, onAsked } from "../../sdk/bridge.ts";
 import type { Changes, Draft, HookAgent, Settled } from "../core/coming.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
@@ -35,3 +35,14 @@ interface Drafts {
 export const draftsHeld = () => ask<Drafts>("agents.listDrafts", {});
 export const resolveDraft = (id: string, print: string) =>
   ask<Answered & { readonly id: string | null }>("agents.resolveDraft", { id, print });
+
+interface FolderTold {
+  readonly folder: string | null;
+  /** The window the page opens with, by the name the plugin gave it. */
+  readonly open: string | null;
+}
+
+export const folderIn = (said: Hello): FolderTold | undefined =>
+  (said as { readonly folder?: FolderTold }).folder;
+export const onFolder = (heard: (told: FolderTold) => void) =>
+  (onAsked as unknown as (method: string, run: typeof heard) => void)("folder.changed", heard);

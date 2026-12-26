@@ -40,16 +40,16 @@
   font-weight: 400;
 }
 
-.whom .about {
+.ask .about {
   margin-top: 12px;
 }
 
-.whom :is(.none, .note) {
+.ask :is(.none, .note) {
   margin-top: 12px;
   color: var(--tisty-soft);
 }
 
-.whom .none {
+.ask .none {
   margin-top: 4px;
 }
 

@@ -31,30 +31,31 @@ export function field(of: Field) {
 export interface Answers {
   readonly cancel: string;
   readonly save: string;
-  readonly mayCancel: boolean;
   readonly maySave: boolean;
 }
 
-/** The two buttons a form ends with. */
+const LINES: readonly string[] = ["text", "number"];
+
+/** What is asked, over its two buttons. Tisty lets no page send a form, so it is a click or Enter in a line that saves. */
 export function answers(cancel: () => void, save: () => void) {
   const no = made("button", { type: "button", onclick: cancel });
-  const yes = made("button", { type: "submit", className: "main" });
-  const one = made("div", { className: "actions" }, no, yes);
-  const form = made("form", {
+  const yes = made("button", { type: "button", className: "main", onclick: save });
+  const foot = made("div", { className: "actions" }, no, yes);
+  const one = made("div", {
     className: "ask",
-    noValidate: true,
-    onsubmit: (sent: SubmitEvent) => {
-      sent.preventDefault();
-      if (!yes.disabled) save();
+    onkeydown: (pressed: KeyboardEvent) => {
+      const isLine = pressed.target instanceof HTMLInputElement && LINES.includes(pressed.target.type);
+      if (pressed.key !== "Enter" || pressed.isComposing || !isLine || yes.disabled) return;
+      pressed.preventDefault();
+      save();
     },
   });
-  return (now: Answers, ...inside: readonly (Element | null)[]): HTMLFormElement => {
+  return (now: Answers, ...inside: readonly (Element | null)[]): HTMLElement => {
     say(no, now.cancel);
     say(yes, now.save);
-    no.disabled = !now.mayCancel;
     yes.disabled = !now.maySave;
-    place(form, [...inside, one]);
-    return form;
+    place(one, [...inside, foot]);
+    return one;
   };
 }
 

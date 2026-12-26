@@ -21,7 +21,6 @@ export function triggerAsk({ act, redraw }: With, fold: Fold<true>, from: Trigge
       {
         cancel: t("cancel"),
         save: t("agentHookWhenRunsKeep"),
-        mayCancel: true,
         maySave:
           !busy && picked !== null && triggerFits(picked) && !sameTrigger(settled(picked), from),
       },

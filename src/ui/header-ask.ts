@@ -33,7 +33,6 @@ export function headerAsk({ act, redraw }: With, fold: Fold<true>, from: SkillHe
       {
         cancel: t("cancel"),
         save: t("skillHeadKeep"),
-        mayCancel: true,
         maySave: !busy && isNamed && now.description !== "" && !isSame,
       },
       said,

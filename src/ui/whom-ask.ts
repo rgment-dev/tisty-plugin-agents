@@ -4,6 +4,7 @@ import type { Plan } from "../core/card.ts";
 import { whomOf } from "../core/places.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
+import { answers } from "./fields.ts";
 import type { Fold } from "./folding.ts";
 import { chips, readOnly, unread } from "./parts.ts";
 import { fileSaid } from "./saying/places.ts";
@@ -52,47 +53,61 @@ function choice({ to, label, said }: (typeof CHOICES)[number], pick: () => void)
   };
 }
 
-/** Asks whom a skill is for, and shows what each choice would write before anything is. */
-export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
-  const choices = CHOICES.map((one) => choice(one, () => fold.show(one.to)));
-  const legend = made("legend", { className: "unseen" });
-  const all = made("fieldset", {}, legend);
+/** Whom a skill is for, and what each choice would write before anything is. */
+export function whomFields(pick: (to: AgentWhom) => void, retry: () => void) {
+  const choices = CHOICES.map((one) => choice(one, () => pick(one.to)));
+  const legend = made("legend");
+  const all = made("fieldset", { className: "whom" }, legend);
   const written = made("p", { className: "about" });
   const none = made("p", { className: "none" });
   const list = made("ul", { className: "plan" });
-  const unseen = unread("trouble", act.retry);
-  const note = made("p", { className: "note" });
-  const cancel = made("button", { type: "button", onclick: () => fold.close() });
-  const save = made("button", {
-    type: "button",
-    className: "main",
-    onclick: async () => {
-      if (fold.open && (await act.moveSkill(fold.open))) fold.close();
-    },
-  });
-  const foot = made("div", { className: "actions" }, cancel, save);
-  const one = made("div", { className: "ask whom" });
-
+  const unseen = unread("trouble", retry);
   const shown = ({ folders, unseen: why }: Plan, busy: boolean, { t }: Speech): HTMLElement => {
     if (why) return unseen({ what: t("skillPlanUnread"), why }, busy, t("retry"));
     return folders.length > 0 ? list : none;
   };
-
-  return (picked: AgentWhom, { read, busy, plan, words }: Now): HTMLElement => {
+  return (
+    picked: AgentWhom,
+    plan: Plan | null,
+    busy: boolean,
+    words: Speech,
+    isNamed = false,
+  ): readonly (HTMLElement | null)[] => {
     say(legend, words.t("agentForWhom"));
+    legend.className = isNamed ? "" : "unseen";
     place(all, [legend, ...choices.map((draw) => draw(picked, words))]);
     say(written, words.t("skillWritten"));
     say(none, words.t("skillWrittenNone"));
     readOnly(
       list,
-      (plan?.answer?.folders ?? []).map((row) => planned(row, words)),
+      (plan?.folders ?? []).map((row) => planned(row, words)),
     );
+    return [all, written, plan && shown(plan, busy, words)];
+  };
+}
+
+/** Asks whom a skill that is there is for from now on. */
+export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
+  const fields = whomFields((to) => fold.show(to), act.retry);
+  const note = made("p", { className: "note" });
+  const save = async () => {
+    if (fold.open && (await act.moveSkill(fold.open))) fold.close();
+  };
+  const form = answers(
+    () => fold.close(),
+    () => void save(),
+  );
+  return (picked: AgentWhom, { read, busy, plan, words }: Now): HTMLElement => {
     say(note, words.t("skillWhomNote"));
-    say(cancel, words.t("cancel"));
-    say(save, words.t("skillSave"));
-    const isSeen = plan?.isNow && plan.answer?.unseen === null;
-    save.disabled = picked === whomOf(read.doc.level) || busy || !isSeen;
-    place(one, [all, written, plan?.answer ? shown(plan.answer, busy, words) : null, note, foot]);
-    return one;
+    const isSeen = plan?.isNow === true && plan.answer?.unseen === null;
+    return form(
+      {
+        cancel: words.t("cancel"),
+        save: words.t("skillSave"),
+        maySave: picked !== whomOf(read.doc.level) && !busy && isSeen,
+      },
+      ...fields(picked, plan?.answer ?? null, busy, words),
+      note,
+    );
   };
 }

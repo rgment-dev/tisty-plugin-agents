@@ -1,0 +1,183 @@
+import type { AgentRow } from "tisty-api";
+import { each, made, place, say } from "../../../sdk/draw.ts";
+import { idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
+import type { Asks, FolderActions, FolderNow } from "./actions.ts";
+import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
+import { focusIn } from "../focus.ts";
+import { type Folding, folding } from "../folding.ts";
+import { glyph } from "../icons.ts";
+import { button, unread } from "../parts.ts";
+import { shelves } from "./shelves.ts";
+import { syncing } from "./syncing.ts";
+import { waits } from "./waits.ts";
+
+interface Tools {
+  readonly act: FolderActions;
+  redraw(): void;
+}
+
+function heading({ act }: Tools) {
+  const title = made("h1", {}, glyph("robot", 19));
+  const named = made("span");
+  title.append(named);
+  const skill = button("action", () => act.ask("skill"), "plus");
+  const hook = button("action", () => act.ask("hook"), "plus");
+  const again = button("action", () => act.runSync(), "refresh");
+  const acts = made("div", { className: "actions" });
+  const many = made("p");
+  const one = made("header", {}, title, acts, many);
+  return (now: FolderNow): HTMLElement => {
+    const { read, rights, busy, words } = now;
+    const { t, perCount } = words;
+    const stage = stageOf(read.state);
+    const isBrought = stage !== "unbrought";
+    const all = shelvesOf(read);
+    const papers = all.reduce((sum, { papers: held }) => sum + held.length, 0);
+    const shown = all.filter(({ name }) => name).length;
+    say(named, t("agentsName"));
+    title.className = stage === "syncs" ? "syncs" : "";
+    say(
+      many,
+      papers > 0
+        ? [perCount("foldersAre", shown), perCount("papersInAll", papers)].join(" · ")
+        : t("folderHoldsNothing"),
+    );
+    place(acts, [
+      rights.write && isBrought ? skill.draw({ label: t("skillNew"), disabled: busy }) : null,
+      rights.hooks && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
+      rights.write && isBrought
+        ? again.draw({ label: t("agentsRescan"), disabled: busy })
+        : null,
+    ]);
+    place(one, [title, acts, isBrought ? many : null]);
+    return one;
+  };
+}
+
+/** What Tisty can do with the files of the assistants, before it was ever told to. */
+function firstTime({ act }: Tools) {
+  const title = made("p", { className: "about" });
+  const lead = made("p");
+  const start = made("button", { type: "button", className: "main", onclick: act.runSync });
+  const one = made("section", { className: "first" }, title, lead, start);
+  return ({ rights, busy, words }: FolderNow): HTMLElement => {
+    say(title, words.t("agentsFirstTitle"));
+    say(lead, words.t("agentsFirstLead"));
+    say(start, words.t("agentsBring"));
+    start.disabled = busy;
+    place(one, [title, lead, rights.write ? start : null]);
+    return one;
+  };
+}
+
+function idle({ act }: Tools) {
+  const title = made("h2");
+  const rows = each(
+    ({ id }: AgentRow) => id,
+    ({ id }) => {
+      const open = button("link", () => act.openDoc(id));
+      const one = made("li", {}, open.one);
+      return ({ label }: AgentRow): HTMLElement => {
+        open.draw({ label });
+        return one;
+      };
+    },
+  );
+  const list = made("ul", { className: "idle" });
+  const one = made("section", { className: "shelf" }, title, list);
+  return ({ read, words }: FolderNow): HTMLElement | null => {
+    const all = idleSkills(read);
+    if (all.length === 0) return null;
+    say(title, words.perCount("skillsUnused", all.length));
+    place(list, rows(all));
+    return one;
+  };
+}
+
+function windowOf(tools: Tools) {
+  const title = made("h2", { id: "asked" });
+  const trouble = made("p", { className: "trouble", role: "alert" });
+  const one = made("dialog", {
+    oncancel: (closing: Event) => {
+      closing.preventDefault();
+      tools.act.ask(null);
+    },
+  });
+  one.setAttribute("aria-labelledby", title.id);
+  let shown: { readonly asks: Asks; draw(now: FolderNow): Drawn } | null = null;
+  const makes = (asks: Asks, now: FolderNow) => {
+    if (asks === "found") return foundHooks(tools);
+    return asks === "hook" ? newHook(tools, now) : newSkill(tools, asks === "skill");
+  };
+  return {
+    one,
+    draw(now: FolderNow): void {
+      if (!now.asks) {
+        shown = null;
+        if (one.open) one.close();
+        return;
+      }
+      if (shown?.asks !== now.asks) shown = { asks: now.asks, draw: makes(now.asks, now) };
+      const [named, inside] = shown.draw(now);
+      say(title, named);
+      say(trouble, now.trouble ?? "");
+      place(one, [title, now.trouble ? trouble : null, ...inside]);
+      if (!one.open) one.showModal();
+    },
+  };
+}
+
+function body(tools: Tools, fold: Folding) {
+  const [head, first, sync, unused] = [
+    heading(tools),
+    firstTime(tools),
+    syncing(tools),
+    idle(tools),
+  ];
+  const [awaits, held] = [waits(tools, fold), shelves(tools)];
+  const trouble = made("p", { className: "trouble", role: "alert" });
+  const one = made("main");
+  return (now: FolderNow): HTMLElement => {
+    say(trouble, now.trouble ?? "");
+    place(one, [
+      head(now),
+      now.trouble && !now.asks ? trouble : null,
+      stageOf(now.read.state) === "unbrought" ? first(now) : null,
+      awaits(now),
+      sync(now),
+      ...held(now),
+      unused(now),
+    ]);
+    return one;
+  };
+}
+
+export interface FolderShown extends Omit<FolderNow, "read"> {
+  /** Null until it is read. */
+  readonly read: FolderNow["read"] | null;
+}
+
+/** Draws the page each time it is told it. */
+export function openFolder(into: Element, act: FolderActions): (shown: FolderShown) => void {
+  let last: FolderShown | null = null;
+  const redraw = () => last && draw(last);
+  const fold = folding(redraw);
+  const tools: Tools = { act, redraw };
+  const show = body(tools, fold);
+  const asked = windowOf(tools);
+  const failed = unread("unread", act.retry);
+  const focus = focusIn(into);
+  const why = ({ trouble, busy, words }: FolderShown) =>
+    trouble && failed({ why: trouble }, busy, words.t("retry"));
+  const draw = (shown: FolderShown) => {
+    const { read, busy } = shown;
+    if (busy && !last?.busy) focus.remember();
+    last = shown;
+    if (!read) return place(into, [why(shown) || null]);
+    const now = { ...shown, read };
+    place(into, [show(now), asked.one]);
+    asked.draw(now);
+    if (!busy) focus.giveBack();
+  };
+  return draw;
+}

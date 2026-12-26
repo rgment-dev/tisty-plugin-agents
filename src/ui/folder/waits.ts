@@ -1,0 +1,109 @@
+import type { SkillShort } from "tisty-api";
+import { each, made, place, say } from "../../../sdk/draw.ts";
+import type { Draft } from "../../core/coming.ts";
+import { stamped } from "../../words/format.ts";
+import type { Speech, Word } from "../../words/index.ts";
+import type { FolderNow, FolderWith } from "./actions.ts";
+import type { Folding } from "../folding.ts";
+import { notice } from "../notice.ts";
+import { button } from "../parts.ts";
+
+const NAMED: Record<Exclude<Draft["kind"], "memory">, Word> = {
+  rule: "agentDraftRule",
+  skill: "agentDraftSkill",
+  hook: "agentDraftHook",
+};
+
+const whatOf = ({ kind, name }: Draft, { t, fill }: Speech): string =>
+  kind === "memory" ? t("agentDraftMemory") : fill(NAMED[kind], name);
+
+function draftBox({ act }: FolderWith, fold: Folding) {
+  const drawn = notice(fold);
+  return (one: Draft, { rights, busy, words }: FolderNow): HTMLElement => {
+    const { t, fill } = words;
+    const what = whatOf(one, words);
+    return drawn({
+      title: one.via ? fill("agentDraftBy", one.via, what) : fill("agentDraftSomeone", what),
+      at: stamped(words, one.at),
+      warnings: [],
+      lead: "",
+      changes: [
+        {
+          key: "",
+          files: [],
+          warnings: [],
+          lead: t(one.kind === "hook" ? "agentDraftHookLead" : "agentDraftLead"),
+          asides: [],
+          sides: null,
+          whole: null,
+          reaches: [],
+          approve: rights.write
+            ? { label: t("agentDecide"), disabled: busy, press: () => act.resolveDraft(one) }
+            : null,
+          discard: null,
+        },
+      ],
+    });
+  };
+}
+
+/** The skills for all that some assistant does not get, each with a way to give it to all. */
+function shortSkills({ act }: FolderWith) {
+  const title = made("p", { className: "about" });
+  const why = made("p");
+  const rows = each(
+    ({ id }: SkillShort) => id,
+    ({ id }) => {
+      const open = button("link", () => act.openDoc(id));
+      const readers = made("small");
+      const give = button("action", () => act.giveAll(id));
+      const one = made("li");
+      return ({ name, readers: all }: SkillShort, { rights, busy, words }: FolderNow) => {
+        say(readers, all.length > 0 ? words.fill("skillsShortReads", all.join(", ")) : "");
+        place(one, [
+          open.draw({ label: name }),
+          readers,
+          rights.write
+            ? give.draw({ label: words.t("skillGiveAll"), disabled: busy })
+            : null,
+        ]);
+        return one;
+      };
+    },
+  );
+  const list = made("ul");
+  const one = made("div", { className: "short" }, title, why, list);
+  return (now: FolderNow): HTMLElement | null => {
+    const { short } = now.read;
+    if (short.length === 0) return null;
+    say(title, now.words.t("skillsShortTitle"));
+    say(why, now.words.t("skillsShortWhy"));
+    place(list, rows(short, now));
+    return one;
+  };
+}
+
+/** Everything that waits for the person, or null when nothing does. */
+export function waits(tools: FolderWith, fold: Folding) {
+  const title = made("h2");
+  const drafts = each(
+    ({ id, print }: Draft) => `${id}:${print}`,
+    () => draftBox(tools, fold),
+  );
+  const files = made("span");
+  const bring = button("link", () => tools.act.openImport());
+  const waiting = made("p", { className: "files-waiting" });
+  const short = shortSkills(tools);
+  const one = made("section", { className: "waits" });
+  return (now: FolderNow): HTMLElement | null => {
+    const { read, rights, words } = now;
+    const falls = short(now);
+    const brings = read.filesWaiting > 0 && rights.bring;
+    if (read.drafts.length === 0 && !brings && !falls) return null;
+    say(title, words.t("agentsWaitTitle"));
+    say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
+    place(waiting, [files, bring.draw({ label: words.t("agentsMoreTitle") })]);
+    place(one, [title, ...drafts(read.drafts, now), falls, brings ? waiting : null]);
+    return one;
+  };
+}
