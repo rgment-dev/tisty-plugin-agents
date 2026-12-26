@@ -1,5 +1,5 @@
 import type { AgentHand, AgentProposal, AgentUnfit } from "tisty-api";
-import type { Signal, Waiting } from "../core/coming.ts";
+import type { Pressed, Signal, Waiting } from "../core/coming.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
@@ -83,7 +83,11 @@ export function proposal({ act, fold }: With) {
     const watched = one.via
       ? fill("agentProposalHookWatch", one.via)
       : t("agentProposalHookWatchSomeone");
-    const decided = { disabled: busy, press: () => void act.resolve("proposal") };
+    const choice = (pressed: Pressed, label: Word) => ({
+      label: t(label),
+      disabled: busy,
+      press: () => void act.resolve("proposal", pressed),
+    });
     const told: Told = {
       title: one.via ? fill("agentProposalBy", one.via) : t("agentProposalSomeone"),
       at: stamped(words, one.at),
@@ -104,8 +108,8 @@ export function proposal({ act, fold }: With) {
             t(one.against === "registered" ? "agentProposalRegistered" : "agentProposalApproved"),
             t("agentProposalProposed"),
           ),
-          approve: rights.choose && !one.unfit ? { ...decided, label: t("agentDecide") } : null,
-          discard: rights.choose && one.unfit ? { ...decided, label: t("agentDiscardChange") } : null,
+          approve: rights.choose && !one.unfit ? choice("approve", "agentApproveChange") : null,
+          discard: rights.choose ? choice("discard", "agentDiscardChange") : null,
         }),
       ],
     };
@@ -137,7 +141,11 @@ export function unagreed({ act, fold }: With) {
           asides: [],
           sides: linesOf(waiting, t("agentProposalApproved"), t("agentAgreeNow")),
           approve: rights.choose
-            ? { label: t("agentAgree"), disabled: busy, press: () => void act.resolve("unagreed") }
+            ? {
+                label: t("agentAgree"),
+                disabled: busy,
+                press: () => void act.resolve("unagreed", "approve"),
+              }
             : null,
         }),
       ],

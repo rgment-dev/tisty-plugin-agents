@@ -1,6 +1,6 @@
 import type { Answer, Hello } from "tisty-api";
 import { call, onAsked } from "../../sdk/bridge.ts";
-import type { Changes, Draft, HookAgent, Settled } from "../core/coming.ts";
+import type { Changes, Draft, HookAgent, Pressed, Settled } from "../core/coming.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
 
@@ -12,8 +12,8 @@ interface Answered {
 }
 
 export const changesOf = (id: string) => ask<Changes>("agents.getChanges", { id });
-export const resolveChange = (id: string, kind: Settled, print: string) =>
-  ask<Answered>("agents.resolveChange", { id, kind, print });
+export const resolveChange = (id: string, kind: Settled, print: string, pressed: Pressed) =>
+  ask<Answered>("agents.resolveChange", { id, kind, print, pressed });
 export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
   ask<Answered>("agents.setHeader", { id, print, name, about: description });
 export const setTrigger = (id: string, print: string, trigger: Trigger) =>
@@ -33,8 +33,8 @@ interface Drafts {
   readonly next: string | null;
 }
 export const draftsHeld = () => ask<Drafts>("agents.listDrafts", {});
-export const resolveDraft = (id: string, print: string) =>
-  ask<Answered & { readonly id: string | null }>("agents.resolveDraft", { id, print });
+export const resolveDraft = ({ id, print }: Draft, pressed: Pressed) =>
+  ask<Answered & { readonly id: string | null }>("agents.resolveDraft", { id, print, pressed });
 
 interface FolderTold {
   readonly folder: string | null;

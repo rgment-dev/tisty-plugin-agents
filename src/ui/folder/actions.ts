@@ -1,7 +1,7 @@
 import type { AgentWhom, HookListed } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
-import type { Draft } from "../../core/coming.ts";
+import type { Draft, Pressed } from "../../core/coming.ts";
 import type { FolderRead } from "../../core/folder.ts";
 import type { Trigger } from "../../core/trigger.ts";
 import type { Speech } from "../../words/index.ts";
@@ -35,7 +35,8 @@ export interface FolderActions {
   runSync(): void;
   setSync(on: boolean, agent?: string): void;
   giveAll(id: string): void;
-  resolveDraft(draft: Draft): void;
+  /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
+  resolveDraft(draft: Draft, pressed: Pressed): void;
   /** Thinks of whom the skill to make is for. */
   choose(name: string, to: AgentWhom): void;
 }

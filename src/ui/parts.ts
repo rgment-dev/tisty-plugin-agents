@@ -33,7 +33,7 @@ export interface Button {
   draw(now: Pressed): HTMLButtonElement;
 }
 
-export function button(kind: "action" | "link", onclick: () => void, icon?: Icon): Button {
+export function button(kind: "action" | "link" | "quiet", onclick: () => void, icon?: Icon): Button {
   const label = made("span");
   const drawing = icon ? [glyph(icon, 13)] : [];
   const one = made("button", { type: "button", className: kind, onclick }, ...drawing, label);

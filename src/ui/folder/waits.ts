@@ -1,6 +1,6 @@
 import type { SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import type { Draft } from "../../core/coming.ts";
+import type { Draft, Pressed } from "../../core/coming.ts";
 import { stamped } from "../../words/format.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
@@ -22,6 +22,11 @@ function draftBox({ act }: FolderWith, fold: Folding) {
   return (one: Draft, { rights, busy, words }: FolderNow): HTMLElement => {
     const { t, fill } = words;
     const what = whatOf(one, words);
+    const choice = (pressed: Pressed, label: Word) => ({
+      label: t(label),
+      disabled: busy,
+      press: () => act.resolveDraft(one, pressed),
+    });
     return drawn({
       title: one.via ? fill("agentDraftBy", one.via, what) : fill("agentDraftSomeone", what),
       at: stamped(words, one.at),
@@ -37,10 +42,8 @@ function draftBox({ act }: FolderWith, fold: Folding) {
           sides: null,
           whole: null,
           reaches: [],
-          approve: rights.write
-            ? { label: t("agentDecide"), disabled: busy, press: () => act.resolveDraft(one) }
-            : null,
-          discard: null,
+          approve: rights.write ? choice("approve", "agentDraftApprove") : null,
+          discard: rights.write ? choice("discard", "agentDiscardChange") : null,
         },
       ],
     });

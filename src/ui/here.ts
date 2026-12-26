@@ -47,7 +47,7 @@ export function hereNote({ act }: With) {
   const said = made("p", { className: "about" });
   const take = button("action", () => void act.applyHere(), "done");
   const leave = button("action", () => void act.takeOutHere(), "close");
-  const settle = button("action", () => void act.resolve("apart"), "done");
+  const settle = button("action", () => void act.resolve("apart", "approve"), "done");
   const buttons = made("div", { className: "actions" });
   const body = made("div", {}, said);
   const one = made("div", { className: "here", role: "status" }, glyph("alert", 15), body);

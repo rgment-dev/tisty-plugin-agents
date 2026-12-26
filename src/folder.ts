@@ -128,7 +128,7 @@ export async function start(into: HTMLElement): Promise<void> {
     runSync: () => void ask(coming.runSync()),
     setSync: (on, agent) => void ask(coming.setSync(on, agent)),
     giveAll: (id) => void ask(agents.moveSkill(id, "global")),
-    resolveDraft: ({ id, print }) => void ask(coming.resolveDraft(id, print)),
+    resolveDraft: (draft, pressed) => void ask(coming.resolveDraft(draft, pressed)),
     choose: (name, to) => void plans.want(PLAN, JSON.stringify([name, to]), name, to),
   };
   const show = openFolder(into, act);

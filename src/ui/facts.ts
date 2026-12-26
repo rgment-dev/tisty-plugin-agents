@@ -2,6 +2,7 @@ import type { AgentDoc, AgentPlace, AgentWhom, HookLook } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
+import { mayPause } from "../core/standing.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
 import { mayEdit, type Now, type With } from "./actions.ts";
@@ -286,13 +287,40 @@ function triggerRow(tools: With) {
   };
 }
 
+/** Whether it goes on by itself, with a way to stop or resume the files of each assistant. */
+function syncsRow({ act }: With) {
+  const row = fact();
+  const turns = each(
+    ({ path, state }: AgentPlace) => `${path}:${state.kind === "off"}`,
+    ({ agent, state }) => {
+      const isOff = state.kind === "off";
+      const turn = button("link", () => void act.setSync(isOff, agent));
+      return ({ name }: AgentPlace, { busy, words }: Now) =>
+        turn.draw({
+          label: words.fill(isOff ? "agentResume" : "agentPause", name),
+          disabled: busy,
+        });
+    },
+  );
+  return (now: Now): HTMLElement => {
+    const { read, rights, words } = now;
+    const { doc } = read;
+    const mine =
+      doc.kind === "skill" || !rights.spread ? [] : doc.places.filter((one) => mayPause(doc, one));
+    return row(
+      { label: words.t("agentFileSyncs"), value: syncsOf(doc, words) },
+      ...turns(mine, now),
+    );
+  };
+}
+
 /** All that is said of the document; `goesOn` when Tisty's own rows lie right above, in the same box. */
 export function facts(tools: With) {
   const one = made("dl");
   const [asSkill, afterSkill, asFiles] = [skillRows(tools), skillFoot(tools), fileRows(tools)];
   const asHook = hookFacts(tools);
   const [asHeader, asTrigger] = [headerRow(tools), triggerRow(tools)];
-  const [format, wrote, syncs] = [fact(), fact(), fact()];
+  const [format, wrote, syncs] = [fact(), fact(), syncsRow(tools)];
   const own = each(
     ({ name }: AgentDoc["own"]["fields"][number]) => name,
     () => {
@@ -319,7 +347,7 @@ export function facts(tools: With) {
         ? null
         : format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
       wroteAt ? wrote({ label: words.t("agentFileWrote"), value: stamped(words, wroteAt) }) : null,
-      isHook ? null : syncs({ label: words.t("agentFileSyncs"), value: syncsOf(doc, words) }),
+      isHook ? null : syncs(now),
       ...own(doc.own.fields),
       doc.own.raw === null ? null : raw,
       ...(isSkill ? afterSkill(now) : []),

@@ -301,9 +301,9 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     moveSkill: (to) => done(agents.moveSkill(id, to)),
     applyHere: () => done(agents.setHere(id, true)),
     takeOutHere: () => done(agents.setHere(id, false)),
-    resolve(what) {
+    resolve(what, pressed) {
       const print = printOf(what);
-      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print));
+      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print, pressed));
     },
     keepTheirs: (path) => done(coming.keepTheirs(id, path)),
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),

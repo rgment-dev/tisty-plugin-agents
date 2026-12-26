@@ -1,7 +1,7 @@
 import type { AgentWhom, HookEntry, HookLook, HookTried } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
-import type { Settled } from "../core/coming.ts";
+import type { Pressed, Settled } from "../core/coming.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
@@ -24,7 +24,7 @@ export interface Actions {
   applyHere(): Promise<boolean>;
   takeOutHere(): Promise<boolean>;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
-  resolve(what: Settled): Promise<boolean>;
+  resolve(what: Settled, pressed: Pressed): Promise<boolean>;
   keepTheirs(path: string): Promise<boolean>;
   writeTisty(path: string): Promise<boolean>;
   setHeader(header: SkillHeader): Promise<boolean>;
@@ -70,6 +70,11 @@ export interface Now {
   readonly words: Speech;
 }
 
-/** Whether the person changes the file here: neither its assistant alone nor another computer does. */
-export const mayEdit = ({ read, rights }: Now): boolean =>
-  rights.write && read.doc.kind !== "memory" && read.doc.here !== "other-computer";
+const isTheirs = ({ kind, here }: Now["read"]["doc"]): boolean =>
+  kind !== "memory" && here !== "other-computer";
+
+/** Whether the person writes in the document here: neither its assistant alone nor another computer does. */
+export const mayWrite = ({ read, rights }: Now): boolean => !rights.isLocked && isTheirs(read.doc);
+
+/** Whether the card changes what heads it. */
+export const mayEdit = ({ read, rights }: Now): boolean => rights.write && isTheirs(read.doc);

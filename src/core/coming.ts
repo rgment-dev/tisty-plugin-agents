@@ -24,6 +24,9 @@ export interface Changes {
 /** What only a yes in Tisty's own window settles. */
 export type Settled = "proposal" | "unagreed" | "apart";
 
+/** Which button opened that window: it only stands out there, and answers nothing. */
+export type Pressed = "approve" | "discard";
+
 /** An assistant that runs hooks. */
 export interface HookAgent {
   readonly id: string;
