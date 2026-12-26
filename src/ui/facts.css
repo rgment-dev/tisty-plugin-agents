@@ -56,6 +56,30 @@
   --tone: var(--tisty-hue-purple);
 }
 
+.pill.blue {
+  --tone: var(--tisty-hue-blue);
+}
+
+.pill.orange {
+  --tone: var(--tisty-hue-orange);
+}
+
+.pill.teal {
+  --tone: var(--tisty-hue-teal);
+}
+
+.pill.indigo {
+  --tone: var(--tisty-hue-indigo);
+}
+
+.pill.brown {
+  --tone: var(--tisty-hue-brown);
+}
+
+.pill.gray {
+  --tone: var(--tisty-hue-gray);
+}
+
 .pill.quiet {
   background: var(--tisty-hover);
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { toneOf } from "../../src/ui/pill.ts";
 import {
   isUnfitForAll,
   pausable,
@@ -96,4 +97,14 @@ describe("what an assistant already had where a skill would go", () => {
       ["a/1", "b/1"],
     );
   });
+});
+
+describe("the hue of whom a file is for", () => {
+  for (const [level, tone] of [
+    ["global", "blue"],
+    ["claude", "orange"],
+    ["codex", "teal"],
+    ["windsurf", "quiet"],
+  ] as const)
+    it(`is ${tone} for ${level}`, () => assert.equal(toneOf(level), tone));
 });

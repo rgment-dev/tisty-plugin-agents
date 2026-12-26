@@ -4,7 +4,7 @@ import { readsAsMemory, worstOf } from "../core/standing.ts";
 import type { Speech, Word } from "../words/index.ts";
 import { mayWrite, type Now, type With } from "./actions.ts";
 import { button } from "./parts.ts";
-import { type Pill, pill, stateOf } from "./pill.ts";
+import { type Pill, pill, stateOf, toneOf } from "./pill.ts";
 
 const KIND: Record<AgentDoc["kind"], Word> = {
   rule: "agentRule",
@@ -21,7 +21,7 @@ function pillsOf(doc: AgentDoc, words: Speech): Pill[] {
   const { t } = words;
   return [
     { words: t(readsAsMemory(doc) ? "agentMemory" : KIND[doc.kind]), tone: "purple" },
-    ...(doc.kind === "skill" ? [] : [{ words: whoseOf(doc, words), tone: "quiet" } as const]),
+    ...(doc.kind === "skill" ? [] : [{ words: whoseOf(doc, words), tone: toneOf(doc.level) }]),
     ...(state ? [stateOf(state, words)] : []),
     ...(doc.proposal
       ? [{ words: t("agentProposalPill"), tone: "purple", icon: "pencil" } as const]

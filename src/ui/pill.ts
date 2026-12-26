@@ -4,7 +4,31 @@ import type { Speech, Word } from "../words/index.ts";
 import { glyph, type Icon } from "./icons.ts";
 import { readOnly } from "./parts.ts";
 
-export type PillTone = "green" | "amber" | "red" | "purple" | "quiet";
+const ASSISTANT: Readonly<Record<string, PillTone>> = {
+  global: "blue",
+  claude: "orange",
+  codex: "teal",
+  copilot: "indigo",
+  gemini: "green",
+  cursor: "brown",
+  dsh: "gray",
+};
+
+export type PillTone =
+  | "green"
+  | "amber"
+  | "red"
+  | "purple"
+  | "blue"
+  | "orange"
+  | "teal"
+  | "indigo"
+  | "brown"
+  | "gray"
+  | "quiet";
+
+/** The hue Tisty gives an assistant in the sidebar too. */
+export const toneOf = (level: string): PillTone => ASSISTANT[level] ?? "quiet";
 
 export interface Pill {
   readonly words: string;
