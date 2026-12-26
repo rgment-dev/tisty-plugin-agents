@@ -52,6 +52,10 @@
   --tone: var(--tisty-hue-red);
 }
 
+.pill.purple {
+  --tone: var(--tisty-hue-purple);
+}
+
 .pill.quiet {
   background: var(--tisty-hover);
 }

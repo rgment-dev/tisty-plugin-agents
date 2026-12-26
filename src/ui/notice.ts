@@ -21,6 +21,16 @@ interface Whole {
   read(): Promise<string | null>;
 }
 
+/** Something else the change does or brings, between what it is and its lines. */
+export type Aside =
+  | { readonly title: string; readonly was: string; readonly now: string; readonly lines?: never }
+  | {
+      readonly title: string;
+      readonly lines: readonly { readonly words: string; readonly isQuiet: boolean }[];
+      readonly was?: never;
+      readonly now?: never;
+    };
+
 /** One change, with what it says and the choices the person has on it. */
 export interface Change {
   readonly key: string;
@@ -28,6 +38,7 @@ export interface Change {
   readonly files: readonly string[];
   readonly warnings: readonly string[];
   readonly lead: string;
+  readonly asides: readonly Aside[];
   readonly sides: Sides | null;
   readonly whole: Whole | null;
   /** What else happens with a yes, right over the buttons. */
@@ -68,6 +79,20 @@ function said(className = "") {
   };
 }
 
+function asideDrawn(one: Aside): HTMLElement {
+  if (one.lines) {
+    const lines = one.lines.map(({ words, isQuiet }) => line(words, isQuiet ? "" : "amber"));
+    return made("div", { className: "aside" }, line(one.title), ...lines);
+  }
+  return made(
+    "div",
+    { className: "aside boxed" },
+    line(one.title, "about amber"),
+    made("pre", {}, made("del", {}, one.was)),
+    made("pre", {}, one.now),
+  );
+}
+
 function changeDrawn(folding: Folding) {
   let whole: Whole | null = null;
   const isOpen = () => whole !== null && fold.open?.print === whole.print;
@@ -83,6 +108,7 @@ function changeDrawn(folding: Folding) {
   const files = made("div", { className: "files" });
   const warned = said("amber");
   const lead = made("p");
+  const asides = made("div");
   const lines = compared();
   const reached = said("reached");
   const [approve, discard] = [chosen("done"), chosen("close")];
@@ -100,11 +126,13 @@ function changeDrawn(folding: Folding) {
       now.files.map((file) => made("p", {}, made("code", {}, file))),
     );
     say(lead, now.lead);
+    readOnly(asides, now.asides.map(asideDrawn));
     place(buttons, choices);
     place(one, [
       now.files.length > 0 ? files : null,
       warned(now.warnings),
       now.lead ? lead : null,
+      now.asides.length > 0 ? asides : null,
       sides && lines(sides),
       label ? see.draw({ label, expanded: open !== null }) : null,
       reached(now.reaches),

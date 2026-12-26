@@ -49,3 +49,34 @@
 .change .actions {
   margin-top: 10px;
 }
+
+.aside {
+  margin-top: 4px;
+}
+
+.aside > p:first-child {
+  color: var(--tisty-soft);
+}
+
+.aside.boxed {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklab, var(--tisty-hue-amber) 40%, transparent);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--tisty-hue-amber) 10%, transparent);
+}
+
+.aside.boxed > .about {
+  color: var(--tisty-hue-amber);
+}
+
+.aside pre {
+  margin-top: 2px;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.aside del {
+  color: var(--tisty-soft);
+}

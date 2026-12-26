@@ -1,16 +1,22 @@
-import type { AgentPlace, CardChangedArgs } from "tisty-api";
+import type { AgentPlace, AgentProposal, CardChangedArgs } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
 import { touched } from "../core/places.ts";
 import { faultsOf } from "../core/skill-head.ts";
+import { isUnfitForAll, theirsOf } from "../core/standing.ts";
 import type { Speech } from "../words/index.ts";
 import type { Actions, Now, With } from "./actions.ts";
 import { copying } from "./copying.ts";
 import { facts } from "./facts.ts";
 import { focusIn } from "./focus.ts";
 import { folding } from "./folding.ts";
+import { head } from "./head.ts";
+import { hereNote } from "./here.ts";
 import { outside } from "./outside.ts";
 import { button, line, readOnly, sometimes, unread } from "./parts.ts";
+import { repair } from "./repair.ts";
 import { faultSaid } from "./saying/skills.ts";
+import { theirs } from "./theirs.ts";
+import { proposal, unagreed } from "./waiting.ts";
 
 /** A place that waits for another document that is written there. */
 function heldSaid({ clash, heldBy }: AgentPlace, { t, fill }: Speech): HTMLElement {
@@ -36,7 +42,24 @@ function unled({ act }: With) {
 }
 
 function body(tools: With) {
+  const header = head(tools);
   const rows = facts(tools);
+  const quiet = made("p", { className: "fronted" });
+  const idle = made("p", { className: "fronted" });
+  const idleSaid = made("span");
+  const sync = button("link", () => void tools.act.runSync());
+  const here = hereNote(tools);
+  const waits = sometimes<Now, HTMLElement>(() => unagreed(tools));
+  const proposed = sometimes<readonly [AgentProposal, Now], HTMLElement>(() => {
+    const draw = proposal(tools);
+    return ([one, now]) => draw(one, now);
+  });
+  const mending = repair(tools);
+  const own = each(
+    ({ theirs: at, path }: AgentPlace) => at?.unit ?? path,
+    () => theirs(tools),
+  );
+  const unfit = made("p", { className: "warning" });
   const trouble = made("p", { className: "trouble", role: "alert" });
   const partUnread = unread("trouble", tools.act.retry);
   const fronted = made("p", { className: "fronted" });
@@ -72,7 +95,16 @@ function body(tools: With) {
       faults,
       amiss.map((fault) => line(faultSaid(fault, words))),
     );
+    const isIdle = doc.places.length === 0 && (doc.here === "applied" || doc.here === "away");
+    say(quiet, words.t("agentNowhere"));
+    say(idleSaid, `${words.t("agentsNotSynced")} · `);
+    place(idle, [
+      idleSaid,
+      now.rights.spread ? sync.draw({ label: words.t("agentsSync"), disabled: now.busy }) : null,
+    ]);
+    say(unfit, words.t("agentRuleNameUnfit"));
     place(one, [
+      header(now),
       rows(now, goesOn),
       why ? trouble : null,
       now.partUnread
@@ -82,10 +114,18 @@ function body(tools: With) {
             words.t("retry"),
           )
         : null,
+      isIdle ? quiet : null,
+      doc.folderOff ? idle : null,
+      here(now),
+      waits(doc.here === "not-agreed" ? now : null),
+      proposed(doc.proposal && [doc.proposal, now]),
       inState("fronted").length > 0 ? fronted : null,
       waiting.length > 0 ? held : null,
       ...leads(inState("unled"), now),
       changed(differ.length > 0 ? [differ, now] : null),
+      mending(now),
+      ...own(theirsOf(doc.places), now),
+      isUnfitForAll(doc) ? unfit : null,
       amiss.length > 0 ? faults : null,
       copies(now),
     ]);

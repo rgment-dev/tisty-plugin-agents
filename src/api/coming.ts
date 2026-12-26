@@ -1,0 +1,37 @@
+import { call } from "../../sdk/bridge.ts";
+import type { Answer } from "tisty-api";
+import type { Changes, Draft, HookAgent, Settled } from "../core/coming.ts";
+import type { SkillHeader } from "../core/skill-head.ts";
+import type { Trigger } from "../core/trigger.ts";
+
+// Until Tisty's sdk brings these calls, their shapes are the ones it has said they will have.
+const ask = call as unknown as <T>(method: string, args: object) => Promise<T>;
+
+interface Answered {
+  readonly answer: Answer;
+}
+
+export const changesOf = (id: string) => ask<Changes>("agents.getChanges", { id });
+export const resolveChange = (id: string, kind: Settled, print: string) =>
+  ask<Answered>("agents.resolveChange", { id, kind, print });
+export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
+  ask<Answered>("agents.setHeader", { id, print, name, about: description });
+export const setTrigger = (id: string, print: string, trigger: Trigger) =>
+  ask<Answered>("agents.setHeader", { id, print, ...trigger });
+export const keepTheirs = (id: string, path: string) =>
+  ask<Answered>("agents.keep", { id, path, keep: "theirs" });
+export const setSync = (on: boolean, agent?: string) =>
+  ask<Answered>("agents.setSync", agent === undefined ? { on } : { on, agent });
+export const runSync = () => ask<Answered>("agents.runSync", {});
+export const setEditing = (on: boolean) => ask<null>("card.setEditing", { on });
+export const openHistory = (id: string) => ask<null>("ui.open", { kind: "history", id });
+export const hookAgents = async (): Promise<readonly HookAgent[]> =>
+  (await ask<{ readonly hookAgents?: readonly HookAgent[] }>("agents.check", {})).hookAgents ?? [];
+
+interface Drafts {
+  readonly items: readonly Draft[];
+  readonly next: string | null;
+}
+export const draftsHeld = () => ask<Drafts>("agents.listDrafts", {});
+export const resolveDraft = (id: string, print: string) =>
+  ask<Answered & { readonly id: string | null }>("agents.resolveDraft", { id, print });

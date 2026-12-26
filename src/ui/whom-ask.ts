@@ -71,7 +71,7 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
     },
   });
   const foot = made("div", { className: "actions" }, cancel, save);
-  const one = made("div", { className: "whom" });
+  const one = made("div", { className: "ask whom" });
 
   const shown = ({ folders, unseen: why }: Plan, busy: boolean, { t }: Speech): HTMLElement => {
     if (why) return unseen({ what: t("skillPlanUnread"), why }, busy, t("retry"));

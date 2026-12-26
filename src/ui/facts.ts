@@ -1,37 +1,22 @@
-import type { AgentDoc, AgentPlace, AgentPlaceState, AgentWhom } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentWhom, HookLook } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
-import { skillOf } from "../core/skill-head.ts";
+import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
-import type { Now, With } from "./actions.ts";
+import { mayEdit, type Now, type With } from "./actions.ts";
+import { headerAsk } from "./header-ask.ts";
 import { hookFacts } from "./hook-facts.ts";
 import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
+import { pill, stateOf } from "./pill.ts";
 import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { triggerSaid } from "./saying/hooks.ts";
 import { fileSaid } from "./saying/places.ts";
 import { costSaid, unseenSaid, usesSaid } from "./saying/skills.ts";
+import { triggerAsk } from "./trigger-ask.ts";
 import { whomAsk } from "./whom-ask.ts";
-
-type Pill = readonly [word: Word, tone: "green" | "amber" | "red" | "quiet", icon: Icon];
-
-const STATE: Record<AgentPlaceState["kind"], Pill> = {
-  synced: ["agentSynced", "green", "done"],
-  pending: ["agentPending", "quiet", "refresh"],
-  held: ["agentHeldPill", "amber", "pause"],
-  unled: ["agentPaused", "amber", "pause"],
-  unproven: ["agentUnproven", "amber", "alert"],
-  outside: ["agentOutside", "amber", "alert"],
-  both: ["agentBoth", "red", "alert"],
-  off: ["agentPaused", "quiet", "pause"],
-  "no-consent": ["agentNotAllowed", "quiet", "lock"],
-  empty: ["agentNothing", "quiet", "alert"],
-  linked: ["agentLinkedFile", "red", "alert"],
-  broken: ["agentBroken", "red", "alert"],
-  fronted: ["agentFronted", "quiet", "alert"],
-  unreadable: ["agentUnreadable", "red", "alert"],
-};
 
 const MENU_BELOW = 4;
 
@@ -68,7 +53,7 @@ function seen(path: string, tools: With) {
 function folder({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   const at = made("code", { title: fileSaid(path) });
-  const pill = made("span");
+  const stands = pill();
   const copyPath = small("copy", () => act.copyPath(path));
   const more = small("more", (one) => {
     const { left, bottom } = one.getBoundingClientRect();
@@ -86,14 +71,11 @@ function folder({ path }: AgentPlace, tools: With) {
   return (now: AgentPlace, all: Now): HTMLElement => {
     const { read, rights, words } = all;
     const { doc } = read;
-    const [word, tone, icon] = STATE[now.state.kind];
     const kept = copies(now, all);
     say(at, fileSaid(now.folder || path));
-    pill.className = `pill ${tone}`;
-    readOnly(pill, [glyph(icon, 12), words.t(word)]);
     place(head, [
       at,
-      pill,
+      stands(stateOf(now.state.kind, words)),
       rights.copy ? copyPath(words.t("agentCopyPath")) : null,
       doc.folderOff || now.state.kind === "no-consent" ? null : more(words.t("agentCopyMore")),
     ]);
@@ -248,11 +230,68 @@ function fileRows(tools: With) {
   };
 }
 
+/** The header of a skill, with a way to change it. One that cannot be read is told below, with the way to mend it. */
+function headerRow(tools: With) {
+  const row = fact();
+  const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
+  const fold = tools.fold<true>(change.one);
+  const ask = sometimes<[SkillHeader, Now], HTMLElement>(() => {
+    let draw: ReturnType<typeof headerAsk> | null = null;
+    return ([from, now]) => {
+      draw ??= headerAsk(tools, fold, from, folderOf(now.read.doc));
+      return draw(now);
+    };
+  });
+  return (now: Now): readonly (HTMLElement | null)[] => {
+    const { read, words } = now;
+    const skill = skillOf(read.doc, read.body);
+    if (!skill) return [];
+    const isMine = mayEdit(now);
+    const isOpen = isMine && fold.open !== null;
+    return [
+      row(
+        { label: words.t("skillHead"), value: skill.header.name, opened: isOpen },
+        isMine ? change.draw({ label: words.t("skillHeadChange"), expanded: isOpen }) : null,
+      ),
+      ask(isOpen ? [skill.header, now] : null),
+    ];
+  };
+}
+
+/** When a hook runs, with a way to change it: its script is edited apart. */
+function triggerRow(tools: With) {
+  const row = fact();
+  const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
+  const fold = tools.fold<true>(change.one);
+  const ask = sometimes<[HookLook, Now], HTMLElement>(() => {
+    let draw: ReturnType<typeof triggerAsk> | null = null;
+    return ([from, now]) => {
+      draw ??= triggerAsk(tools, fold, from);
+      return draw(now);
+    };
+  });
+  return (now: Now): readonly (HTMLElement | null)[] => {
+    const { read, rights, words } = now;
+    const look = read.hook?.look;
+    if (!look) return [];
+    const isMine = mayEdit(now) && rights.hooks;
+    const isOpen = isMine && fold.open !== null;
+    return [
+      row(
+        { label: words.t("agentHookRuns"), value: triggerSaid(look, words), opened: isOpen },
+        isMine ? change.draw({ label: words.t("agentHookRunsChange"), expanded: isOpen }) : null,
+      ),
+      ask(isOpen ? [look, now] : null),
+    ];
+  };
+}
+
 /** All that is said of the document; `goesOn` when Tisty's own rows lie right above, in the same box. */
 export function facts(tools: With) {
   const one = made("dl");
   const [asSkill, afterSkill, asFiles] = [skillRows(tools), skillFoot(tools), fileRows(tools)];
   const asHook = hookFacts(tools);
+  const [asHeader, asTrigger] = [headerRow(tools), triggerRow(tools)];
   const [format, wrote, syncs] = [fact(), fact(), fact()];
   const own = each(
     ({ name }: AgentDoc["own"]["fields"][number]) => name,
@@ -273,6 +312,8 @@ export function facts(tools: With) {
     one.className = goesOn ? "goes-on" : "";
     say(raw, doc.own.raw ?? "");
     place(one, [
+      ...asHeader(now),
+      ...asTrigger(now),
       ...(isSkill ? asSkill(now) : asFiles(now)),
       body === null
         ? null

@@ -4,10 +4,12 @@ import type { CardRead, Hooked } from "../core/card.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { agentDoc, hookOf, meters } from "./agents.ts";
+import { changesOf, hookAgents } from "./coming.ts";
 import { textOf } from "./docs.ts";
 
 export const resize = (height: number) => call("card.resize", { height });
 export const copyText = (text: string) => call("ui.copy", { text });
+export const copyLink = (id: string) => call("ui.copy", { doc: id });
 export const copyPath = (path: string) => call("card.copyPath", { kind: "agent-place", path });
 export const openMenu = (path: string, x: number, y: number) =>
   call("card.openMenu", { kind: "agent-place", path, x, y });
@@ -19,11 +21,15 @@ const useOf = async (doc: AgentDoc): Promise<Pick<CardRead, "meter">> => {
   return { meter: all?.countsSkills ? meterFor(all.skills, folderOf(doc)) : undefined };
 };
 
-const hookedOf = async (id: string): Promise<Pick<CardRead, "hook">> => {
-  const [look, all] = await Promise.all([hookOf(id), metered()]);
+const hookedOf = async (id: string): Promise<Pick<CardRead, "hook" | "hookAgents">> => {
+  const [look, all, known] = await Promise.all([
+    hookOf(id),
+    metered(),
+    hookAgents().catch(() => []),
+  ]);
   const meter = all?.hooks.find((one) => one.doc === id);
   const hook: Hooked = { look, meter, measured: all?.countsSkills ?? false };
-  return { hook };
+  return { hook, hookAgents: known };
 };
 
 const moreOf = async (
@@ -36,14 +42,33 @@ const moreOf = async (
   return hookedOf(id).catch((why: unknown) => ({ hookFailed: why }));
 };
 
+const waitingOf = async (
+  doc: AgentDoc,
+  id: string,
+  sees: boolean,
+): Promise<Pick<CardRead, "changes" | "changesFailed">> => {
+  if (!sees || (!doc.proposal && doc.here !== "not-agreed")) return {};
+  return changesOf(id).then(
+    (changes) => ({ changes }),
+    (why: unknown) => ({ changesFailed: why }),
+  );
+};
+
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
-export async function readCard(id: string, seesHooks: boolean): Promise<CardRead | null> {
+export async function readCard(
+  id: string,
+  { seesHooks, seesWaiting }: { readonly seesHooks: boolean; readonly seesWaiting: boolean },
+): Promise<CardRead | null> {
   const doc = await agentDoc(id);
   if (!doc) return null;
   const words = textOf(id).then(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
   );
-  const [read, more] = await Promise.all([words, moreOf(doc, id, seesHooks)]);
-  return { doc, ...read, ...more };
+  const [read, more, waiting] = await Promise.all([
+    words,
+    moreOf(doc, id, seesHooks),
+    waitingOf(doc, id, seesWaiting),
+  ]);
+  return { doc, ...read, ...more, ...waiting };
 }

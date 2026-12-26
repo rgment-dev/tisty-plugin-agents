@@ -1,8 +1,10 @@
 import type { AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
-import { copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
+import { copyLink, copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
+import * as coming from "./api/coming.ts";
 import { asking } from "./core/asking.ts";
+import type { Settled } from "./core/coming.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
 import { touched, whomOf } from "./core/places.ts";
@@ -116,7 +118,9 @@ export async function start(into: HTMLElement): Promise<void> {
     const plan = plans.of(PLAN);
     const compared = compares.of;
     const why = { trouble: trouble(), partUnread: read && partUnread(read) };
-    show({ told, read, ...why, rights, busy, compared, plan, words: words() });
+    const unseen = read?.changesFailed === undefined ? null : said(read.changesFailed);
+    const { editing } = told;
+    show({ told, read, ...why, unseen, rights, busy, editing, compared, plan, words: words() });
   };
   let further = Promise.resolve();
   const compares = asking(compare, draw);
@@ -144,7 +148,9 @@ export async function start(into: HTMLElement): Promise<void> {
   const reads = latest(
     async (id: string) => {
       const { permissions } = await hello;
-      return { id, card: await readCard(id, permissions.includes("agents.hooks")) };
+      const seesHooks = permissions.includes("agents.hooks");
+      const seesWaiting = permissions.includes("agents.resolve");
+      return { id, card: await readCard(id, { seesHooks, seesWaiting }) };
     },
     (read) => {
       const was = page.read?.id === read.id ? page.read.card?.hook?.look.state : undefined;
@@ -269,6 +275,17 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     }
   };
 
+  const tell = (doing: Promise<unknown>) => {
+    afresh(doing).catch((why: unknown) => refuse(said(why)));
+  };
+  const docPrint = (): string => page.read?.card?.doc.print ?? "";
+  const printOf = (what: Settled): string | null => {
+    const card = page.read?.card;
+    if (what === "apart") return docPrint();
+    if (what === "unagreed") return card?.changes?.unagreed?.print ?? docPrint();
+    return card?.doc.proposal?.print ?? null;
+  };
+
   return {
     choose,
     retry: () => void retry(),
@@ -282,7 +299,21 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
     copyRule: (to) => done(agents.copyRule(id, to)),
     moveSkill: (to) => done(agents.moveSkill(id, to)),
+    applyHere: () => done(agents.setHere(id, true)),
     takeOutHere: () => done(agents.setHere(id, false)),
+    resolve(what) {
+      const print = printOf(what);
+      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print));
+    },
+    keepTheirs: (path) => done(coming.keepTheirs(id, path)),
+    writeTisty: (path) => done(agents.keep(id, path, "tisty")),
+    setHeader: (header) => done(coming.setHeader(id, docPrint(), header)),
+    setTrigger: (trigger) => done(coming.setTrigger(id, docPrint(), trigger)),
+    runSync: () => done(coming.runSync()),
+    setSync: (on, agent) => done(coming.setSync(on, agent)),
+    edit: (on) => tell(coming.setEditing(on)),
+    openHistory: () => tell(coming.openHistory(id)),
+    copyLink: () => tell(copyLink(id)),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
     tryHook(ended, distro) {
@@ -308,8 +339,8 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
         return false;
       }
     },
-    copyPath: (path) => void afresh(copyPath(path)).catch((why) => refuse(said(why))),
-    openMenu: (path, x, y) => void afresh(openMenu(path, x, y)).catch((why) => refuse(said(why))),
+    copyPath: (path) => tell(copyPath(path)),
+    openMenu: (path, x, y) => tell(openMenu(path, x, y)),
   };
 }
 

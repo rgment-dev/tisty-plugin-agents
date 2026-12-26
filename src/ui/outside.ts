@@ -132,6 +132,7 @@ export function outside({ act, fold, redraw }: With) {
       files: doc.places.length > 1 ? paths.map(fileSaid) : [],
       warnings: warningsOf(one, now),
       lead,
+      asides: [],
       sides: sidesOf(one, words),
       whole: one.found?.cut
         ? {
