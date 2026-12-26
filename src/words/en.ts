@@ -234,8 +234,6 @@ export const en = {
   agentHeldSaid:
     "This file stays as it was: {{name}} changed or left Agents without your approval. Approve it, or put it back and take it out yourself.",
   agentUnproven: "Written by an earlier Tisty",
-  agentUnprovenSaid:
-    "An earlier Tisty wrote this file without noting which documents it came from, so it is left as it is until you choose",
   agentHookCameLabel: "Came from",
   agentHookCame: "An agent's proposal ({{name}}, the last to change it), {{other}}",
   agentHookCameSomeone: "An agent's proposal, {{other}}",
@@ -249,31 +247,57 @@ export const en = {
   agentCopyBack: "Put back in the file",
   agentHeldClash:
     "This file stays as it was until you choose which document writes it on this computer.",
-  agentOutsideSaid: "The file changed outside Tisty",
-  agentBothSaid: "The file and this document both changed",
+  agentOutsideSaid_one: "The file changed outside Tisty",
+  agentOutsideSaid_other: "{{count}} files changed outside Tisty",
+  agentGoneSaid_one: "The file was deleted outside Tisty",
+  agentGoneSaid_other: "{{count}} files were deleted outside Tisty",
+  agentBothSaid_one: "The file and this document both changed",
+  agentBothSaid_other: "{{count}} files and this document changed",
+  agentUnprovenSaid_one: "An earlier Tisty wrote this file",
+  agentUnprovenSaid_other: "An earlier Tisty wrote {{count}} files",
+  agentApproveOutside: "None of this gets into Tisty until you approve it.",
+  agentApproveBoth:
+    "If you approve it, this document says what the file says, and what it says now stays in its history.",
+  agentDiscardOutside_one:
+    "If you discard it, the file goes back to what Tisty has, and a copy is kept.",
+  agentDiscardOutside_other:
+    "If you discard it, the files go back to what Tisty has, and a copy of each is kept. Tisty asks you about each file.",
+  agentDiscardGone_one: "If you discard it, Tisty writes the file again.",
+  agentDiscardGone_other:
+    "If you discard it, Tisty writes the files again. It asks you about each one.",
+  agentMemoryStays:
+    "Its agent writes this memory and Tisty never changes its file, so it can't be discarded from here.",
+  agentLinesChange: "What changes:",
+  agentLinesNow: "What it says now:",
+  agentBarredGone:
+    "There is no text left to approve. If you meant to delete it, leave it so: Tisty does not write it again without your click.",
+  agentBarredUnproven:
+    "Which documents it came from was not noted, so it can't be compared or approved.",
+  agentBarredTogether:
+    "This file holds several documents and Tisty can't tell which one the change belongs to, so it can't be approved. Discarding it writes the whole file again.",
+  agentBarredLong:
+    "It is too long to show every line, so it can't be approved from here. Look at it with See the whole file.",
+  agentSeeWhole: "See the whole file",
+  agentSeeChange: "Back to what changes",
+  agentDiscardHalted:
+    "Back to what Tisty has: {{name}}. Still waiting for you: {{other}}.",
+  agentOnlyEndings: "The lines say the same: only the line endings change.",
+  agentChoiceShut:
+    "This document is locked or in the archive. Unlock it or bring it back to approve or discard.",
+  agentChoiceDenied:
+    "Agents has no permission to compare files or to decide. Give it in Settings › Plugins.",
+  agentApproveAlso:
+    "When you approve it, Tisty writes it to these too: {{name}}. What they hold now is kept as a copy.",
+  agentApproveWaits: "{{name}} also changed outside: it stays as it is until you choose.",
+  agentApproveChange: "Approve the change",
+  agentDiscardChange: "Discard",
   agentSideTisty: "In Tisty: {{name}}",
-  agentSideFile: "In the file: {{name}}",
   agentSideHere: "last written on this computer",
   agentSideElsewhere: "last written on another computer",
   agentSideAgent: "last written by {{name}}",
   agentSideEarlier: "an earlier version brought back",
   agentSideUnknown: "written by someone Tisty can't name",
-  agentSideOutside: "changed outside Tisty, by someone Tisty can't name",
   agentSideWhen: "{{name}}, {{other}}",
-  agentOutsideWhere:
-    "{{name}} no longer says what this document says. Choose which to keep: whatever you leave stays in the history.",
-  agentBring: "Bring the change in",
-  agentBringAlso:
-    "Tisty then writes it to the other copies too: {{name}}. What they hold now is kept as a copy.",
-  agentBringWaits: "{{name}} also changed outside: it stays as it is until you choose.",
-  agentBringCut:
-    "This file is too long to show every line, so it can't be brought in from here. Look at it with See the file.",
-  agentOutsideLines: "Lines that differ: {{name}}",
-  agentChoiceDiff: "What changed",
-  agentChoiceWhole: "The whole file",
-  agentOverwrite: "Overwrite with Tisty",
-  agentKeepFile: "Keep the file's version",
-  agentSeeFile: "See the file",
   agentSee: "See",
   agentFileTitle: "Agent file",
   agentFileReads: "Read by",
@@ -354,7 +378,6 @@ export const en = {
   agentCopyPath: "Copy the path",
   cancel: "Cancel",
   anAssistant: "an agent",
-  agentHideFile: "Hide the file",
   whyLate: "Tisty took too long to answer. Look before you do it again",
   whyLost: "It could not be done, and nothing changed",
   agentOriginalScript:

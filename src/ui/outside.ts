@@ -1,14 +1,10 @@
-import type { AgentHand, AgentPlace, AgentWrote } from "tisty-api";
-import { made, place, say } from "../../sdk/draw.ts";
-import type { Compared } from "../core/card.ts";
-import { latest } from "../core/latest.ts";
-import { reachesOthers, reachOf } from "../core/places.ts";
+import type { AgentDoc, AgentHand, AgentPlace, AgentWrote } from "tisty-api";
+import { type Barred, choicesOf, type Version, versionsOf } from "../core/outside.ts";
+import { reachOf, wroteOf } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
-import type { Speech, Word } from "../words/index.ts";
+import type { Counted, Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
-import { glyph } from "./icons.ts";
-import { compared as comparing } from "./lines.ts";
-import { button, line, readOnly, sometimes } from "./parts.ts";
+import { type Change, notice, type Told } from "./notice.ts";
 import { fileSaid } from "./saying/places.ts";
 
 const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
@@ -18,129 +14,165 @@ const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
   outside: "agentSideUnknown",
 };
 
-const when = (who: string, at: string | null, words: Speech): string =>
-  at ? words.fill("agentSideWhen", who, stamped(words, at)) : who;
+const BARRED: Record<Exclude<Barred, "unseen">, Word> = {
+  gone: "agentBarredGone",
+  unproven: "agentBarredUnproven",
+  together: "agentBarredTogether",
+  long: "agentBarredLong",
+};
+
+const TITLE = {
+  outside: "agentOutsideSaid",
+  gone: "agentGoneSaid",
+  both: "agentBothSaid",
+  unproven: "agentUnprovenSaid",
+} as const satisfies Record<string, Counted>;
+
+const kindOf = ({ state }: AgentPlace): keyof typeof TITLE => {
+  if (state.kind === "both" || state.kind === "unproven") return state.kind;
+  return state.kind === "outside" && state.gone ? "gone" : "outside";
+};
+
+function titleOf(changed: readonly AgentPlace[], { perCount }: Speech): string {
+  const [first, ...others] = new Set(changed.map(kindOf));
+  return perCount(TITLE[others.length > 0 ? "outside" : first], changed.length);
+}
 
 function inTisty({ hand, via, at }: AgentWrote, words: Speech): string {
   const who =
     hand === "agent"
       ? words.fill("agentSideAgent", via ?? words.t("anAssistant"))
       : words.t(HAND[hand]);
-  return words.fill("agentSideTisty", when(who, at, words));
+  const said = at ? words.fill("agentSideWhen", who, stamped(words, at)) : who;
+  return words.fill("agentSideTisty", said);
 }
 
-const inFile = ({ changedAt }: AgentPlace, words: Speech): string =>
-  words.fill("agentSideFile", when(words.t("agentSideOutside"), changedAt, words));
-
-const titleOf = ({ state }: AgentPlace): Word => {
-  if (state.kind === "both") return "agentBothSaid";
-  return state.kind === "unproven" ? "agentUnprovenSaid" : "agentOutsideSaid";
-};
-
-const bringWord = ({ state, shared }: AgentPlace): Word | null => {
-  if (state.kind === "outside" && state.mine) return "agentBring";
-  return state.kind === "both" && shared === 1 ? "agentKeepFile" : null;
-};
-
-interface Sides {
-  readonly found: Compared;
-  readonly inTisty: string;
-  readonly inFile: string;
+/** What each button does, before it is pressed, and what the lines below are. */
+function leadOf(one: Version, { read, rights, words }: Now): string {
+  const { doc } = read;
+  const { approves, discards } = choicesOf(one, doc, rights);
+  const { t, perCount } = words;
+  const isBoth = one.places[0].state.kind === "both";
+  const discarded = one.isGone ? "agentDiscardGone" : "agentDiscardOutside";
+  const { lines = [], whole = null } = one.found ?? {};
+  return [
+    ...(approves ? [t(isBoth ? "agentApproveBoth" : "agentApproveOutside")] : []),
+    ...(discards ? [perCount(discarded, one.places.length)] : []),
+    ...(rights.choose && doc.kind === "memory" ? [t("agentMemoryStays")] : []),
+    ...(whole === null ? [] : [t("agentLinesNow")]),
+    ...(lines.length > 0 ? [t("agentLinesChange")] : []),
+  ].join(" ");
 }
 
-function sides(path: string, { act, redraw }: With, whole: { text: string | null }) {
-  const tab = (press: () => void) => made("button", { type: "button", onclick: press });
-  const reads = latest(act.fileOf, (text) => {
-    whole.text = text ?? whole.text;
+function warningsOf({ barred, found, places }: Version, { read, rights, words }: Now): string[] {
+  const { t } = words;
+  const { wrote } = read.doc;
+  const isSame =
+    found && !found.cut && found.lines.length > 0 && found.lines.every((one) => one.side === "same");
+  return [
+    ...(rights.choose && barred && barred !== "unseen" ? [t(BARRED[barred])] : []),
+    ...(places[0].state.kind === "both" && wrote ? [inTisty(wrote, words)] : []),
+    ...(found?.unseen ? [found.unseen] : []),
+    ...(found?.cut ? [t("agentDiffCut")] : []),
+    ...(isSame ? [t("agentOnlyEndings")] : []),
+  ];
+}
+
+function reachesOf({ places }: Version, doc: AgentDoc, { fill }: Speech): string[] {
+  const { also, waits } = reachOf(doc, places);
+  return [
+    ...(also ? [fill("agentApproveAlso", also)] : []),
+    ...(waits ? [fill("agentApproveWaits", waits)] : []),
+  ];
+}
+
+function sidesOf({ found }: Version, { t }: Speech): Change["sides"] {
+  if (!found) return null;
+  const inFile = t("agentsInFile");
+  if (found.whole !== null) return { lines: found.whole, inFile };
+  return found.lines.length > 0
+    ? { lines: found.lines, inTisty: t("agentsInTisty"), inFile }
+    : null;
+}
+
+const pathsOf = ({ places }: Version): readonly [string, ...string[]] => {
+  const [first, ...rest] = places.map(({ path }) => path);
+  return [first, ...rest];
+};
+
+const listed = (paths: readonly string[]): string => paths.map(fileSaid).join(", ");
+
+/** The files that changed outside Tisty, in one notice: the ones that changed alike are one change in it. */
+export function outside({ act, fold, redraw }: With) {
+  const drawn = notice(fold);
+  // The files that went back before the person said no to one of the rest, until they decide again.
+  let halted: { readonly back: readonly string[]; readonly left: readonly string[] } | null = null;
+
+  const discard = async (paths: readonly [string, ...string[]]) => {
+    halted = null;
+    const back = await act.overwrite(paths);
+    if (back.length === 0 || back.length === paths.length) return;
+    halted = { back, left: paths.filter((path) => !back.includes(path)) };
     redraw();
-  });
-  const differs = tab(() => {
-    whole.text = null;
-    redraw();
-  });
-  const all = tab(() => void reads(path));
-  const unseen = made("p");
-  const lines = comparing();
-  const text = made("pre", { className: "scroller" });
-  const tabs = made("div", { className: "tabs" }, differs, all);
-  const one = made("div", { className: "sides" });
-  return ({ found, inTisty: gone, inFile: came }: Sides, { t }: Speech): HTMLElement => {
-    say(differs, t("agentChoiceDiff"));
-    say(all, t("agentChoiceWhole"));
-    differs.ariaPressed = String(whole.text === null);
-    all.ariaPressed = String(whole.text !== null);
-    say(unseen, found.unseen ?? "");
-    say(text, whole.text ?? "");
-    const compares = found.unseen ? unseen : lines(found.lines, gone, came);
-    place(one, [tabs, whole.text === null ? compares : text]);
-    return one;
   };
-}
+  const approve = (path: string) => {
+    halted = null;
+    void act.bringIn(path);
+  };
 
-const NOTHING: Compared = { lines: [], cut: false, unseen: null };
-
-export function outside({ path }: AgentPlace, tools: With) {
-  const { act } = tools;
-  let since: string | undefined;
-  const whole: { text: string | null } = { text: null };
-  const brings = button("action", () => void act.bringIn(path), "download");
-  const overwrites = button("action", () => void act.overwrite(path), "upload");
-  const see = button("action", () => (fold.open ? fold.close() : fold.show(true)), "view");
-  const fold = tools.fold<true>(see.one);
-  const shown = sometimes<[Sides, Speech], HTMLElement>(() => {
-    const draw = sides(path, tools, whole);
-    return ([told, words]) => draw(told, words);
-  });
-  const title = made("p", { className: "about" });
-  const said = made("div");
-  const buttons = made("div", { className: "actions" });
-  const body = made("div");
-  const one = made("div", { className: "notice", role: "alert" }, glyph("alert", 15), body);
-
-  return (now: AgentPlace, { read, rights, busy, compared, words }: Now): HTMLElement => {
+  const changeOf = (one: Version, now: Now, lead: string): Change => {
+    const { read, rights, busy, words } = now;
+    const { t } = words;
     const { doc } = read;
-    const asked = compared(path);
-    const found = asked?.answer ?? NOTHING;
-    if (asked?.since !== since) whole.text = null;
-    since = asked?.since;
-    const { t, fill } = words;
-    const isBoth = now.state.kind === "both";
-    const isGone = now.state.kind === "outside" && now.state.gone;
-    const differ = found.lines.filter((each) => each.side !== "same").length;
-    const bring = rights.choose ? bringWord(now) : null;
-    const isPartial = found.cut && reachesOthers(doc);
-    const reach = bring && !isPartial ? reachOf(doc, path) : null;
-    const wrote = doc.wrote ? inTisty(doc.wrote, words) : null;
-    const file = inFile(now, words);
-    say(title, t(titleOf(now)));
-    readOnly(said, [
-      line(fill("agentOutsideWhere", fileSaid(path))),
-      ...(isBoth
-        ? [made("ul", {}, ...[wrote, file].flatMap((side) => (side ? [made("li", {}, side)] : [])))]
-        : []),
-      ...(differ > 0 ? [line(fill("agentOutsideLines", String(differ)))] : []),
-      ...(reach?.also ? [line(fill("agentBringAlso", reach.also))] : []),
-      ...(reach?.waits ? [line(fill("agentBringWaits", reach.waits))] : []),
-      ...(found.cut ? [line(t(bring && isPartial ? "agentBringCut" : "agentDiffCut"))] : []),
-    ]);
-    place(buttons, [
-      bring && !isPartial ? brings.draw({ label: t(bring), disabled: busy }) : null,
-      rights.choose && doc.kind !== "memory"
-        ? overwrites.draw({ label: t("agentOverwrite"), disabled: busy })
+    const { approves, discards } = choicesOf(one, doc, rights);
+    const paths = pathsOf(one);
+    const disabled = busy || !one.found;
+    return {
+      key: paths[0],
+      files: doc.places.length > 1 ? paths.map(fileSaid) : [],
+      warnings: warningsOf(one, now),
+      lead,
+      sides: sidesOf(one, words),
+      whole: one.found?.cut
+        ? {
+            see: t("agentSeeWhole"),
+            back: t("agentSeeChange"),
+            print: JSON.stringify([paths[0], one.places[0].changedAt]),
+            inFile: t("agentsInFile"),
+            read: () => act.fileOf(paths[0]),
+          }
         : null,
-      rights.see && !isGone
-        ? see.draw({
-            label: t(fold.open ? "agentHideFile" : "agentSeeFile"),
-            expanded: fold.open !== null,
-          })
+      reaches: approves ? reachesOf(one, doc, words) : [],
+      approve: approves
+        ? { label: t("agentApproveChange"), disabled, press: () => approve(paths[0]) }
         : null,
-    ]);
-    const told: Sides = {
-      found,
-      inTisty: (isBoth && wrote) || t("agentsInTisty"),
-      inFile: isBoth ? file : t("agentsInFile"),
+      discard: discards
+        ? { label: t("agentDiscardChange"), disabled, press: () => void discard(paths) }
+        : null,
     };
-    place(body, [title, said, buttons, shown(fold.open && !isGone ? [told, words] : null)]);
-    return one;
+  };
+
+  return (changed: readonly AgentPlace[], now: Now): HTMLElement => {
+    const { read, rights, compared, words } = now;
+    const versions = versionsOf(read.doc, changed, (path) => compared(path)?.answer ?? null);
+    const leads = versions.map((one) => leadOf(one, now));
+    const isShared = versions.length > 1 && new Set(leads).size === 1;
+    const when = wroteOf(changed);
+    const differs = new Set(changed.map(({ path }) => path));
+    const back = halted?.back.filter((path) => !differs.has(path)) ?? [];
+    const left = halted?.left.filter((path) => differs.has(path)) ?? [];
+    const told: Told = {
+      title: titleOf(changed, words),
+      at: when && stamped(words, when),
+      warnings: [
+        ...(rights.choose ? [] : [words.t(rights.see ? "agentChoiceShut" : "agentChoiceDenied")]),
+        ...(back.length > 0 && left.length > 0
+          ? [words.fill("agentDiscardHalted", listed(back), listed(left))]
+          : []),
+      ],
+      lead: isShared ? leads[0] : "",
+      changes: versions.map((one, at) => changeOf(one, now, isShared ? "" : leads[at])),
+    };
+    return drawn(told);
   };
 }

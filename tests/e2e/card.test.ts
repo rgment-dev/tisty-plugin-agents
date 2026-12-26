@@ -54,17 +54,16 @@ test("a file changed outside is seen, compared and overwritten, and the card say
     { answers: overwritten },
   );
   assert.deepEqual(await pills(frame), ["Changed outside"]);
-  await says(frame, "Lines that differ: 2");
-  await press("See the file");
+  await says(frame, "What changes:");
   await says(frame, "+ three");
-  await press("Overwrite with Tisty");
+  await press("Discard");
 
   assert.deepEqual(asked(mine), [
     { method: "agents.keep", args: { id: DOC, path: PATH, keep: "tisty" } },
   ]);
   await becomes(() => pills(frame), ["In sync"]);
   assert.equal(await count(frame, ".notice"), 0);
-  assert.equal(await offered(frame, "Overwrite with Tisty"), false);
+  assert.equal(await offered(frame, "Discard"), false);
   assert.equal(await factOf(frame, "Syncs on this computer"), "Yes");
 });
 

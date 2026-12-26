@@ -9,7 +9,7 @@ import { facts } from "./facts.ts";
 import { focusIn } from "./focus.ts";
 import { folding } from "./folding.ts";
 import { outside } from "./outside.ts";
-import { button, line, readOnly, unread } from "./parts.ts";
+import { button, line, readOnly, sometimes, unread } from "./parts.ts";
 import { faultSaid } from "./saying/skills.ts";
 
 /** A place that waits for another document that is written there. */
@@ -45,10 +45,10 @@ function body(tools: With) {
     ({ path }: AgentPlace) => path,
     () => unled(tools),
   );
-  const changed = each(
-    ({ path }: AgentPlace) => path,
-    (one) => outside(one, tools),
-  );
+  const changed = sometimes<readonly [readonly AgentPlace[], Now], HTMLElement>(() => {
+    const draw = outside(tools);
+    return ([places, now]) => draw(places, now);
+  });
   const faults = made("div", { className: "warning" });
   const copies = copying(tools);
   const one = made("section");
@@ -59,6 +59,7 @@ function body(tools: With) {
     const inState = (kind: AgentPlace["state"]["kind"]) =>
       doc.places.filter((place) => place.state.kind === kind);
     const waiting = inState("held").filter((place) => !place.theirs);
+    const differ = doc.places.filter(touched);
     const amiss = faultsOf(doc, read.body, doc.here === "other-computer" ? undefined : meter);
     one.ariaLabel = words.t("agentCard");
     say(trouble, why ?? "");
@@ -84,7 +85,7 @@ function body(tools: With) {
       inState("fronted").length > 0 ? fronted : null,
       waiting.length > 0 ? held : null,
       ...leads(inState("unled"), now),
-      ...changed(doc.places.filter(touched), now),
+      changed(differ.length > 0 ? [differ, now] : null),
       amiss.length > 0 ? faults : null,
       copies(now),
     ]);

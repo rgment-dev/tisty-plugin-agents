@@ -23,8 +23,8 @@ import {
 } from "../agents.ts";
 
 const WRITERS = [
-  "Bring the change in",
-  "Overwrite with Tisty",
+  "Approve the change",
+  "Discard",
   "Put the line back",
   "Copy to Codex's rule",
   "Change",
@@ -82,7 +82,7 @@ describe("what writes", () => {
 
   it("is all there on a rule that may be written", async (t) => {
     const { frame } = await card(t, rule());
-    await says(frame, "Lines that differ");
+    await says(frame, "What changes:");
     assert.deepEqual(await offers(frame), WRITERS.slice(0, 4));
   });
 
@@ -117,7 +117,7 @@ describe("what writes", () => {
 
   it("asks within the click itself, with nothing awaited first", async (t) => {
     const { frame } = await card(t, { shown: doc({ places: [outside()] }) });
-    const posted = await sentWithTheClick(frame, "Overwrite with Tisty");
+    const posted = await sentWithTheClick(frame, "Discard");
     assert.deepEqual(posted.find((one) => one.method === "agents.keep")?.params, {
       id: DOC,
       path: "{home}/.claude/CLAUDE.md",
@@ -140,7 +140,7 @@ describe("what writes", () => {
         { language, answers: { "agents.keep": refuses(why) } },
       );
       await saying(frame, said);
-      await press(language === "es" ? es.agentOverwrite : "Overwrite with Tisty");
+      await press(language === "es" ? es.agentDiscardChange : "Discard");
       assert.ok(await count(frame, "p[role=alert]"));
       const alerts = await frame.locator("p[role=alert]").allTextContents();
       assert.ok(alerts.join().includes(expected), alerts.join());
