@@ -559,4 +559,5 @@ export const fr: Words = {
   agentsShowFewer: "Voir moins",
   agentsInFolder: "dans {{name}}",
   agentDraftApprove: "Approuver",
+  agentDraftsUnread: "Impossible de lire ce que tes agents proposent de créer.",
 };

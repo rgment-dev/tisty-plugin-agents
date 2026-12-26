@@ -105,6 +105,21 @@ describe("the window of a new skill", () => {
     await alerted(card.frame, "dialog");
   });
 
+  it("asks again what it would write when they try again", async (t) => {
+    let shut = true;
+    const written = { folder: "{home}/tidy", readers: ["Codex"], change: "add" };
+    const { mine, frame, inside } = await skillWindow(t, {
+      "agents.planSkill": () => (shut ? no() : { items: [written], next: null }),
+    });
+    await alerted(frame, "dialog");
+    shut = false;
+    await inside("Try again").click();
+    await quiet(mine);
+    assert.equal(called(mine, "agents.planSkill").length, 2);
+    assert.equal(await count(frame, "dialog [role=alert]"), 0);
+    assert.equal(await count(frame, ".plan li"), 1);
+  });
+
   it("closes on Escape and on Cancel, and opens empty again", async (t) => {
     const { mine, frame, name, press, inside } = await skillWindow(t);
     await name.fill("sweep");
@@ -170,6 +185,16 @@ describe("the window of a new hook", () => {
     assert.equal(await here.isChecked(), true);
     assert.equal(await frame.locator("dialog fieldset input:checked").count(), 1);
     assert.equal(await make.isDisabled(), true);
+  });
+
+  it("offers the assistants once they are known, though it opened before", async (t) => {
+    let known: object = { ...CHECKED, hookAgents: [] };
+    const { frame, press, askedToOpen } = await folderPage(t, { "agents.check": () => known });
+    await press("New hook");
+    assert.equal(await count(frame, "dialog fieldset label"), 0);
+    known = CHECKED;
+    await askedToOpen(null);
+    assert.equal(await count(frame, "dialog fieldset label"), 2);
   });
 
   it("starts with the first assistant when none is connected", async (t) => {

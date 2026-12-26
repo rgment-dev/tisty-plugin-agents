@@ -161,9 +161,30 @@ describe("what an assistant asks to make", () => {
   it("draws the rest when the drafts are denied", async (t) => {
     const { mine, frame } = await folderPage(t, { "agents.listDrafts": no });
     assert.equal(called(mine, "agents.listDrafts")[0]?.refused, "denied");
-    assert.equal(await count(frame, ".waits"), 0);
     assert.deepEqual(await named(frame), ["Style"]);
+  });
+
+  it("says they could not be read, and reads them again", async (t) => {
+    let shut = true;
+    const { frame, press } = await folderPage(t, {
+      "agents.listDrafts": () => (shut ? no() : { items: [DRAFT], next: null }),
+    });
+    await says(frame, "What your agents ask to create could not be read.");
+    await alerted(frame, ".waits");
+    shut = false;
+    await press("Try again");
     assert.equal(await count(frame, "[role=alert]"), 0);
+    assert.equal((await boxes(frame)).length, 1);
+  });
+
+  it("are all read, whatever page they come in", async (t) => {
+    const { frame } = await folderPage(t, {
+      "agents.listDrafts": ({ after }: { readonly after?: string }) =>
+        after
+          ? { items: [{ ...DRAFT, id: "d2" }], next: null }
+          : { items: [DRAFT], next: "more" },
+    });
+    assert.equal((await boxes(frame)).length, 2);
   });
 });
 
@@ -401,6 +422,18 @@ describe("a page that cannot be read", () => {
     held = state({ folder: null, consented: false });
     await askedToOpen(null);
     await says(frame, "Your agents, in one place");
+  });
+
+  it("stops saying it could not be read once Tisty tells it again and it is", async (t) => {
+    let shut = true;
+    const { frame, askedToOpen } = await folderPage(t, {
+      "agents.check": () => (shut ? no() : CHECKED),
+    });
+    await alerted(frame);
+    shut = false;
+    await askedToOpen(null);
+    await becomes(() => count(frame, "main"), 1);
+    assert.equal(await count(frame, "[role=alert]"), 0);
   });
 
   it("speaks the language it is told", async (t) => {

@@ -1,9 +1,10 @@
 import { made, place, say } from "../../sdk/draw.ts";
-import { folderOf, headOf, lacksOf } from "../core/skill-head.ts";
+import { folderOf, headOf, lacksOf, type SkillHeader } from "../core/skill-head.ts";
 import type { Speech } from "../words/index.ts";
 import { mayEdit, type Now, type With } from "./actions.ts";
+import { asked } from "./fields.ts";
 import { headerAsk } from "./header-ask.ts";
-import { button, sometimes } from "./parts.ts";
+import { button } from "./parts.ts";
 
 type Head = NonNullable<ReturnType<typeof headOf>>;
 
@@ -18,13 +19,9 @@ export function repair(tools: With) {
   const said = made("p");
   const mend = button("action", () => (fold.open ? fold.close() : fold.show(true)), "pencil");
   const fold = tools.fold<true>(mend.one);
-  const ask = sometimes<[Head, Now], HTMLElement>(() => {
-    let draw: ReturnType<typeof headerAsk> | null = null;
-    return ([head, now]) => {
-      draw ??= headerAsk(tools, fold, head.header, folderOf(now.read.doc));
-      return draw(now);
-    };
-  });
+  const ask = asked((from: SkillHeader, { read }) =>
+    headerAsk(tools, fold, { from, folder: folderOf(read.doc), isMending: true }),
+  );
   const one = made("div", { className: "warning" });
   return (now: Now): HTMLElement | null => {
     const { read, words } = now;
@@ -36,7 +33,7 @@ export function repair(tools: With) {
     place(one, [
       said,
       isMine ? mend.draw({ label: words.t("skillHeadRepair"), expanded: isOpen }) : null,
-      ask(isOpen ? [head, now] : null),
+      ask(isOpen ? head.header : null, now),
     ]);
     return one;
   };

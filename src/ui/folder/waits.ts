@@ -6,7 +6,7 @@ import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Folding } from "../folding.ts";
 import { notice } from "../notice.ts";
-import { button } from "../parts.ts";
+import { button, unread } from "../parts.ts";
 
 const NAMED: Record<Exclude<Draft["kind"], "memory">, Word> = {
   rule: "agentDraftRule",
@@ -93,20 +93,29 @@ export function waits(tools: FolderWith, fold: Folding) {
     ({ id, print }: Draft) => `${id}:${print}`,
     () => draftBox(tools, fold),
   );
+  const missed = unread("trouble", tools.act.retry);
   const files = made("span");
   const bring = button("link", () => tools.act.openImport());
   const waiting = made("p", { className: "files-waiting" });
   const short = shortSkills(tools);
   const one = made("section", { className: "waits" });
   return (now: FolderNow): HTMLElement | null => {
-    const { read, rights, words } = now;
+    const { read, rights, busy, words, draftsUnread: why } = now;
     const falls = short(now);
     const brings = read.filesWaiting > 0 && rights.bring;
-    if (read.drafts.length === 0 && !brings && !falls) return null;
+    if (read.drafts.length === 0 && why === null && !brings && !falls) return null;
     say(title, words.t("agentsWaitTitle"));
     say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
     place(waiting, [files, bring.draw({ label: words.t("agentsMoreTitle") })]);
-    place(one, [title, ...drafts(read.drafts, now), falls, brings ? waiting : null]);
+    place(one, [
+      title,
+      why === null
+        ? null
+        : missed({ what: words.t("agentDraftsUnread"), why }, busy, words.t("retry")),
+      ...drafts(read.drafts, now),
+      falls,
+      brings ? waiting : null,
+    ]);
     return one;
   };
 }

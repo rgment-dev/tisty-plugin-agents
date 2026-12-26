@@ -102,7 +102,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       });
   };
   const form = answers(() => act.ask(null), make);
-  return ({ busy, words }: FolderNow): Drawn => {
+  return ({ read, busy, words }: FolderNow): Drawn => {
     const { t } = words;
     const { picked } = fields;
     const isNamed = hookNameFits(stem.value);
@@ -120,7 +120,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       maySave: !busy && isNamed && picked !== null && triggerFits(picked),
     };
     const bring = found.draw({ label: t("agentHookBring") });
-    const inside = [said, bring, named, ...fields.draw(known, words), hereOnly];
+    const inside = [said, bring, named, ...fields.draw(read.hookAgents, words), hereOnly];
     return [t("agentHookNew"), [form(now, ...inside)]];
   };
 }

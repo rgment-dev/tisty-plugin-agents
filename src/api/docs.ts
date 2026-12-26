@@ -3,7 +3,8 @@ import { call } from "../../sdk/bridge.ts";
 
 const PAGES_AT_MOST = 20;
 
-async function pages<P extends { readonly next: string | null }>(
+/** Every page of a list, up to as many as a page of the plugin can wait for. */
+export async function pages<P extends { readonly next: string | null }>(
   read: (after: { after?: string }) => Promise<P>,
 ): Promise<P[]> {
   const all: P[] = [];

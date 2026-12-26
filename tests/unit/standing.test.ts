@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   isUnfitForAll,
-  mayPause,
+  pausable,
   readsAsMemory,
   theirsOf,
   worstOf,
@@ -59,12 +59,25 @@ describe("what a document is to whoever reads it", () => {
     it(`${isUnfit ? "cannot" : "can"} write for all ${JSON.stringify(over)}`, () => {
       assert.equal(isUnfitForAll(doc(over)), isUnfit);
     });
+});
 
-  it("can pause a file unless the folder is off or the file not allowed", () => {
-    assert.equal(mayPause(doc(), place()), true);
-    assert.equal(mayPause(doc(), place({ state: { kind: "off" } })), true);
-    assert.equal(mayPause(doc({ folderOff: true }), place()), false);
-    assert.equal(mayPause(doc(), place({ state: { kind: "no-consent" } })), false);
+describe("the assistants that can be paused from a document", () => {
+  const off = { kind: "off" } as const;
+  const codex = { agent: "codex", name: "Codex" };
+
+  it("are the ones with a file, unless the folder is off or the file not allowed", () => {
+    const claude = { agent: "claude", name: "Claude Code" };
+    assert.deepEqual(pausable(doc({ places: [place(claude)] })), [{ ...claude, isOff: false }]);
+    assert.deepEqual(pausable(doc({ places: [place(claude)], folderOff: true })), []);
+    assert.deepEqual(pausable(doc({ places: [place(claude)], kind: "skill" })), []);
+    assert.deepEqual(pausable(doc({ places: [place({ state: { kind: "no-consent" } })] })), []);
+  });
+
+  it("are told once each, however many of its files it writes", () => {
+    const [one, two] = [place({ ...codex, path: "a" }), place({ ...codex, path: "b", state: off })];
+    assert.deepEqual(pausable(doc({ places: [one, one] })), [{ ...codex, isOff: false }]);
+    assert.deepEqual(pausable(doc({ places: [one, two] })), [{ ...codex, isOff: true }]);
+    assert.deepEqual(pausable(doc({ places: [two, one] })), [{ ...codex, isOff: true }]);
   });
 });
 

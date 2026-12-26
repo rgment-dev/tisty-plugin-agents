@@ -10,6 +10,7 @@ export interface FolderRead {
   readonly folders: readonly FolderCard[];
   readonly docs: readonly DocCard[];
   readonly drafts: readonly Draft[];
+  readonly draftsFailed?: unknown;
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;
   /** The folders whose memories have not been brought. */

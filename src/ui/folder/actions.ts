@@ -56,6 +56,8 @@ export interface FolderNow {
   readonly plan: Asked<Plan> | null;
   /** The hooks already in the files of the assistants, or null until they are read. */
   readonly found: readonly FoundHook[] | null;
+  /** Why what the assistants ask to make could not be read, or null. */
+  readonly draftsUnread: string | null;
   /** Why the last thing was not done, or null. */
   readonly trouble: string | null;
   readonly words: Speech;

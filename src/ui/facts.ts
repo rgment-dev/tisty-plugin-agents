@@ -1,11 +1,13 @@
-import type { AgentDoc, AgentPlace, AgentWhom, HookLook } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
-import { mayPause } from "../core/standing.ts";
+import { type Pausable, pausable } from "../core/standing.ts";
+import { settled, type Trigger } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
 import { mayEdit, type Now, type With } from "./actions.ts";
+import { asked } from "./fields.ts";
 import { headerAsk } from "./header-ask.ts";
 import { hookFacts } from "./hook-facts.ts";
 import { glyph, type Icon } from "./icons.ts";
@@ -236,13 +238,9 @@ function headerRow(tools: With) {
   const row = fact();
   const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
   const fold = tools.fold<true>(change.one);
-  const ask = sometimes<[SkillHeader, Now], HTMLElement>(() => {
-    let draw: ReturnType<typeof headerAsk> | null = null;
-    return ([from, now]) => {
-      draw ??= headerAsk(tools, fold, from, folderOf(now.read.doc));
-      return draw(now);
-    };
-  });
+  const ask = asked((from: SkillHeader, { read }) =>
+    headerAsk(tools, fold, { from, folder: folderOf(read.doc), isMending: false }),
+  );
   return (now: Now): readonly (HTMLElement | null)[] => {
     const { read, words } = now;
     const skill = skillOf(read.doc, read.body);
@@ -254,7 +252,7 @@ function headerRow(tools: With) {
         { label: words.t("skillHead"), value: skill.header.name, opened: isOpen },
         isMine ? change.draw({ label: words.t("skillHeadChange"), expanded: isOpen }) : null,
       ),
-      ask(isOpen ? [skill.header, now] : null),
+      ask(isOpen ? skill.header : null, now),
     ];
   };
 }
@@ -264,13 +262,7 @@ function triggerRow(tools: With) {
   const row = fact();
   const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
   const fold = tools.fold<true>(change.one);
-  const ask = sometimes<[HookLook, Now], HTMLElement>(() => {
-    let draw: ReturnType<typeof triggerAsk> | null = null;
-    return ([from, now]) => {
-      draw ??= triggerAsk(tools, fold, from);
-      return draw(now);
-    };
-  });
+  const ask = asked((from: Trigger) => triggerAsk(tools, fold, from));
   return (now: Now): readonly (HTMLElement | null)[] => {
     const { read, rights, words } = now;
     const look = read.hook?.look;
@@ -282,7 +274,7 @@ function triggerRow(tools: With) {
         { label: words.t("agentHookRuns"), value: triggerSaid(look, words), opened: isOpen },
         isMine ? change.draw({ label: words.t("agentHookRunsChange"), expanded: isOpen }) : null,
       ),
-      ask(isOpen ? [look, now] : null),
+      ask(isOpen ? settled(look) : null, now),
     ];
   };
 }
@@ -291,11 +283,10 @@ function triggerRow(tools: With) {
 function syncsRow({ act }: With) {
   const row = fact();
   const turns = each(
-    ({ path, state }: AgentPlace) => `${path}:${state.kind === "off"}`,
-    ({ agent, state }) => {
-      const isOff = state.kind === "off";
+    ({ agent, isOff }: Pausable) => `${agent}:${isOff}`,
+    ({ agent, isOff }) => {
       const turn = button("link", () => void act.setSync(isOff, agent));
-      return ({ name }: AgentPlace, { busy, words }: Now) =>
+      return ({ name }: Pausable, { busy, words }: Now) =>
         turn.draw({
           label: words.fill(isOff ? "agentResume" : "agentPause", name),
           disabled: busy,
@@ -305,8 +296,7 @@ function syncsRow({ act }: With) {
   return (now: Now): HTMLElement => {
     const { read, rights, words } = now;
     const { doc } = read;
-    const mine =
-      doc.kind === "skill" || !rights.spread ? [] : doc.places.filter((one) => mayPause(doc, one));
+    const mine = rights.spread ? pausable(doc) : [];
     return row(
       { label: words.t("agentFileSyncs"), value: syncsOf(doc, words) },
       ...turns(mine, now),

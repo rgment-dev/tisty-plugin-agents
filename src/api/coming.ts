@@ -1,8 +1,9 @@
-import type { Answer, Hello } from "tisty-api";
+import type { AgentsState, Answer, Hello } from "tisty-api";
 import { call, onAsked } from "../../sdk/bridge.ts";
 import type { Changes, Draft, HookAgent, Pressed, Settled } from "../core/coming.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
+import { pages } from "./docs.ts";
 
 // Until Tisty's sdk brings these calls, their shapes are the ones it has said they will have.
 const ask = call as unknown as <T>(method: string, args: object) => Promise<T>;
@@ -25,14 +26,15 @@ export const setSync = (on: boolean, agent?: string) =>
 export const runSync = () => ask<Answered>("agents.runSync", {});
 export const setEditing = (on: boolean) => ask<null>("card.setEditing", { on });
 export const openHistory = (id: string) => ask<null>("ui.open", { kind: "history", id });
-export const hookAgents = async (): Promise<readonly HookAgent[]> =>
-  (await ask<{ readonly hookAgents?: readonly HookAgent[] }>("agents.check", {})).hookAgents ?? [];
+export const hookAgentsIn = (state: AgentsState): readonly HookAgent[] =>
+  (state as { readonly hookAgents?: readonly HookAgent[] }).hookAgents ?? [];
 
 interface Drafts {
   readonly items: readonly Draft[];
   readonly next: string | null;
 }
-export const draftsHeld = () => ask<Drafts>("agents.listDrafts", {});
+export const draftsHeld = async (): Promise<readonly Draft[]> =>
+  (await pages((after) => ask<Drafts>("agents.listDrafts", after))).flatMap(({ items }) => items);
 export const resolveDraft = ({ id, print }: Draft, pressed: Pressed) =>
   ask<Answered & { readonly id: string | null }>("agents.resolveDraft", { id, print, pressed });
 

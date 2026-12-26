@@ -31,8 +31,23 @@ const RULE_FOR_ALL = /^[a-z0-9-]{1,64}\.md$/;
 export const isUnfitForAll = ({ kind, level, name }: AgentDoc): boolean =>
   kind === "rule" && level === "global" && !RULE_FOR_ALL.test(name);
 
-export const mayPause = ({ folderOff }: AgentDoc, { state }: AgentPlace): boolean =>
-  !folderOff && state.kind !== "no-consent";
+export interface Pausable {
+  readonly agent: string;
+  readonly name: string;
+  readonly isOff: boolean;
+}
+
+/** The assistants whose files can be paused or resumed from a document, once each: a pause is of all their files. */
+export function pausable({ kind, folderOff, places }: AgentDoc): readonly Pausable[] {
+  if (kind === "skill" || folderOff) return [];
+  const all = new Map<string, Pausable>();
+  for (const { agent, name, state } of places) {
+    if (state.kind === "no-consent") continue;
+    const isOff = state.kind === "off" || all.get(agent)?.isOff === true;
+    all.set(agent, { agent, name, isOff });
+  }
+  return [...all.values()];
+}
 
 /** Each thing an assistant already had where the skill would go, once, though several of its files stand there. */
 export function theirsOf(places: readonly AgentPlace[]): readonly AgentPlace[] {

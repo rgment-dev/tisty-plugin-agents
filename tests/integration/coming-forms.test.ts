@@ -79,6 +79,19 @@ describe("the form of a skill's header", () => {
     await becomes(() => forms(frame), 0);
   });
 
+  it("starts again from the header when it changed meanwhile, and so undoes nothing", async (t) => {
+    const { mine, frame, world, tell } = await open(t);
+    await name(frame).fill("sweep");
+    await tell();
+    await quiet(mine);
+    assert.equal(await name(frame).inputValue(), "sweep");
+    world.body = skillBody("tidy", "Tidies up and sweeps");
+    await tell();
+    await quiet(mine);
+    assert.equal(await about(frame).inputValue(), "Tidies up and sweeps");
+    assert.equal(await name(frame).inputValue(), "tidy");
+  });
+
   it("closes on Escape and on Cancel, asking nothing", async (t) => {
     const { mine, frame, press } = await open(t);
     await name(frame).press("Escape");
@@ -129,6 +142,14 @@ describe("the repair of a header no assistant can read", () => {
     await press(KEEP);
     assert.deepEqual(sent(mine, "agents.setHeader"), [set({})]);
     await becomes(() => forms(frame), 0);
+  });
+
+  it("saves what could be told of it, with nothing to change", async (t) => {
+    const twice = `${front}---\nname: tidy\nname: tidy\ndescription: Tidies up\n---\n`;
+    const { mine, press } = await coming(t, { shown: skillDoc(), body: twice });
+    await press("Repair header");
+    await press(KEEP);
+    assert.deepEqual(sent(mine, "agents.setHeader"), [set({})]);
   });
 
   it("stays open when declined, and says why when denied", async (t) => {
@@ -191,6 +212,19 @@ describe("the form of when a hook runs", () => {
     ]);
     assert.equal(await box("Cursor").isChecked(), false);
     assert.equal(await save.isDisabled(), true);
+  });
+
+  it("starts again from how it runs when that changed meanwhile", async (t) => {
+    const { mine, world, tell, seconds } = await open(t);
+    await seconds.fill("30");
+    world.hooked = { ...world.hooked, state: "changed" };
+    await tell();
+    await quiet(mine);
+    assert.equal(await seconds.inputValue(), "30");
+    world.hooked = { ...world.hooked, timeoutSeconds: 20 };
+    await tell();
+    await quiet(mine);
+    assert.equal(await seconds.inputValue(), "20");
   });
 
   it("cannot be saved with no assistant or with seconds out of bounds", async (t) => {

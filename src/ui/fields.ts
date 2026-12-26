@@ -10,6 +10,7 @@ import {
   toChooseFrom,
 } from "../core/trigger.ts";
 import type { Speech } from "../words/index.ts";
+import type { Now } from "./actions.ts";
 import { eventNamed, toolsNamed } from "./saying/hooks.ts";
 
 export type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -32,6 +33,22 @@ export interface Answers {
   readonly cancel: string;
   readonly save: string;
   readonly maySave: boolean;
+}
+
+/**
+ * What is asked from how something is now. When that changes meanwhile it starts again from there: saved as it was, it would
+ * undo what changed.
+ */
+export function asked<F>(make: (from: F, now: Now) => (now: Now) => HTMLElement) {
+  const draw = each(
+    ([from]: readonly [F, Now]) => JSON.stringify(from),
+    ([from, first]) => {
+      const form = make(from, first);
+      return ([, now]) => form(now);
+    },
+  );
+  return (from: F | null, now: Now): HTMLElement | null =>
+    draw(from === null ? [] : [[from, now]])[0] ?? null;
 }
 
 const LINES: readonly string[] = ["text", "number"];

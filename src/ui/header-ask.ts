@@ -5,8 +5,15 @@ import { answers, field } from "./fields.ts";
 import type { Fold } from "./folding.ts";
 import { line } from "./parts.ts";
 
+interface Asking {
+  readonly from: SkillHeader;
+  readonly folder: string;
+  /** Whether it is written anew because it could not be read, and saving it as it is told here mends it. */
+  readonly isMending: boolean;
+}
+
 /** Changes the name and what a skill is for, and nothing else its header says. */
-export function headerAsk({ act, redraw }: With, fold: Fold<true>, from: SkillHeader, folder: string) {
+export function headerAsk({ act, redraw }: With, fold: Fold<true>, { from, folder, isMending }: Asking) {
   const name = made("input", { type: "text", value: from.name || folder, spellcheck: false });
   const about = made("textarea", { rows: 3, value: from.description });
   name.oninput = () => {
@@ -26,7 +33,8 @@ export function headerAsk({ act, redraw }: With, fold: Fold<true>, from: SkillHe
     const { t, fill } = words;
     const now = asked();
     const isNamed = skillNameFits(now.name);
-    const isSame = now.name === from.name && now.description === from.description;
+    const isSame =
+      !isMending && now.name === from.name && now.description === from.description;
     said.textContent = t("skillHeadSaid");
     otherName.textContent = fill("skillHeadFolder", folderOf(read.doc));
     return form(

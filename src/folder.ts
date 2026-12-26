@@ -22,7 +22,12 @@ interface Page {
   busy: boolean;
   asks: Asks | null;
   found: readonly FoundHook[] | null;
-  trouble: string | null;
+  /** Why the last thing asked was not done. */
+  refused: string | null;
+  /** Why it could not be read the last time. */
+  unread: string | null;
+  /** How many times what a new skill would write has been asked again after it could not be known. */
+  tries: number;
 }
 
 interface Made {
@@ -56,17 +61,20 @@ export async function start(into: HTMLElement): Promise<void> {
     busy: false,
     asks: null,
     found: null,
-    trouble: null,
+    refused: null,
+    unread: null,
+    tries: 0,
   };
   const plans = asking(planOf, () => draw());
   const reads = latest(
     readFolder,
     (read) => {
       page.read = read;
+      page.unread = null;
       draw();
     },
     (why) => {
-      page.trouble = said(why);
+      page.unread = said(why);
       draw();
     },
   );
@@ -76,18 +84,15 @@ export async function start(into: HTMLElement): Promise<void> {
       page.found = found;
       draw();
     },
-    (why) => {
-      page.trouble = said(why);
-      draw();
-    },
+    (why) => refuse(why),
   );
   const refuse = (why: unknown) => {
-    page.trouble = said(why);
+    page.refused = said(why);
     draw();
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
   const ask = async (question: Promise<Made | null>): Promise<boolean> => {
-    page.trouble = null;
+    page.refused = null;
     page.busy = true;
     draw();
     try {
@@ -99,7 +104,7 @@ export async function start(into: HTMLElement): Promise<void> {
       if (isDone && made.id) await openDoc(made.id).catch(() => undefined);
       return isDone;
     } catch (why) {
-      page.trouble = said(why);
+      page.refused = said(why);
       return false;
     } finally {
       page.busy = false;
@@ -108,13 +113,14 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const act: FolderActions = {
     retry() {
-      page.trouble = null;
+      page.refused = null;
+      page.unread = null;
       draw();
       void reads();
     },
     ask(what) {
       page.asks = what;
-      page.trouble = null;
+      page.refused = null;
       page.found = null;
       plans.keep([]);
       draw();
@@ -129,11 +135,17 @@ export async function start(into: HTMLElement): Promise<void> {
     setSync: (on, agent) => void ask(coming.setSync(on, agent)),
     giveAll: (id) => void ask(agents.moveSkill(id, "global")),
     resolveDraft: (draft, pressed) => void ask(coming.resolveDraft(draft, pressed)),
-    choose: (name, to) => void plans.want(PLAN, JSON.stringify([name, to]), name, to),
+    choose(name, to) {
+      if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
+      void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);
+    },
   };
   const show = openFolder(into, act);
   const draw = () => {
-    show({ ...page, plan: plans.of(PLAN), words: words() });
+    const { read, refused, unread } = page;
+    const draftsUnread = read?.draftsFailed === undefined ? null : said(read.draftsFailed);
+    const trouble = refused ?? unread;
+    show({ ...page, draftsUnread, trouble, plan: plans.of(PLAN), words: words() });
   };
   const opened = (what: string | null | undefined) => {
     const asks = ASKS.find((one) => one === what);

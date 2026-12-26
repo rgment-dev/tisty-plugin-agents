@@ -551,4 +551,5 @@ export const en = {
   agentsShowFewer: "Show fewer",
   agentsInFolder: "in {{name}}",
   agentDraftApprove: "Approve",
+  agentDraftsUnread: "What your agents ask to create could not be read.",
 };

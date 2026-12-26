@@ -1,28 +1,26 @@
 import type { AgentWhom } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { Draft, HookAgent } from "../core/coming.ts";
 import type { FolderRead } from "../core/folder.ts";
 import type { FoundHook, NewHook, NewSkill } from "../ui/folder/actions.ts";
 import { agentRows, agentsState, meters } from "./agents.ts";
-import { draftsHeld, hookAgents } from "./coming.ts";
+import { draftsHeld, hookAgentsIn } from "./coming.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
 
-/** All the page of the folder says. The state and the documents have to be read; the rest is only missed. */
+/** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
 export async function readFolder(): Promise<FolderRead> {
-  const [state, rows, folders, drafts, waiting, readers, all, agents] = await Promise.all([
+  const [state, rows, folders, drafts, waiting, readers, all] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
-    orElse<readonly Draft[]>(
-      draftsHeld().then(({ items }) => items),
-      [],
+    draftsHeld().then(
+      (drafts) => ({ drafts }),
+      (why: unknown) => ({ drafts: [], draftsFailed: why }),
     ),
     orElse(call("agents.getWaiting", {}), { files: null, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
-    orElse<readonly HookAgent[]>(hookAgents(), []),
   ]);
   const docs = state.folder ? await docsIn(state.folder) : [];
   return {
@@ -30,12 +28,12 @@ export async function readFolder(): Promise<FolderRead> {
     rows,
     folders,
     docs: docs.filter((one) => !one.archived && !one.pageOf),
-    drafts,
+    ...drafts,
     filesWaiting: waiting.files?.length ?? 0,
     memoriesWaiting: waiting.memories,
     short: readers.short,
     meters: all,
-    hookAgents: agents,
+    hookAgents: hookAgentsIn(state),
   };
 }
 
