@@ -1,7 +1,36 @@
-import type { AgentKind, AgentRow, AgentsMeters, AgentsState, DocCard, FolderCard, SkillShort } from "tisty-api";
-import type { Draft, HookAgent } from "./coming.ts";
+import type {
+  AgentDraft,
+  AgentKind,
+  AgentRow,
+  AgentsMeters,
+  AgentsState,
+  AgentWhom,
+  DocCard,
+  FolderCard,
+  HookListed,
+  SkillShort,
+} from "tisty-api";
+import type { HookAgent } from "./coming.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { meterFor } from "./skill-use.ts";
+import type { Trigger } from "./trigger.ts";
+
+export type FoundHook = Extract<HookListed, { kind: "found" }>;
+
+export interface NewSkill {
+  readonly name: string;
+  readonly about: string;
+  readonly to: AgentWhom;
+}
+
+export interface NewHook extends Trigger {
+  readonly name: string;
+  readonly everyone: boolean;
+}
+
+/** The windows of the page, each asking before Tisty asks for the yes. The manifest names them too. */
+export const ASKS = ["skill", "skill-here", "hook", "found"] as const;
+export type Asks = (typeof ASKS)[number];
 
 /** All the page of the folder says. What could not be read of it is empty, and the rest stands without it. */
 export interface FolderRead {
@@ -9,7 +38,7 @@ export interface FolderRead {
   readonly rows: readonly AgentRow[];
   readonly folders: readonly FolderCard[];
   readonly docs: readonly DocCard[];
-  readonly drafts: readonly Draft[];
+  readonly drafts: readonly AgentDraft[];
   readonly draftsFailed?: unknown;
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;

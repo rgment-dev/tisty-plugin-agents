@@ -1,4 +1,4 @@
-import type { AgentWhom, HookEntry, TistyMethods } from "tisty-api";
+import type { AgentDraft, AgentWhom, HookEntry, TistyMethods } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import type { AgentHook } from "../core/tree.ts";
 
@@ -23,8 +23,6 @@ export const hookOf = (id: string, distro?: string) =>
   call("agents.getHook", distro ? { id, distro } : { id });
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const createSkill = (everyone: boolean) => call("agents.createSkill", { everyone });
-export const createHook = () => call("agents.createHook", { kind: "new" });
 export const createRule = (to: string) => call("agents.createRule", { to });
 export const copyRule = (id: string, to: string) => call("agents.copyRule", { id, to });
 export const moveSkill = (id: string, to: AgentWhom) => call("agents.moveSkill", { id, to });
@@ -38,5 +36,12 @@ export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
+export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
+export const resolveDraft = ({ id, print }: AgentDraft) =>
+  call("agents.resolveDraft", { id, print });
+/** Pauses or resumes the files of an assistant, or of all. */
+export const setSync = (on: boolean, agent?: string) =>
+  call("agents.setSync", agent === undefined ? { on } : { on, agent });
+export const runSync = () => call("agents.runSync", {});
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>
   call("agents.setHookEntry", { id, agent, path, do: what });

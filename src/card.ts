@@ -2,6 +2,7 @@ import type { AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
+import { openHistory } from "./api/docs.ts";
 import * as coming from "./api/coming.ts";
 import { asking } from "./core/asking.ts";
 import type { Settled } from "./core/coming.ts";
@@ -301,18 +302,18 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     moveSkill: (to) => done(agents.moveSkill(id, to)),
     applyHere: () => done(agents.setHere(id, true)),
     takeOutHere: () => done(agents.setHere(id, false)),
-    resolve(what, pressed) {
+    resolve(what, leaning) {
       const print = printOf(what);
-      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print, pressed));
+      return print === null ? Promise.resolve(false) : done(coming.resolveChange(id, what, print, leaning));
     },
     keepTheirs: (path) => done(coming.keepTheirs(id, path)),
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
     setHeader: (header) => done(coming.setHeader(id, docPrint(), header)),
     setTrigger: (trigger) => done(coming.setTrigger(id, docPrint(), trigger)),
-    runSync: () => done(coming.runSync()),
-    setSync: (on, agent) => done(coming.setSync(on, agent)),
+    runSync: () => done(agents.runSync()),
+    setSync: (on, agent) => done(agents.setSync(on, agent)),
     edit: (on) => tell(coming.setEditing(on)),
-    openHistory: () => tell(coming.openHistory(id)),
+    openHistory: () => tell(openHistory(id)),
     copyLink: () => tell(copyLink(id)),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),

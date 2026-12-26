@@ -1,6 +1,6 @@
-import type { SkillShort } from "tisty-api";
+import type { AgentDraft, SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import type { Draft, Pressed } from "../../core/coming.ts";
+import type { Leaning } from "../../core/coming.ts";
 import { stamped } from "../../words/format.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
@@ -8,24 +8,24 @@ import type { Folding } from "../folding.ts";
 import { notice } from "../notice.ts";
 import { button, unread } from "../parts.ts";
 
-const NAMED: Record<Exclude<Draft["kind"], "memory">, Word> = {
+const NAMED: Record<Exclude<AgentDraft["kind"], "memory">, Word> = {
   rule: "agentDraftRule",
   skill: "agentDraftSkill",
   hook: "agentDraftHook",
 };
 
-const whatOf = ({ kind, name }: Draft, { t, fill }: Speech): string =>
+const whatOf = ({ kind, name }: AgentDraft, { t, fill }: Speech): string =>
   kind === "memory" ? t("agentDraftMemory") : fill(NAMED[kind], name);
 
 function draftBox({ act }: FolderWith, fold: Folding) {
   const drawn = notice(fold);
-  return (one: Draft, { rights, busy, words }: FolderNow): HTMLElement => {
+  return (one: AgentDraft, { rights, busy, words }: FolderNow): HTMLElement => {
     const { t, fill } = words;
     const what = whatOf(one, words);
-    const choice = (pressed: Pressed, label: Word) => ({
+    const choice = (leaning: Leaning, label: Word) => ({
       label: t(label),
       disabled: busy,
-      press: () => act.resolveDraft(one, pressed),
+      press: () => act.resolveDraft(one, leaning),
     });
     return drawn({
       title: one.via ? fill("agentDraftBy", one.via, what) : fill("agentDraftSomeone", what),
@@ -90,7 +90,7 @@ function shortSkills({ act }: FolderWith) {
 export function waits(tools: FolderWith, fold: Folding) {
   const title = made("h2");
   const drafts = each(
-    ({ id, print }: Draft) => `${id}:${print}`,
+    ({ id, print }: AgentDraft) => `${id}:${print}`,
     () => draftBox(tools, fold),
   );
   const missed = unread("trouble", tools.act.retry);

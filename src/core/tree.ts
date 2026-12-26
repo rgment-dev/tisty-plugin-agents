@@ -156,14 +156,10 @@ const everyones = (seen: Seen): TreeRow[] => {
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
   const here = hooks.filter((one) => one.hook.state !== "elsewhere");
-  const readers: TreeRow[] = [
-    { kind: "tisty", row: "skill-readers" },
-    { kind: "tisty", row: "skills-short" },
-  ];
   return [
     ...section(
       "skills",
-      skills.length > 0 ? [...skillRows(skills, docs), ...readers] : [],
+      skillRows(skills, docs),
       makes.skills ? { action: "skill-new" } : undefined,
     ),
     ...section(
@@ -176,7 +172,6 @@ const everyones = (seen: Seen): TreeRow[] => {
       here.map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) })),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
-    { kind: "tisty", row: "tisty-own" },
   ];
 };
 
@@ -213,7 +208,7 @@ const homes = ({ rows, folders, docs: all, home, makes }: Seen): TreeRow[] => {
   const mine: TreeRow[] = [
     ...section(
       "skills",
-      skills.length > 0 ? [{ kind: "tisty", row: "skills-unused" }, ...skillRows(skills, all)] : [],
+      skillRows(skills, all),
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
     ...section("rules-memory", rest),

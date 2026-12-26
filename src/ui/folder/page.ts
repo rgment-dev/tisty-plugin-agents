@@ -1,7 +1,7 @@
 import type { AgentRow } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
-import type { Asks, FolderActions, FolderNow } from "./actions.ts";
+import { type Asks, idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
+import type { FolderActions, FolderNow } from "./actions.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
 import { type Folding, folding } from "../folding.ts";

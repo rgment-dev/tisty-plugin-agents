@@ -25,21 +25,11 @@ export interface Changes {
 export type Settled = "proposal" | "unagreed" | "apart";
 
 /** Which button opened that window: it only stands out there, and answers nothing. */
-export type Pressed = "approve" | "discard";
+export type Leaning = "approve" | "discard";
 
 /** An assistant that runs hooks. */
 export interface HookAgent {
   readonly id: string;
   readonly name: string;
   readonly connected: boolean;
-}
-
-/** Something an assistant asks to make. */
-export interface Draft {
-  readonly id: string;
-  readonly print: string;
-  readonly kind: "rule" | "skill" | "hook" | "memory";
-  readonly name: string;
-  readonly at: string;
-  readonly via: string | null;
 }

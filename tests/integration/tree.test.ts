@@ -93,7 +93,6 @@ describe("what the sidebar is told", () => {
             id: "hooks",
             rows: [{ kind: "doc", id: "guard", state: "hook-warns" }],
           },
-          { kind: "tisty", row: "tisty-own" },
         ],
       },
       {
@@ -184,9 +183,6 @@ describe("making something new from the sidebar", () => {
   for (const [command, choice, method, args] of [
     ["rule-new", "claude", "agents.createRule", { to: "claude" }],
     ["rule-new", null, "agents.createRule", { to: "global" }],
-    ["skill-new", null, "agents.createSkill", { everyone: true }],
-    ["skill-new-here", null, "agents.createSkill", { everyone: false }],
-    ["hook-new", null, "agents.createHook", { kind: "new" }],
   ] as const)
     it(`runs ${command} for ${choice} and opens what was made`, async (t) => {
       const { mine, run } = await sidebar(t);
@@ -196,25 +192,40 @@ describe("making something new from the sidebar", () => {
       await becomes(() => shown(mine), 2);
     });
 
-  for (const [command, method] of [
-    ["rule-new", "agents.createRule"],
-    ["skill-new", "agents.createSkill"],
-    ["skill-new-here", "agents.createSkill"],
-    ["hook-new", "agents.createHook"],
+  it("ends rule-new well and tells the rows when what it made cannot be opened", async (t) => {
+    const { mine, run } = await sidebar(t, { answers: { "ui.open": refuses("failed") } });
+    const said = await run("rule-new");
+    assert.equal(said.ok, true);
+    assert.equal(called(mine, "ui.open")[0]?.refused, "failed");
+    await becomes(() => shown(mine), 2);
+  });
+
+  it("fails rule-new when nothing could be made", async (t) => {
+    const { mine, run } = await sidebar(t, {
+      answers: { "agents.createRule": refuses("agents-off") },
+    });
+    const said = await run("rule-new");
+    assert.equal(said.refused?.message, "agents-off");
+    assert.deepEqual(called(mine, "ui.open"), []);
+  });
+
+  for (const [command, id] of [
+    ["skill-new", "skill"],
+    ["skill-new-here", "skill-here"],
+    ["hook-new", "hook"],
   ] as const) {
-    it(`ends ${command} well and tells the rows when what it made cannot be opened`, async (t) => {
-      const { mine, run } = await sidebar(t, { answers: { "ui.open": refuses("failed") } });
+    it(`opens the page of the folder at ${id} for ${command}, and makes nothing yet`, async (t) => {
+      const { mine, run } = await sidebar(t);
       const said = await run(command);
       assert.equal(said.ok, true);
-      assert.equal(called(mine, "ui.open")[0]?.refused, "failed");
-      await becomes(() => shown(mine), 2);
+      assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id }]);
+      assert.deepEqual(sent(mine, "agents.createSkill"), []);
+      assert.deepEqual(sent(mine, "agents.createHook"), []);
     });
 
-    it(`fails ${command} when nothing could be made`, async (t) => {
-      const { mine, run } = await sidebar(t, { answers: { [method]: refuses("agents-off") } });
-      const said = await run(command);
-      assert.equal(said.refused?.message, "agents-off");
-      assert.deepEqual(called(mine, "ui.open"), []);
+    it(`fails ${command} when the page does not open`, async (t) => {
+      const { run } = await sidebar(t, { answers: { "ui.open": refuses("failed") } });
+      assert.equal((await run(command)).refused?.message, "failed");
     });
   }
 

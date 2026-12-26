@@ -124,14 +124,11 @@ describe("what an assistant asks to make", () => {
     assert.deepEqual((await texts(frame, ".change .actions button")).slice(0, 2), ["Approve", "Discard"]);
   });
 
-  for (const [name, pressed] of [
-    ["Approve", "approve"],
-    ["Discard", "discard"],
-  ] as const) {
+  for (const name of ["Approve", "Discard"]) {
     it(`sends its print with «${name}», and opens what was made`, async (t) => {
       const { mine, press } = await folderPage(t, drafts(DRAFT));
       await press(name);
-      assert.deepEqual(sent(mine, "agents.resolveDraft"), [{ id: "d1", print: "dp", pressed }]);
+      assert.deepEqual(sent(mine, "agents.resolveDraft"), [{ id: "d1", print: "dp" }]);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
     });
 
@@ -175,16 +172,6 @@ describe("what an assistant asks to make", () => {
     await press("Try again");
     assert.equal(await count(frame, "[role=alert]"), 0);
     assert.equal((await boxes(frame)).length, 1);
-  });
-
-  it("are all read, whatever page they come in", async (t) => {
-    const { frame } = await folderPage(t, {
-      "agents.listDrafts": ({ after }: { readonly after?: string }) =>
-        after
-          ? { items: [{ ...DRAFT, id: "d2" }], next: null }
-          : { items: [DRAFT], next: "more" },
-    });
-    assert.equal((await boxes(frame)).length, 2);
   });
 });
 

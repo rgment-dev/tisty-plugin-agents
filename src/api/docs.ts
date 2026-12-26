@@ -3,8 +3,7 @@ import { call } from "../../sdk/bridge.ts";
 
 const PAGES_AT_MOST = 20;
 
-/** Every page of a list, up to as many as a page of the plugin can wait for. */
-export async function pages<P extends { readonly next: string | null }>(
+async function pages<P extends { readonly next: string | null }>(
   read: (after: { after?: string }) => Promise<P>,
 ): Promise<P[]> {
   const all: P[] = [];
@@ -26,4 +25,7 @@ export const docsIn = async (folder: string): Promise<DocCard[]> =>
 export const textOf = async (id: string): Promise<string> =>
   (await pages((after) => call("docs.get", { id, ...after }))).map((one) => one.body.text).join("");
 
+/** Opens the page of the folder, at one of the names in `opens` of the manifest. */
+export const openPage = (at: string) => call("ui.open", { kind: "page", id: at });
+export const openHistory = (id: string) => call("ui.open", { kind: "history", id });
 export const openDoc = (id: string) => call("ui.open", { kind: "doc", id });

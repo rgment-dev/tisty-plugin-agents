@@ -1,5 +1,5 @@
 import type { AgentHand, AgentProposal, AgentUnfit } from "tisty-api";
-import type { Pressed, Signal, Waiting } from "../core/coming.ts";
+import type { Leaning, Signal, Waiting } from "../core/coming.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
@@ -83,10 +83,10 @@ export function proposal({ act, fold }: With) {
     const watched = one.via
       ? fill("agentProposalHookWatch", one.via)
       : t("agentProposalHookWatchSomeone");
-    const choice = (pressed: Pressed, label: Word) => ({
+    const choice = (leaning: Leaning, label: Word) => ({
       label: t(label),
       disabled: busy,
-      press: () => void act.resolve("proposal", pressed),
+      press: () => void act.resolve("proposal", leaning),
     });
     const told: Told = {
       title: one.via ? fill("agentProposalBy", one.via) : t("agentProposalSomeone"),

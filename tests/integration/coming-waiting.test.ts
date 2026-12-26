@@ -36,7 +36,7 @@ describe("what an assistant proposes", () => {
     assert.deepEqual(await buttons(frame), [APPROVE, DISCARD]);
   });
 
-  for (const [name, pressed] of [
+  for (const [name, leaning] of [
     [APPROVE, "approve"],
     [DISCARD, "discard"],
   ] as const) {
@@ -44,7 +44,7 @@ describe("what an assistant proposes", () => {
       const { mine, press } = await coming(t, asks());
       await press(name);
       assert.deepEqual(sent(mine, "agents.resolveChange"), [
-        { id: DOC, kind: "proposal", print: "q1", pressed },
+        { id: DOC, kind: "proposal", print: "q1", leaning },
       ]);
     });
 
@@ -141,7 +141,7 @@ describe("words the person has not approved", () => {
     assert.deepEqual(await buttons(frame), [AGREE]);
     await press(AGREE);
     assert.deepEqual(sent(mine, "agents.resolveChange"), [
-      { id: DOC, kind: "unagreed", print: "u1", pressed: "approve" },
+      { id: DOC, kind: "unagreed", print: "u1", leaning: "approve" },
     ]);
   });
 
@@ -164,7 +164,7 @@ describe("words the person has not approved", () => {
     const { mine, press } = await coming(t, unagreed(), { "agents.getChanges": no });
     await press(AGREE);
     assert.deepEqual(sent(mine, "agents.resolveChange"), [
-      { id: DOC, kind: "unagreed", print: "p-doc", pressed: "approve" },
+      { id: DOC, kind: "unagreed", print: "p-doc", leaning: "approve" },
     ]);
   });
 

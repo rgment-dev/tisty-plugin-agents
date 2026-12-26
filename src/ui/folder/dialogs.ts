@@ -11,7 +11,8 @@ import {
   triggerFits,
 } from "../../core/trigger.ts";
 import type { Speech, Word } from "../../words/index.ts";
-import type { FolderNow, FolderWith, FoundHook } from "./actions.ts";
+import type { FoundHook } from "../../core/folder.ts";
+import type { FolderNow, FolderWith } from "./actions.ts";
 import { answers, field, triggerFields } from "../fields.ts";
 import { button, line, readOnly } from "../parts.ts";
 import { triggerSaid } from "../saying/hooks.ts";

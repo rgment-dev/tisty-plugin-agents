@@ -310,17 +310,18 @@ describe("what Tisty refuses behind the sidebar", () => {
       assert.equal(shown(mine), 0);
     });
 
-  for (const [command, method, permission] of [
-    ["rule-new", "agents.createRule", "agents.write"],
-    ["skill-new", "agents.createSkill", "agents.write"],
-    ["hook-new", "agents.createHook", "agents.hooks"],
-  ] as const)
-    it(`tells Tisty ${command} was not done without ${permission}`, async (t) => {
-      const { mine, run } = await sidebar(t, { without: [permission] });
-      const said = await run(command);
-      assert.equal(said.ok, false);
-      await refused(mine, method);
-      await becomes(() => called(mine, "ui.open").filter((one) => one.refused === null), []);
+  it("tells Tisty rule-new was not done without agents.write", async (t) => {
+    const { mine, run } = await sidebar(t, { without: ["agents.write"] });
+    assert.equal((await run("rule-new")).ok, false);
+    await refused(mine, "agents.createRule");
+    await becomes(() => called(mine, "ui.open").filter((one) => one.refused === null), []);
+  });
+
+  for (const command of ["skill-new", "skill-new-here", "hook-new"])
+    it(`tells Tisty ${command} was not done without ui.open`, async (t) => {
+      const { mine, run } = await sidebar(t, { without: ["ui.open"] });
+      assert.equal((await run(command)).ok, false);
+      await refused(mine, "ui.open");
     });
 
   it("says rule-new was done though what it made cannot be opened without ui.open", async (t) => {

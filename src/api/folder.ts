@@ -1,9 +1,8 @@
 import type { AgentWhom } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { FolderRead } from "../core/folder.ts";
-import type { FoundHook, NewHook, NewSkill } from "../ui/folder/actions.ts";
-import { agentRows, agentsState, meters } from "./agents.ts";
-import { draftsHeld, hookAgentsIn } from "./coming.ts";
+import type { FolderRead, FoundHook, NewHook, NewSkill } from "../core/folder.ts";
+import { agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
+import { hookAgentsIn } from "./coming.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);

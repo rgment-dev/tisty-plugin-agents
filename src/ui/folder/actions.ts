@@ -1,26 +1,9 @@
-import type { AgentWhom, HookListed } from "tisty-api";
+import type { AgentDraft, AgentWhom } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
-import type { Draft, Pressed } from "../../core/coming.ts";
-import type { FolderRead } from "../../core/folder.ts";
-import type { Trigger } from "../../core/trigger.ts";
+import type { Leaning } from "../../core/coming.ts";
+import type { Asks, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
 import type { Speech } from "../../words/index.ts";
-
-export type FoundHook = Extract<HookListed, { kind: "found" }>;
-
-export interface NewSkill {
-  readonly name: string;
-  readonly about: string;
-  readonly to: AgentWhom;
-}
-
-export interface NewHook extends Trigger {
-  readonly name: string;
-  readonly everyone: boolean;
-}
-
-/** What is asked in a window of the page, before Tisty asks for the yes. */
-export type Asks = "skill" | "skill-here" | "hook" | "found";
 
 /** What the person can do in the page of the folder. What asks them says whether it was done. */
 export interface FolderActions {
@@ -36,7 +19,7 @@ export interface FolderActions {
   setSync(on: boolean, agent?: string): void;
   giveAll(id: string): void;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
-  resolveDraft(draft: Draft, pressed: Pressed): void;
+  resolveDraft(draft: AgentDraft, leaning: Leaning): void;
   /** Thinks of whom the skill to make is for. */
   choose(name: string, to: AgentWhom): void;
 }

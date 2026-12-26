@@ -8,14 +8,15 @@
     "docs.locked": "Mostrar también tus reglas, skills, hooks y memoria bloqueados, sin cambiarlos.",
     "agents.read": "Mostrar cómo están tus reglas, skills, hooks y memoria en este equipo, y cuánto se usan tus skills y hooks.",
     "agents.resolve": "Comparar tus documentos con los archivos de tus asistentes, mostrarte las copias guardadas de esos archivos y dejarte elegir cuál queda o reponer una copia.",
-    "agents.write": "Crear, copiar y mover reglas y skills, y escribirlas en los archivos de tus asistentes. También quita una skill de este equipo: borra sus copias sin cambios, con un respaldo.",
+    "agents.write": "Crear, copiar y mover reglas y skills, también las que propone un asistente, y escribirlas en sus archivos, o pausarlo. También borra aquí las copias sin cambios de una skill, con un respaldo.",
     "agents.hooks": "Crear hooks, registrarlos en los archivos de tus asistentes y quitarlos. También ejecuta uno en este equipo cuando lo pruebas, y borra o repone la entrada que habías escrito tú.",
+    "agents.import": "Ofrecerte traer los archivos que tus asistentes ya tienen y que todavía no están en la carpeta AGENTS.",
     "platform.wsl": "Mostrar tus hooks en los asistentes que usas dentro de WSL, y registrarlos, quitarlos o ejecutarlos allí cuando lo pides. Para eso enciende una distribución que estaba detenida.",
-    "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills, hooks y memoria.",
+    "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills, hooks y memoria, y mostrar la página que ves al abrirla.",
     "ui.cards": "Mostrar sobre cada archivo a quién llega y qué puedes hacer con él.",
     "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral.",
-    "ui.open": "Abrir lo que acabas de crear, o la regla que ya existía.",
-    "ui.copy": "Copiar la ruta de un archivo, o el texto de una regla para pegarlo en Cursor.",
+    "ui.open": "Abrir lo que acabas de crear, la regla que ya existía, las versiones anteriores de un archivo o la página de la carpeta.",
+    "ui.copy": "Copiar la ruta de un archivo, el enlace a un documento o el texto de una regla para pegarlo en Cursor.",
     "events.hear event:docs": "Mantener al día la barra lateral cuando cambia un documento.",
     "events.hear event:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",
     "mcp.guide": "Explicar a los asistentes cómo funciona la carpeta AGENTS."
@@ -28,6 +29,7 @@
   },
   "trees": {
     "agents": {
+      "folder": "Agentes",
       "sections": {
         "skills": "Skills",
         "rules": "Reglas",

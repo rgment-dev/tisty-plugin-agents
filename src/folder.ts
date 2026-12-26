@@ -1,20 +1,18 @@
 import type { AgentWhom, Answer } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
-import * as coming from "./api/coming.ts";
 import { openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, makeHook, makeSkill, openImport, planFor, readFolder } from "./api/folder.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
-import type { FolderRead } from "./core/folder.ts";
+import { ASKS, type Asks, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
 import { showTree } from "./handlers/show-tree.ts";
-import type { Asks, FolderActions, FolderRights, FoundHook } from "./ui/folder/actions.ts";
+import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
 import { openFolder } from "./ui/folder/page.ts";
 import { wordsIn } from "./words/index.ts";
 
 const PLAN = "plan";
-const ASKS: readonly string[] = ["skill", "skill-here", "hook", "found"] satisfies Asks[];
 
 interface Page {
   read: FolderRead | null;
@@ -131,10 +129,10 @@ export async function start(into: HTMLElement): Promise<void> {
     makeSkill: (asked, everyone) => ask(makeSkill(asked, everyone)),
     makeHook: (asked) => ask(makeHook(asked)),
     bringHook: (key) => ask(bringHook(key)),
-    runSync: () => void ask(coming.runSync()),
-    setSync: (on, agent) => void ask(coming.setSync(on, agent)),
+    runSync: () => void ask(agents.runSync()),
+    setSync: (on, agent) => void ask(agents.setSync(on, agent)),
     giveAll: (id) => void ask(agents.moveSkill(id, "global")),
-    resolveDraft: (draft, pressed) => void ask(coming.resolveDraft(draft, pressed)),
+    resolveDraft: (draft) => void ask(agents.resolveDraft(draft)),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
       void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);
@@ -149,18 +147,18 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const opened = (what: string | null | undefined) => {
     const asks = ASKS.find((one) => one === what);
-    if (asks) act.ask(asks as Asks);
+    if (asks) act.ask(asks);
   };
 
   onAsked("look.changed", draw);
-  coming.onFolder(({ open }) => {
+  onAsked("folder.changed", ({ open }) => {
     opened(open);
     void reads();
   });
   const told = await hello;
   page.rights = rightsOf(told.permissions);
   await reads();
-  opened(coming.folderIn(told)?.open);
+  opened(told.folder?.open);
 }
 
 const into = document.getElementById("root");

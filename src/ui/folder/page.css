@@ -4,8 +4,9 @@ body {
   overflow-y: auto;
 }
 
+/* Tisty keeps the first 44px to move the window by. */
 #root {
-  padding: 0 28px 32px;
+  padding: 44px 28px 32px;
 }
 
 main > * + * {

@@ -76,7 +76,7 @@ const turns: readonly (readonly [string, string, () => ReturnType<typeof doc>, s
     "agents.resolveChange",
     () => doc({ here: "apart", print: "p-doc", places: [] }),
     "Go by its folder",
-    { id: DOC, kind: "apart", print: "p-doc", pressed: "approve" },
+    { id: DOC, kind: "apart", print: "p-doc", leaning: "approve" },
   ],
   [
     "keeps the assistant's own skill",
