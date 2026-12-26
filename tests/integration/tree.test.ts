@@ -65,10 +65,10 @@ describe("what the sidebar is told", () => {
     assert.equal(offered(), true);
     on = false;
     await changed("sync");
-    assert.equal(offered(), false);
+    await becomes(offered, false);
     on = true;
     await changed("sync");
-    assert.equal(offered(), true);
+    await becomes(offered, true);
   });
 
   it("is asked to show at start, with the folders and every page of documents", async (t) => {
@@ -126,6 +126,7 @@ describe("what the sidebar is told", () => {
   it("shows again when documents or sync change, and on a new look", async (t) => {
     const { mine, changed, worn } = await sidebar(t);
     await changed("tasks");
+    await nap(AFTER_MS);
     assert.equal(shown(mine), 1);
     await changed("docs");
     await becomes(() => shown(mine), 2);
