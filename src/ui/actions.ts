@@ -13,8 +13,8 @@ export interface Actions {
   retry(): void;
   addLead(): Promise<boolean>;
   bringIn(path: string): Promise<boolean>;
-  /** Writes over each of these files what Tisty has, one question of Tisty after another, until one is a no. */
-  overwrite(paths: readonly [string, ...string[]]): Promise<boolean>;
+  /** Writes over each of these files what Tisty has, one question of Tisty after another, until one is a no: gives the done. */
+  overwrite(paths: readonly [string, ...string[]]): Promise<readonly string[]>;
   putBack(path: string, copy: number): Promise<boolean>;
   copyRule(to: string): Promise<boolean>;
   moveSkill(to: AgentWhom): Promise<boolean>;

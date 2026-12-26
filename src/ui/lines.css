@@ -24,6 +24,10 @@
   line-height: 1.625;
 }
 
+.lines > pre.alone {
+  color: var(--tisty-soft);
+}
+
 .lines > pre span {
   display: block;
 }

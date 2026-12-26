@@ -20,29 +20,32 @@
   font-weight: 400;
 }
 
-.notice > p:not(.about),
-.version > p,
-.version p {
+.notice p:not(.about) {
   margin-top: 4px;
 }
 
-.notice > p:not(.about, .amber),
-.version > p,
-.version > div:not(.where, .amber, .lines) > p {
+.notice > p:not(.about),
+.change > p,
+.reached {
   color: var(--tisty-soft);
 }
 
-.version + .version {
+.change + .change {
   margin-top: 12px;
   padding-top: 8px;
   border-top: 1px solid var(--tisty-hair);
 }
 
-.version code {
+.files code {
   font-size: 11.5px;
   overflow-wrap: anywhere;
 }
 
-.version .actions {
+.change > .link {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.change .actions {
   margin-top: 10px;
 }

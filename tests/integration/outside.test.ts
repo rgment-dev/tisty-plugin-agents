@@ -13,13 +13,16 @@ import {
   count,
   DOC,
   doc,
+  focused,
   offered,
   onScreen,
   outside,
   place,
   says,
   sent,
+  skillDoc,
   text,
+  type World,
 } from "../agents.ts";
 
 const PATH = "{home}/.claude/CLAUDE.md";
@@ -33,6 +36,10 @@ const CUT = "Only the first 2,000 lines are compared.";
 const LONG = "too long to show every line";
 const ENDINGS = "The lines say the same: only the line endings change.";
 const SHOWN = ["  one", "− two", "+ three"];
+const SEE = "See the whole file";
+const BACK_TO = "Back to what changes";
+const HALTED = `Back to what Tisty has: ${onScreen("~/.claude/CLAUDE.md")}. Still waiting for you: ${onScreen("~/.gemini/GEMINI.md")}.`;
+const REFUSED = "What Tisty says of failed, in the language of the person.";
 
 const other = (over: Partial<AgentPlace> = {}) =>
   outside({ name: "Gemini", path: OTHER, ...over });
@@ -51,11 +58,12 @@ const apart = {
 };
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
+const words = (frame: Frame) => texts(frame, ".lines pre");
 const shownLines = (frame: Frame) => texts(frame, ".lines pre span");
 const legend = (frame: Frame) => texts(frame, ".lines > div span");
 const title = (frame: Frame) => texts(frame, ".notice > .about > span");
-const lead = (frame: Frame) => texts(frame, ".version > p");
-const paths = (frame: Frame) => texts(frame, ".version .where code");
+const lead = (frame: Frame) => texts(frame, ".change > p");
+const paths = (frame: Frame) => texts(frame, ".change .files code");
 const offers = async (frame: Frame) => [
   await offered(frame, APPROVE),
   await offered(frame, DISCARD),
@@ -66,7 +74,7 @@ describe("a file changed outside Tisty", () => {
     const { mine, frame } = await card(t, edited());
     assert.deepEqual(sent(mine, "agents.getDiff"), [{ id: DOC, path: PATH }]);
     assert.equal(await count(frame, "section.notice"), 1);
-    assert.equal(await count(frame, ".version"), 1);
+    assert.equal(await count(frame, ".change"), 1);
     assert.equal(await frame.locator(".lines pre").isVisible(), true);
     assert.deepEqual(await shownLines(frame), SHOWN);
     assert.deepEqual(await legend(frame), ["− In Tisty", "+ In the file"]);
@@ -120,7 +128,8 @@ describe("a file changed outside Tisty", () => {
     assert.deepEqual(sent(mine, "agents.getCopy"), [{ id: DOC, path: PATH }]);
     assert.deepEqual(sent(mine, "agents.getDiff"), []);
     assert.deepEqual(await title(frame), ["An earlier Tisty wrote this file"]);
-    assert.deepEqual(await shownLines(frame), ["  first", "  second"]);
+    assert.equal(await frame.locator(".lines pre").textContent(), copy.body.text);
+    assert.deepEqual(await shownLines(frame), []);
     assert.deepEqual(await legend(frame), ["In the file"]);
     await says(frame, "it can't be compared or approved.");
     assert.deepEqual(await lead(frame), [`${BACK} What it says now:`]);
@@ -159,6 +168,8 @@ describe("a file changed outside Tisty", () => {
       const { frame } = await card(t, { shown, lines: changed, more: true });
       await says(frame, LONG);
       await says(frame, CUT);
+      await says(frame, "Look at it with See the whole file.");
+      assert.equal(await offered(frame, SEE), true);
       assert.deepEqual(await shownLines(frame), SHOWN);
       assert.deepEqual(await offers(frame), [false, true]);
     });
@@ -251,7 +262,7 @@ describe("a file changed outside Tisty", () => {
 
   it("names the file only when its document is in more than one place", async (t) => {
     const { frame } = await card(t, edited());
-    assert.equal(await count(frame, ".version .where"), 0);
+    assert.equal(await count(frame, ".change .files"), 0);
     const places = [outside(), place({ path: "{home}/b.md" })];
     const two = await card(t, { shown: doc({ places }), lines: changed });
     assert.deepEqual(await paths(two.frame), [onScreen("~/.claude/CLAUDE.md")]);
@@ -261,7 +272,7 @@ describe("a file changed outside Tisty", () => {
 describe("files that changed alike", () => {
   it("are decided once, and approving asks of the first", async (t) => {
     const { mine, frame, press } = await card(t, twice());
-    assert.equal(await count(frame, ".version"), 1);
+    assert.equal(await count(frame, ".change"), 1);
     assert.deepEqual(await title(frame), ["2 files changed outside Tisty"]);
     assert.deepEqual(await paths(frame), [
       onScreen("~/.claude/CLAUDE.md"),
@@ -317,8 +328,8 @@ describe("files that changed differently", () => {
   it("are told apart, under what both buttons do", async (t) => {
     const { frame } = await card(t, twice(), { answers: apart });
     assert.equal(await count(frame, "section.notice"), 1);
-    assert.equal(await count(frame, ".version"), 2);
-    assert.deepEqual(await texts(frame, ".version .where"), [
+    assert.equal(await count(frame, ".change"), 2);
+    assert.deepEqual(await texts(frame, ".change .files"), [
       onScreen("~/.claude/CLAUDE.md"),
       onScreen("~/.gemini/GEMINI.md"),
     ]);
@@ -340,4 +351,150 @@ describe("files that changed differently", () => {
         await press(name, at);
         assert.deepEqual(asked(mine), [{ method: "agents.keep", args: { id: DOC, path, keep } }]);
       });
+});
+
+describe("a file too long to compare to its end", () => {
+  const long = () => ({ ...edited(), more: true });
+
+  it("is not offered whole when it is compared to its end", async (t) => {
+    const { frame } = await card(t, edited());
+    assert.equal(await offered(frame, SEE), false);
+  });
+
+  for (const how of ["its button", "Escape"] as const)
+    it(`is seen whole, and ${how} goes back to what changes`, async (t) => {
+      const { mine, frame, press, shut } = await card(t, long());
+      assert.deepEqual(sent(mine, "agents.getCopy"), []);
+      await press(SEE);
+      assert.deepEqual(sent(mine, "agents.getCopy"), [{ id: DOC, path: PATH }]);
+      assert.deepEqual(await words(frame), ["the whole file"]);
+      assert.deepEqual(await legend(frame), ["In the file"]);
+      assert.equal(await button(frame, BACK_TO).getAttribute("aria-expanded"), "true");
+      if (how === "Escape") await shut();
+      else await press(BACK_TO);
+      assert.deepEqual(await shownLines(frame), SHOWN);
+      assert.equal(await button(frame, SEE).getAttribute("aria-expanded"), "false");
+      assert.equal(await focused(frame), SEE);
+    });
+
+  it("says why it cannot be read, and goes on comparing", async (t) => {
+    const answers = { "agents.getCopy": refuses("failed") };
+    const { frame, press } = await card(t, long(), { answers });
+    await press(SEE);
+    assert.deepEqual(await texts(frame, "p[role=alert]"), [REFUSED]);
+    assert.deepEqual(await shownLines(frame), SHOWN);
+    assert.equal(await offered(frame, SEE), true);
+  });
+
+  it("opens each of two files on its own", async (t) => {
+    const answers = {
+      "agents.getDiff": ({ path }: { path: string }) => ({
+        items: [{ side: "file" as const, text: path }],
+        more: true,
+      }),
+      "agents.getCopy": ({ path }: { path: string }) => ({
+        body: { text: `all of ${path}`, cut: false },
+      }),
+    };
+    const { frame, press } = await card(t, twice(), { answers });
+    await press(SEE, 1);
+    assert.deepEqual(await words(frame), [`+ ${PATH}`, `all of ${OTHER}`]);
+    await press(SEE);
+    assert.deepEqual(await words(frame), [`all of ${PATH}`, `all of ${OTHER}`]);
+  });
+
+  const at = (changedAt: string) => doc({ places: [outside({ changedAt })] });
+
+  it("goes back to what changes once the file is another", async (t) => {
+    const over = { shown: at("2026-06-10T09:00:00Z"), lines: changed, more: true };
+    const { frame, world, press, tell } = await card(t, over);
+    await press(SEE);
+    await tell();
+    assert.deepEqual(await words(frame), ["the whole file"]);
+    world.shown = at("2026-06-11T09:00:00Z");
+    await tell();
+    assert.deepEqual(await shownLines(frame), SHOWN);
+    assert.equal(await offered(frame, SEE), true);
+  });
+
+  const copies = [{ copy: 1, bytes: 10, pinned: false }];
+  const skill = (changedAt: string) =>
+    skillDoc({ places: [outside({ changedAt, copies, folder: "{home}/.claude/skills" })] });
+
+  for (const [other, isShut] of [
+    ["Change", async (frame: Frame) => !(await offered(frame, "Save"))],
+    ["See", async (frame: Frame) => (await count(frame, "li")) === 0],
+  ] as const)
+    it(`leaves the next Escape to «${other}» once the file is another`, async (t) => {
+      const over = { shown: skill("2026-06-10T09:00:00Z"), lines: changed, more: true };
+      const { frame, world, press, shut, tell } = await card(t, over);
+      await press(other);
+      await press(SEE);
+      world.shown = skill("2026-06-11T09:00:00Z");
+      await tell();
+      assert.equal(await isShut(frame), false);
+      await shut();
+      assert.equal(await isShut(frame), true);
+      assert.equal(await focused(frame), other);
+    });
+});
+
+describe("a discard of two files stopped half way", () => {
+  const synced = (path: string) => place({ path });
+
+  /** Tisty writes the first back and answers this of the second. */
+  const stopped = (second: () => { answer: "done" | "declined" }) => (world: World) => ({
+    "agents.keep": ({ path }: { path: string }) => {
+      if (path !== PATH) return second();
+      world.shown = doc({ places: [synced(PATH), other()] });
+      return { answer: "done" as const };
+    },
+  });
+  const declined = () => ({ answer: "declined" as const });
+  const warnings = (frame: Frame) => texts(frame, ".notice > .amber p");
+
+  it("says which went back and which waits", async (t) => {
+    const { frame, press } = await card(t, twice(), { answers: stopped(declined) });
+    await press(DISCARD);
+    assert.deepEqual(await warnings(frame), [HALTED]);
+    assert.equal(await count(frame, "[role=alert]"), 0);
+  });
+
+  it("says why too when Tisty refuses the second", async (t) => {
+    const answers = stopped(refuses("failed"));
+    const { frame, press } = await card(t, twice(), { answers });
+    await press(DISCARD);
+    assert.deepEqual(await warnings(frame), [HALTED]);
+    assert.deepEqual(await texts(frame, "p[role=alert]"), [REFUSED]);
+  });
+
+  for (const [how, answer] of [
+    ["both go back", "done"],
+    ["they say no to the first", "declined"],
+  ] as const)
+    it(`says nothing of it when ${how}`, async (t) => {
+      const { frame, press } = await card(t, { ...twice(), answer });
+      await press(DISCARD);
+      assert.ok(!(await text(frame)).includes("Still waiting for you"));
+    });
+
+  for (const name of [APPROVE, DISCARD])
+    it(`says it no more once they press «${name}»`, async (t) => {
+      const { frame, press } = await card(t, twice(), { answers: stopped(declined) });
+      await press(DISCARD);
+      assert.deepEqual(await warnings(frame), [HALTED]);
+      await press(name);
+      assert.deepEqual(await warnings(frame), []);
+    });
+
+  it("says it no more once the one that went back changes again", async (t) => {
+    const { frame, world, press, tell } = await card(t, twice(), { answers: stopped(declined) });
+    await press(DISCARD);
+    await tell();
+    assert.deepEqual(await warnings(frame), [HALTED]);
+    world.shown = doc({ places: [outside(), other()] });
+    await tell();
+    assert.deepEqual(await warnings(frame), []);
+    assert.deepEqual(await title(frame), ["2 files changed outside Tisty"]);
+  });
 });

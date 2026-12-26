@@ -275,7 +275,12 @@ export const en = {
     "Which documents it came from was not noted, so it can't be compared or approved.",
   agentBarredTogether:
     "This file holds several documents and Tisty can't tell which one the change belongs to, so it can't be approved. Discarding it writes the whole file again.",
-  agentBarredLong: "It is too long to show every line, so it can't be approved from here.",
+  agentBarredLong:
+    "It is too long to show every line, so it can't be approved from here. Look at it with See the whole file.",
+  agentSeeWhole: "See the whole file",
+  agentSeeChange: "Back to what changes",
+  agentDiscardHalted:
+    "Back to what Tisty has: {{name}}. Still waiting for you: {{other}}.",
   agentOnlyEndings: "The lines say the same: only the line endings change.",
   agentChoiceShut:
     "This document is locked or in the archive. Unlock it or bring it back to approve or discard.",

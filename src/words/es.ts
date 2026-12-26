@@ -277,7 +277,11 @@ export const es: Words = {
   agentBarredTogether:
     "Este archivo junta varios documentos y Tisty no sabe de cuál es el cambio, así que no se puede aprobar. Descartarlo reescribe el archivo entero.",
   agentBarredLong:
-    "Es demasiado largo para mostrar cada línea, así que no se puede aprobar desde aquí.",
+    "Es demasiado largo para mostrar cada línea, así que no se puede aprobar desde aquí. Míralo con Ver el archivo entero.",
+  agentSeeWhole: "Ver el archivo entero",
+  agentSeeChange: "Volver a lo que cambia",
+  agentDiscardHalted:
+    "Ya dice lo de Tisty: {{name}}. Sigue esperando que elijas: {{other}}.",
   agentOnlyEndings: "Las líneas dicen lo mismo: solo cambian los finales de línea.",
   agentChoiceShut:
     "Este documento está bloqueado o archivado. Desbloquéalo o recupéralo para aprobar o descartar.",

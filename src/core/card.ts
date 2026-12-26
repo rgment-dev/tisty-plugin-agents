@@ -29,8 +29,8 @@ export interface Compared {
   readonly lines: readonly AgentLine[];
   /** Whether there are more lines than the ones compared. */
   readonly cut: boolean;
-  /** Whether they are all the lines of the file, since Tisty compares none of it. */
-  readonly isWhole: boolean;
+  /** All the file says, when Tisty compares none of it, or null. */
+  readonly whole: string | null;
   /** Why it could not be compared, or null. */
   readonly unseen: string | null;
   /** Whether that is because it may hold a secret. */

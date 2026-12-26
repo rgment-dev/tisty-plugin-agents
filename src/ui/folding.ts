@@ -3,6 +3,8 @@ export interface Fold<T> {
   show(what: T): void;
   /** Shuts it, and gives the focus back to its button. */
   close(): void;
+  /** Shuts it with no more said, when what it showed is no longer there. */
+  drop(): void;
 }
 
 /** A fold under its button. `heard` is told what opens, and null when it shuts. */
@@ -40,6 +42,10 @@ export function folding(redraw: () => void): Folding {
         opened = [...opened, mine];
         heard?.(what);
         redraw();
+      },
+      drop() {
+        open = null;
+        leave();
       },
       close() {
         open = null;

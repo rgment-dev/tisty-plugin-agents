@@ -27,7 +27,7 @@ function barredBy(doc: AgentDoc, one: AgentPlace, found: Compared | null): Barre
 
 // Two files are known to have changed alike only once all their lines are seen.
 function alike({ path, state, shared }: AgentPlace, found: Compared): string {
-  const seen = found.unseen || found.cut ? path : found.lines;
+  const seen = found.unseen || found.cut ? path : (found.whole ?? found.lines);
   return JSON.stringify([state, shared, state.kind === "outside" && state.gone ? null : seen]);
 }
 

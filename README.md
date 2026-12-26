@@ -34,7 +34,8 @@ src/
   card.css        the sheets of ui/, one for each part, over what sdk/look.css gives
   ui/             the card: draws what it is given, and never calls Tisty
     facts.ts      whom it reaches, where it is written and how it stands
-    outside.ts    the files changed outside Tisty, in one notice, to approve or discard
+    notice.ts     the box of a change that waits for a yes or a no, whoever made it
+    outside.ts    what that box says and does of the files changed outside Tisty
     hook-*.ts     where a hook runs, its grade, one try and the entry it came from
     parts.ts      a line, a button and what more than one of the others draws
     folding.ts    what opens under a button, and Escape

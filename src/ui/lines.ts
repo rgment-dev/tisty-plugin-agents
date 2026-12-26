@@ -4,21 +4,33 @@ import { readOnly } from "./parts.ts";
 
 const MARK = { same: " ", tisty: "−", file: "+" } as const;
 
-/** The lines of a file against what Tisty has of it, or on their own when there is nothing to tell them against. */
+/** Two sides line by line, each under its name, or the words of one alone when there is nothing to tell them against. */
+export type Sides =
+  | {
+      readonly lines: readonly AgentLine[];
+      readonly inTisty: string;
+      readonly inFile: string;
+    }
+  | { readonly lines: string; readonly inTisty?: never; readonly inFile: string };
+
 export function compared() {
   const gone = made("span", { className: "tisty" });
   const came = made("span");
-  const sides = made("div");
+  const names = made("div");
   const all = made("pre", { className: "scroller" });
-  const one = made("div", { className: "lines" }, sides, all);
-  return (lines: readonly AgentLine[], inTisty: string | null, inFile: string): HTMLElement => {
+  const one = made("div", { className: "lines" }, names, all);
+  return ({ lines, inTisty, inFile }: Sides): HTMLElement => {
+    const isAlone = inTisty === undefined;
     say(gone, `${MARK.tisty} ${inTisty}`);
-    say(came, inTisty === null ? inFile : `${MARK.file} ${inFile}`);
-    came.className = inTisty === null ? "" : "file";
-    place(sides, [inTisty === null ? null : gone, came]);
+    say(came, isAlone ? inFile : `${MARK.file} ${inFile}`);
+    came.className = isAlone ? "" : "file";
+    place(names, [isAlone ? null : gone, came]);
+    all.classList.toggle("alone", isAlone);
     readOnly(
       all,
-      lines.map(({ side, text }) => made("span", { className: side }, MARK[side], " ", text)),
+      typeof lines === "string"
+        ? [lines]
+        : lines.map(({ side, text }) => made("span", { className: side }, MARK[side], " ", text)),
     );
     return one;
   };

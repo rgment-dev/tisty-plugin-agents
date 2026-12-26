@@ -1,4 +1,4 @@
-import type { AgentLine, AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
+import type { AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
@@ -44,27 +44,19 @@ const unreadSaid = (why: unknown): string =>
 const outsideSaid = (why: unknown): string =>
   hidesSecret(why) ? words().t("whySecretOutside") : said(why);
 
-const linesOf = (text: string): AgentLine[] =>
-  text
-    .replace(/\r?\n$/, "")
-    .split(/\r?\n/)
-    .map((one) => ({ side: "same", text: one }));
-
 function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
   return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
 }
 
 async function compare(id: string, { path, state }: AgentPlace): Promise<Compared> {
-  const isWhole = state.kind === "unproven";
+  const nothing: Compared = { lines: [], cut: false, whole: null, unseen: null, isSecret: false };
   try {
-    const { items, more } = isWhole
-      ? { items: linesOf(await agents.fileOf(id, path)), more: false }
-      : await agents.diffOf(id, path);
-    return { lines: items, cut: more, isWhole, unseen: null, isSecret: false };
+    if (state.kind === "unproven") return { ...nothing, whole: await agents.fileOf(id, path) };
+    const { items, more } = await agents.diffOf(id, path);
+    return { ...nothing, lines: items, cut: more };
   } catch (why) {
-    const isSecret = hidesSecret(why);
-    return { lines: [], cut: false, isWhole, unseen: outsideSaid(why), isSecret };
+    return { ...nothing, unseen: outsideSaid(why), isSecret: hidesSecret(why) };
   }
 }
 
@@ -253,8 +245,9 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
   const done = async (question: Promise<{ readonly answer: Answer }>, refusedSaid = said) =>
     (await ask(question, refusedSaid)) !== null;
   // Tisty asks for each file, and a yes makes room for the next question only when it comes at once.
-  const overwriteAll = async ([first, ...rest]: readonly [string, ...string[]]) => {
+  const overwriteAll = async ([first, ...rest]: readonly [string, ...string[]], back: string[]) => {
     let answered = await agents.keep(id, first, "tisty");
+    if (answered.answer === "done") back.push(first);
     for (const path of rest) {
       if (answered.answer !== "done") break;
       try {
@@ -263,6 +256,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
         await reread();
         throw why;
       }
+      if (answered.answer === "done") back.push(path);
     }
     return answered;
   };
@@ -280,7 +274,11 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     retry: () => void retry(),
     addLead: () => done(agents.addLead()),
     bringIn: (path) => done(agents.keep(id, path, "file"), outsideSaid),
-    overwrite: (paths) => done(overwriteAll(paths)),
+    async overwrite(paths) {
+      const back: string[] = [];
+      await ask(overwriteAll(paths, back));
+      return back;
+    },
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
     copyRule: (to) => done(agents.copyRule(id, to)),
     moveSkill: (to) => done(agents.moveSkill(id, to)),

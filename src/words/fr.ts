@@ -280,7 +280,11 @@ export const fr: Words = {
   agentBarredTogether:
     "Ce fichier réunit plusieurs documents et Tisty ne sait pas duquel vient le changement : il ne peut pas être approuvé. L'écarter réécrit tout le fichier.",
   agentBarredLong:
-    "Il est trop long pour montrer chaque ligne : il ne peut pas être approuvé d'ici.",
+    "Il est trop long pour montrer chaque ligne : il ne peut pas être approuvé d'ici. Regarde-le avec Voir tout le fichier.",
+  agentSeeWhole: "Voir tout le fichier",
+  agentSeeChange: "Revenir à ce qui change",
+  agentDiscardHalted:
+    "Redit déjà ce que dit Tisty : {{name}}. Attend encore ton choix : {{other}}.",
   agentOnlyEndings: "Les lignes disent la même chose : seules les fins de ligne changent.",
   agentChoiceShut:
     "Ce document est verrouillé ou archivé. Déverrouille-le ou récupère-le pour approuver ou écarter.",

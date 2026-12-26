@@ -9,7 +9,7 @@ import { changed, doc, outside, place } from "../samples.ts";
 const compared = (over: Partial<Compared> = {}): Compared => ({
   lines: changed,
   cut: false,
-  isWhole: false,
+  whole: null,
   unseen: null,
   isSecret: false,
   ...over,
@@ -64,6 +64,16 @@ describe("the files that changed, grouped by what changed in them", () => {
       apart.map((one) => one.found),
       [null, null],
     );
+  });
+
+  it("groups what has nothing to be compared with by all it says", () => {
+    const places = ["a", "b"].map((path) => at(path, { state: { kind: "unproven" } }));
+    const said = (one: string, two: string) => ({
+      a: compared({ lines: [], whole: one }),
+      b: compared({ lines: [], whole: two }),
+    });
+    assert.deepEqual(pathsOf(versions(places, said("x", "x"))), [["a", "b"]]);
+    assert.deepEqual(pathsOf(versions(places, said("x", "y"))), [["a"], ["b"]]);
   });
 
   it("makes one of the deleted ones, whatever was compared", () => {
