@@ -28,6 +28,25 @@ const fill = async ({ name, about, mine }: Awaited<ReturnType<typeof skillWindow
 
 const SKILL = { name: "sweep", about: "Sweeps up", to: "global" };
 
+describe("a page opened at one of its windows", () => {
+  for (const [asked, shown] of [
+    ["skill", "New skill"],
+    ["skill-here", "New skill"],
+    ["hook", "New hook"],
+  ] as const)
+    it(`starts with the one of ${asked}`, async (t) => {
+      const { frame } = await folderPage(t, {}, { open: asked });
+      assert.equal(await open(frame), 1);
+      assert.deepEqual(await title(frame), [shown]);
+    });
+
+  it("keeps the one asked for later, not the one it opened at", async (t) => {
+    const { frame, askedToOpen } = await folderPage(t, {}, { open: "skill" });
+    await askedToOpen("hook");
+    assert.deepEqual(await title(frame), ["New hook"]);
+  });
+});
+
 describe("the window of a new skill", () => {
   it("opens over the page, with what it would write", async (t) => {
     const { mine, frame, make } = await skillWindow(t);

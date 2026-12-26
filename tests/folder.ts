@@ -47,13 +47,15 @@ const ROOM = { width: "900px", height: "1600px" };
 
 interface How {
   readonly without?: readonly string[];
+  /** The window of its own it opens at. */
+  readonly open?: string;
 }
 
 /** The page of the folder, read and drawn. Its Tisty answers all of it, unless a test says otherwise. */
 export async function folderPage(
   t: TestContext,
   answers: Readonly<Record<string, unknown>> = {},
-  { without }: How = {},
+  { without, open }: How = {},
 ) {
   const told = { answer: "done" };
   const made = () => ({ answer: told.answer, id: "made" });
@@ -76,7 +78,7 @@ export async function folderPage(
       ...answers,
     }),
   });
-  const frame: Frame = await mine.open("folder.html");
+  const frame: Frame = await mine.open("folder.html", open ? { folder: { open } } : {});
   // A window is centred in the frame, so the frame has to fit in what the browser shows.
   await frame.page().setViewportSize(SCREEN);
   await frame.page().evaluate((room) => {
