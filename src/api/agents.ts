@@ -8,7 +8,9 @@ import type {
   TistyMethods,
 } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
+import type { Trigger } from "../core/trigger.ts";
 
 export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 export type Side = Exclude<AgentKeep, "copy">;
@@ -55,6 +57,10 @@ export const resolveChange = (
 export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
 export const resolveDraft = ({ id, print }: AgentDraft, leaning: AgentLeaning) =>
   call("agents.resolveDraft", { id, print, leaning });
+export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
+  call("agents.setHeader", { id, print, name, about: description });
+export const setTrigger = (id: string, print: string, trigger: Trigger) =>
+  call("agents.setHeader", { id, print, ...trigger });
 /** Pauses or resumes the files of an assistant, or of all. */
 export const setSync = (on: boolean, agent?: string) =>
   call("agents.setSync", agent === undefined ? { on } : { on, agent });

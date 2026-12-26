@@ -1,14 +1,11 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
+import type { AgentDoc, AgentWords } from "tisty-api";
 import { type Answers, refuses } from "../sdk/simulated.mjs";
 import { card, eventually, type How, type World } from "./agents.ts";
 
 export const DENIED = "What Tisty says of denied, in the language of the person.";
 export const no = refuses("denied");
-
-/** Answers to calls the sdk does not know yet, which only its patched copy takes. */
-export const unknown = (answers: Readonly<Record<string, unknown>>) => answers as Answers;
 
 export const HOOK_AGENTS = [
   { id: "claude-code", name: "Claude Code", connected: true },
@@ -26,7 +23,7 @@ export const proposed = (over: Partial<NonNullable<AgentDoc["proposal"]>> = {}) 
   ...over,
 });
 
-export const waiting = (over: object = {}) => ({
+export const waiting = (over: Partial<AgentWords> = {}): AgentWords => ({
   print: "w1",
   lines: [
     { side: "same", text: "one" },
@@ -39,18 +36,18 @@ export const waiting = (over: object = {}) => ({
   ...over,
 });
 
-/** A card whose Tisty also takes what the sdk has not brought: all of it answered, unless a test says otherwise. */
-export const coming = (
+/** A card whose Tisty answers all it asks the person for, unless a test says otherwise. */
+export const answered = (
   t: TestContext,
   over: Partial<World> = {},
-  answers: Readonly<Record<string, unknown>> = {},
+  answers: Answers = {},
   how: Omit<How, "answers"> = {},
 ) =>
   card(t, over, {
     ...how,
     answers: (world) => {
-      const done = () => ({ answer: world.answer });
-      return unknown({
+      const done = () => ({ answer: world.answer }) as const;
+      return {
         "agents.getChanges": { proposal: waiting(), unagreed: waiting({ print: "u1" }) },
         "agents.resolveChange": done,
         "agents.setHeader": done,
@@ -60,7 +57,7 @@ export const coming = (
         "card.setEditing": null,
         "ui.open": null,
         ...answers,
-      });
+      };
     },
   });
 

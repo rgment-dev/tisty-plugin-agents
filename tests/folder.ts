@@ -1,16 +1,16 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentRow, DocCard } from "tisty-api";
-import { lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, quiet, row, state } from "./agents.ts";
-import { HOOK_AGENTS, unknown } from "./coming.ts";
+import type { AgentDraft, AgentRow, AgentsState, DocCard } from "tisty-api";
+import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
+import { docCard, eventually, folder, quiet, row, state, type World } from "./agents.ts";
+import { HOOK_AGENTS } from "./answered.ts";
 
 export const AGENTS = [
   { id: "claude", name: "Claude", on: true },
   { id: "codex", name: "Codex", on: false },
 ];
 
-export const CHECKED = {
+export const CHECKED: AgentsState = {
   ...state({ home: "home", agents: AGENTS, held: 3 }),
   hookAgents: HOOK_AGENTS,
 };
@@ -28,7 +28,7 @@ export const paper = (id: string, inside: string, over: Partial<DocCard> = {}) =
 export const skillRow = (name: string, over: Partial<AgentRow> = {}) =>
   row(name, { kind: "skill", name: `${name}/SKILL.md`, label: name, skill: name, ...over });
 
-export const DRAFT = {
+export const DRAFT: AgentDraft = {
   id: "d1",
   print: "dp",
   kind: "rule",
@@ -54,15 +54,15 @@ interface How {
 /** The page of the folder, read and drawn. Its Tisty answers all of it, unless a test says otherwise. */
 export async function folderPage(
   t: TestContext,
-  answers: Readonly<Record<string, unknown>> = {},
+  answers: Answers = {},
   { without, open }: How = {},
 ) {
-  const told = { answer: "done" };
+  const told: { answer: World["answer"] } = { answer: "done" };
   const made = () => ({ answer: told.answer, id: "made" });
   const done = () => ({ answer: told.answer });
   const mine: Mine = await tisty(t, {
     without,
-    answers: unknown({
+    answers: {
       "agents.check": CHECKED,
       "docs.listFolders": { items: FOLDERS, next: null },
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
@@ -76,7 +76,7 @@ export async function folderPage(
       "agents.runSync": done,
       "ui.open": null,
       ...answers,
-    }),
+    },
   });
   const frame: Frame = await mine.open("folder.html", open ? { folder: { open } } : {});
   // A window is centred in the frame, so the frame has to fit in what the browser shows.
@@ -95,11 +95,7 @@ export async function folderPage(
   const inside = (name: string) =>
     frame.locator("dialog").getByRole("button", { name, exact: true });
   const askedToOpen = async (open: string | null) => {
-    await (mine.ask as (page: Frame, method: string, args: object) => Promise<unknown>)(
-      frame,
-      "folder.changed",
-      { folder: "root", open },
-    );
+    await mine.ask(frame, "folder.changed", { folder: "root", open });
     await quiet(mine);
   };
   const worn = async (language: string) => {

@@ -6,6 +6,7 @@ import { meterFor } from "../core/skill-use.ts";
 import { agentDoc, agentsState, changesOf, hookOf, meters } from "./agents.ts";
 import { textOf } from "./docs.ts";
 
+export const setEditing = (on: boolean) => call("card.setEditing", { on });
 export const resize = (height: number) => call("card.resize", { height });
 export const copyText = (text: string) => call("ui.copy", { text });
 export const copyLink = (id: string) => call("ui.copy", { doc: id });

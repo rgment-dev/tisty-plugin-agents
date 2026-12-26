@@ -18,7 +18,7 @@ import {
   skillDoc,
   state,
 } from "../agents.ts";
-import { alerted, coming, HOOK_AGENTS, no } from "../coming.ts";
+import { alerted, answered, HOOK_AGENTS, no } from "../answered.ts";
 
 const KEEP = "Save header";
 const SAVE = "Save";
@@ -30,8 +30,8 @@ const header = () => ({ shown: skillDoc(), body: skillBody() });
 const set = (over: object) => ({ id: DOC, print: "p1", name: "tidy", about: "Tidies up", ...over });
 
 describe("the form of a skill's header", () => {
-  const open = async (t: Parameters<typeof coming>[0], answers = {}) => {
-    const card = await coming(t, header(), answers);
+  const open = async (t: Parameters<typeof answered>[0], answers = {}) => {
+    const card = await answered(t, header(), answers);
     await change(card.frame).click();
     return { ...card, save: button(card.frame, KEEP) };
   };
@@ -125,7 +125,7 @@ describe("the repair of a header no assistant can read", () => {
 
   for (const [how, body, said] of broken)
     it(`is offered when the header ${how}`, async (t) => {
-      const { frame } = await coming(t, { shown: skillDoc(), body });
+      const { frame } = await answered(t, { shown: skillDoc(), body });
       await says(frame, said);
       assert.equal(await offered(frame, "Repair header"), true);
       assert.equal(await forms(frame), 0);
@@ -134,7 +134,7 @@ describe("the repair of a header no assistant can read", () => {
   const body = `${front}words\n`;
 
   it("starts from the folder's name, and saves once it says what it is for", async (t) => {
-    const { mine, frame, press } = await coming(t, { shown: skillDoc(), body });
+    const { mine, frame, press } = await answered(t, { shown: skillDoc(), body });
     await press("Repair header");
     assert.equal(await name(frame).inputValue(), "tidy");
     assert.equal(await button(frame, KEEP).isDisabled(), true);
@@ -146,14 +146,14 @@ describe("the repair of a header no assistant can read", () => {
 
   it("saves what could be told of it, with nothing to change", async (t) => {
     const twice = `${front}---\nname: tidy\nname: tidy\ndescription: Tidies up\n---\n`;
-    const { mine, press } = await coming(t, { shown: skillDoc(), body: twice });
+    const { mine, press } = await answered(t, { shown: skillDoc(), body: twice });
     await press("Repair header");
     await press(KEEP);
     assert.deepEqual(sent(mine, "agents.setHeader"), [set({})]);
   });
 
   it("stays open when declined, and says why when denied", async (t) => {
-    const { mine, frame, press } = await coming(t, { shown: skillDoc(), body }, { "agents.setHeader": no });
+    const { mine, frame, press } = await answered(t, { shown: skillDoc(), body }, { "agents.setHeader": no });
     await press("Repair header");
     await about(frame).fill("Tidies up");
     await press(KEEP);
@@ -168,7 +168,7 @@ describe("the repair of a header no assistant can read", () => {
     ["on another computer's skill", skillDoc({ here: "other-computer" }), {}],
   ] as const)
     it(`is told and not offered ${how}`, async (t) => {
-      const { frame } = await coming(t, { shown, body }, {}, more);
+      const { frame } = await answered(t, { shown, body }, {}, more);
       await says(frame, "header lacks name");
       assert.equal(await offered(frame, "Repair header"), false);
     });
@@ -187,8 +187,8 @@ const kept = (over: object = {}) => ({
 });
 
 describe("the form of when a hook runs", () => {
-  const open = async (t: Parameters<typeof coming>[0], answers = {}) => {
-    const card = await coming(t, hooked(), { ...known, ...answers });
+  const open = async (t: Parameters<typeof answered>[0], answers = {}) => {
+    const card = await answered(t, hooked(), { ...known, ...answers });
     await change(card.frame).click();
     const { frame } = card;
     return {
@@ -319,7 +319,7 @@ describe("the form of when a hook runs", () => {
     ["without agents.write", { without: ["agents.write"] }],
   ] as const)
     it(`is not offered ${how}`, async (t) => {
-      const { frame } = await coming(t, hooked(), known, more);
+      const { frame } = await answered(t, hooked(), known, more);
       assert.equal(await offered(frame, "Change"), false);
     });
 });

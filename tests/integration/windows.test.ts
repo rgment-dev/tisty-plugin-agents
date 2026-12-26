@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import { becomes, called, count, offered, quiet, radio, says, sent } from "../agents.ts";
-import { alerted, no } from "../coming.ts";
+import { alerted, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 
 const WRITTEN = { folder: "{home}/tidy", readers: ["Codex"], change: "add" };
@@ -219,7 +219,7 @@ describe("the window of a new hook", () => {
   });
 
   it("offers the assistants once they are known, though it opened before", async (t) => {
-    let known: object = { ...CHECKED, hookAgents: [] };
+    let known: typeof CHECKED = { ...CHECKED, hookAgents: [] };
     const { frame, press, askedToOpen } = await folderPage(t, { "agents.check": () => known });
     await press("New hook");
     assert.equal(await count(frame, "dialog fieldset label"), 0);

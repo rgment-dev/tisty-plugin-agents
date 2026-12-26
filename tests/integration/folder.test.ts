@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
+import type { AgentDraft } from "tisty-api";
 import {
   becomes,
   button,
@@ -15,7 +16,7 @@ import {
   state,
   text,
 } from "../agents.ts";
-import { alerted, no } from "../coming.ts";
+import { alerted, no } from "../answered.ts";
 import {
   CHECKED,
   DRAFT,
@@ -105,7 +106,7 @@ describe("sync from the page", () => {
   }
 });
 
-const drafts = (...items: object[]) => ({ "agents.listDrafts": { items, next: null } });
+const drafts = (...items: AgentDraft[]) => ({ "agents.listDrafts": { items, next: null } });
 const boxes = (frame: Frame) => texts(frame, ".notice > .about > span");
 
 describe("what an assistant asks to make", () => {

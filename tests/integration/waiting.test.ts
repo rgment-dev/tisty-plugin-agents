@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
+import type { AgentDoc, AgentWords, MeterSignal } from "tisty-api";
 import { called, count, DOC, doc, hookDoc, offered, says, sent } from "../agents.ts";
-import { alerted, coming, no, proposed, waiting } from "../coming.ts";
+import { alerted, answered, no, proposed, waiting } from "../answered.ts";
 
 const APPROVE = "Approve the change";
 const DISCARD = "Discard";
@@ -20,13 +20,13 @@ const legend = (frame: Frame) => texts(frame, ".lines > div span");
 const asks = (over: Parameters<typeof proposed>[0] = {}, shown: Partial<AgentDoc> = {}) => ({
   shown: doc({ print: "p-doc", proposal: proposed(over), ...shown }),
 });
-const changes = (proposal: object | null, unagreed: object | null = null) => ({
+const changes = (proposal: AgentWords | null, unagreed: AgentWords | null = null) => ({
   "agents.getChanges": { proposal, unagreed },
 });
 
 describe("what an assistant proposes", () => {
   it("is told with who, what changes and two buttons", async (t) => {
-    const { mine, frame } = await coming(t, asks());
+    const { mine, frame } = await answered(t, asks());
     assert.deepEqual(sent(mine, "agents.getChanges"), [{ id: DOC }]);
     assert.deepEqual(await title(frame), ["An agent (claude-code) proposes a change"]);
     assert.match((await lead(frame))[0] ?? "", /^Nothing of it reaches your agents' files/);
@@ -41,7 +41,7 @@ describe("what an assistant proposes", () => {
     [DISCARD, "discard"],
   ] as const) {
     it(`sends the print of the proposal when «${name}» is pressed`, async (t) => {
-      const { mine, press } = await coming(t, asks());
+      const { mine, press } = await answered(t, asks());
       await press(name);
       assert.deepEqual(sent(mine, "agents.resolveChange"), [
         { id: DOC, kind: "proposal", print: "q1", leaning },
@@ -49,7 +49,7 @@ describe("what an assistant proposes", () => {
     });
 
     it(`says why when «${name}» is denied`, async (t) => {
-      const { mine, frame, press } = await coming(t, asks(), { "agents.resolveChange": no });
+      const { mine, frame, press } = await answered(t, asks(), { "agents.resolveChange": no });
       await press(name);
       assert.equal(called(mine, "agents.resolveChange")[0]?.refused, "denied");
       await alerted(frame);
@@ -58,7 +58,7 @@ describe("what an assistant proposes", () => {
   }
 
   it("says it was proposed over an earlier version", async (t) => {
-    const { frame } = await coming(t, asks({ stale: true, via: null }));
+    const { frame } = await answered(t, asks({ stale: true, via: null }));
     assert.deepEqual(await title(frame), ["An agent proposes a change"]);
     assert.match((await warned(frame)).join(), /proposed over an earlier version/);
   });
@@ -68,7 +68,7 @@ describe("what an assistant proposes", () => {
     ["retargeted", /agent: line said something else/],
   ] as const)
     it(`only discards one that is ${unfit}, and says why`, async (t) => {
-      const { frame } = await coming(t, asks({ unfit, stale: true }));
+      const { frame } = await answered(t, asks({ unfit, stale: true }));
       const all = (await warned(frame)).join();
       assert.match(all, said);
       assert.doesNotMatch(all, /earlier version/);
@@ -77,12 +77,12 @@ describe("what an assistant proposes", () => {
 
   it("tells of a hook when it would run and the signals its script adds", async (t) => {
     const retimed = { from: "hook-tools: shell", to: "hook-tools: any" };
-    const signals = [
+    const signals: readonly MeterSignal[] = [
       { kind: "network", level: "medium" },
       { kind: "secret", level: "high" },
     ];
     const over = { shown: hookDoc({ proposal: proposed({ against: "registered", retimed }) }) };
-    const { frame } = await coming(t, over, changes(waiting({ against: "registered", signals })));
+    const { frame } = await answered(t, over, changes(waiting({ against: "registered", signals })));
     assert.match((await warned(frame)).join(), /^claude-code proposes this script/);
     assert.match((await lead(frame))[0] ?? "", /^Approving runs nothing/);
     assert.deepEqual(await legend(frame), ["− Registered here", "+ Proposed"]);
@@ -95,18 +95,18 @@ describe("what an assistant proposes", () => {
 
   it("says of a hook's script that someone proposes, not who", async (t) => {
     const over = { shown: hookDoc({ proposal: proposed({ against: "approved", via: null }) }) };
-    const { frame } = await coming(t, over);
+    const { frame } = await answered(t, over);
     assert.match((await warned(frame)).join(), /^An agent proposes this script/);
     assert.deepEqual(await legend(frame), ["− Approved", "+ Proposed"]);
   });
 
   it("says that only so many lines are compared", async (t) => {
-    const { frame } = await coming(t, asks(), changes(waiting({ more: true })));
+    const { frame } = await answered(t, asks(), changes(waiting({ more: true })));
     assert.match((await warned(frame)).join(), /Only the first 2,000 lines are compared/);
   });
 
   it("says why its lines could not be read, and still settles it", async (t) => {
-    const { mine, frame } = await coming(t, asks(), { "agents.getChanges": no });
+    const { mine, frame } = await answered(t, asks(), { "agents.getChanges": no });
     assert.equal(called(mine, "agents.getChanges")[0]?.refused, "denied");
     await says(frame, "What Tisty says of denied");
     assert.equal(await count(frame, ".lines"), 0);
@@ -118,7 +118,7 @@ describe("what an assistant proposes", () => {
     ["without agents.resolve", { without: ["agents.resolve"] }, "no permission to compare", 0],
   ] as const)
     it(`has no button ${how}`, async (t) => {
-      const { mine, frame } = await coming(t, asks(), {}, more);
+      const { mine, frame } = await answered(t, asks(), {}, more);
       await says(frame, said);
       assert.deepEqual(await buttons(frame), []);
       assert.equal(called(mine, "agents.getChanges").length > 0, reads > 0);
@@ -131,7 +131,7 @@ const unagreed = (approved: "kept" | "never" | "elsewhere" = "kept") => ({
 
 describe("words the person has not approved", () => {
   it("are compared with the last approved, with one button", async (t) => {
-    const { mine, frame, press } = await coming(t, unagreed());
+    const { mine, frame, press } = await answered(t, unagreed());
     assert.deepEqual(await title(frame), [
       "Its text does not have your approval yet, so it reaches no agent until you approve it.",
     ]);
@@ -150,18 +150,18 @@ describe("words the person has not approved", () => {
     ["elsewhere", /^The words last approved are not kept/],
   ] as const)
     it(`says to read it all when approved is ${approved}`, async (t) => {
-      const { frame } = await coming(t, unagreed(approved));
+      const { frame } = await answered(t, unagreed(approved));
       assert.match((await warned(frame))[0] ?? "", said);
     });
 
   it("says why when approving is denied", async (t) => {
-    const { frame, press } = await coming(t, unagreed(), { "agents.resolveChange": no });
+    const { frame, press } = await answered(t, unagreed(), { "agents.resolveChange": no });
     await press(AGREE);
     await alerted(frame);
   });
 
   it("goes by the print of the document when the lines could not be read", async (t) => {
-    const { mine, press } = await coming(t, unagreed(), { "agents.getChanges": no });
+    const { mine, press } = await answered(t, unagreed(), { "agents.getChanges": no });
     await press(AGREE);
     assert.deepEqual(sent(mine, "agents.resolveChange"), [
       { id: DOC, kind: "unagreed", print: "p-doc", leaning: "approve" },
@@ -169,7 +169,7 @@ describe("words the person has not approved", () => {
   });
 
   it("has no button on a locked document", async (t) => {
-    const { frame } = await coming(t, unagreed(), {}, { locked: true });
+    const { frame } = await answered(t, unagreed(), {}, { locked: true });
     assert.equal(await offered(frame, AGREE), false);
   });
 });
