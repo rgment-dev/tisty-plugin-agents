@@ -128,7 +128,9 @@ describe("what an assistant asks to make", () => {
     it(`sends its print with «${name}», and opens what was made`, async (t) => {
       const { mine, press } = await folderPage(t, drafts(DRAFT));
       await press(name);
-      assert.deepEqual(sent(mine, "agents.resolveDraft"), [{ id: "d1", print: "dp" }]);
+      assert.deepEqual(sent(mine, "agents.resolveDraft"), [
+        { id: "d1", print: "dp", leaning: name === "Approve" ? "approve" : "discard" },
+      ]);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
     });
 

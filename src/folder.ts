@@ -132,7 +132,7 @@ export async function start(into: HTMLElement): Promise<void> {
     runSync: () => void ask(agents.runSync()),
     setSync: (on, agent) => void ask(agents.setSync(on, agent)),
     giveAll: (id) => void ask(agents.moveSkill(id, "global")),
-    resolveDraft: (draft) => void ask(agents.resolveDraft(draft)),
+    resolveDraft: (draft, leaning) => void ask(agents.resolveDraft(draft, leaning)),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
       void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);

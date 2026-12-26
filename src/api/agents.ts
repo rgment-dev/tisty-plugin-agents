@@ -53,8 +53,8 @@ export const resolveChange = (
   leaning: AgentLeaning,
 ) => call("agents.resolveChange", { id, kind, print, leaning });
 export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
-export const resolveDraft = ({ id, print }: AgentDraft) =>
-  call("agents.resolveDraft", { id, print });
+export const resolveDraft = ({ id, print }: AgentDraft, leaning: AgentLeaning) =>
+  call("agents.resolveDraft", { id, print, leaning });
 /** Pauses or resumes the files of an assistant, or of all. */
 export const setSync = (on: boolean, agent?: string) =>
   call("agents.setSync", agent === undefined ? { on } : { on, agent });
