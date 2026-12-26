@@ -25,9 +25,10 @@ export const reachesOthers = (doc: AgentDoc): boolean =>
 const namesOf = (places: readonly AgentPlace[]): string =>
   [...new Set(places.map((one) => one.name))].join(", ");
 
-/** The other copies a file brought in is written to next, and the ones that changed outside too and so wait. */
-export const reachOf = (doc: AgentDoc, path: string) => {
-  const others = doc.places.filter((one) => one.path !== path);
+/** The other copies an approved change is written to next, and the ones that changed outside too and so wait. */
+export const reachOf = (doc: AgentDoc, approved: readonly AgentPlace[]) => {
+  const paths = new Set(approved.map((one) => one.path));
+  const others = doc.places.filter((one) => !paths.has(one.path));
   return {
     also: namesOf(others.filter(({ state }) => ["synced", "pending"].includes(state.kind))),
     waits: namesOf(others.filter(touched)),

@@ -51,7 +51,7 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
     ["Put the line back"],
   ],
   ["agents.copyRule", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
-  ["agents.keep", editedOutside, ["Overwrite with Tisty"]],
+  ["agents.keep", editedOutside, ["Discard"]],
   [
     "agents.moveSkill",
     () => ({ shown: skillDoc({ level: "shared" }) }),
@@ -124,10 +124,9 @@ describe("what Tisty refuses on the card", () => {
   });
 
   it("says why there is nothing to compare when the difference is denied", async (t) => {
-    const { mine, frame, press } = await card(t, editedOutside(), {
+    const { mine, frame } = await card(t, editedOutside(), {
       answers: { "agents.getDiff": no },
     });
-    await press("See the file");
     await refused(mine, "agents.getDiff");
     await says(frame, DENIED);
   });

@@ -1,66 +1,48 @@
 .notice {
-  display: flex;
-  gap: 8px;
   margin-top: 12px;
   padding: 10px 14px;
   border-radius: var(--radius);
-  background: color-mix(in oklab, var(--tisty-hue-amber) 10%, transparent);
-  color: var(--tisty-hue-amber);
+  background: color-mix(in oklab, var(--tisty-hue-purple) 10%, transparent);
+  color: var(--tisty-ink);
   font-size: 12.5px;
 }
 
-.notice > .glyph {
-  margin-top: 2px;
-}
-
-.notice > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.notice > div > div > :is(p, ul) {
-  margin-top: 2px;
-}
-
-.sides {
-  margin-top: 8px;
-  padding: 8px 12px 12px;
-  border-radius: var(--radius);
-  background: var(--tisty-sheet);
-}
-
-.sides > p {
-  margin-top: 8px;
-  color: var(--tisty-soft);
-  font-size: 12.5px;
-}
-
-.sides .scroller {
-  max-height: 320px;
-}
-
-.sides > .scroller {
-  margin-top: 8px;
-}
-
-.tabs {
+.notice > .about {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
+  color: var(--tisty-hue-purple);
 }
 
-.tabs button {
-  padding: 4px 10px;
-  border-radius: 6px;
+.notice time {
   color: var(--tisty-faint);
-  font-size: 12.5px;
+  font-size: inherit;
+  font-weight: 400;
 }
 
-.tabs button:hover {
-  background: none;
-  color: var(--tisty-ink);
+.notice > p:not(.about),
+.version > p,
+.version p {
+  margin-top: 4px;
 }
 
-.tabs button[aria-pressed="true"] {
-  background: var(--tisty-hover);
-  color: var(--tisty-ink);
+.notice > p:not(.about, .amber),
+.version > p,
+.version > div:not(.where, .amber, .lines) > p {
+  color: var(--tisty-soft);
+}
+
+.version + .version {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tisty-hair);
+}
+
+.version code {
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.version .actions {
+  margin-top: 10px;
 }

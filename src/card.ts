@@ -1,4 +1,4 @@
-import type { AgentWhom, Answer, CardChangedArgs } from "tisty-api";
+import type { AgentLine, AgentPlace, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
@@ -44,17 +44,27 @@ const unreadSaid = (why: unknown): string =>
 const outsideSaid = (why: unknown): string =>
   hidesSecret(why) ? words().t("whySecretOutside") : said(why);
 
+const linesOf = (text: string): AgentLine[] =>
+  text
+    .replace(/\r?\n$/, "")
+    .split(/\r?\n/)
+    .map((one) => ({ side: "same", text: one }));
+
 function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
   return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
 }
 
-async function compare(id: string, path: string): Promise<Compared> {
+async function compare(id: string, { path, state }: AgentPlace): Promise<Compared> {
+  const isWhole = state.kind === "unproven";
   try {
-    const { items, more } = await agents.diffOf(id, path);
-    return { lines: items, cut: more, unseen: null };
+    const { items, more } = isWhole
+      ? { items: linesOf(await agents.fileOf(id, path)), more: false }
+      : await agents.diffOf(id, path);
+    return { lines: items, cut: more, isWhole, unseen: null, isSecret: false };
   } catch (why) {
-    return { lines: [], cut: false, unseen: outsideSaid(why) };
+    const isSecret = hidesSecret(why);
+    return { lines: [], cut: false, isWhole, unseen: outsideSaid(why), isSecret };
   }
 }
 
@@ -125,10 +135,10 @@ export async function start(into: HTMLElement): Promise<void> {
     const { doc } = read.card;
     const differ = rightsOf(page.told, page.granted).see ? doc.places.filter(touched) : [];
     compares.keep(differ.map(({ path }) => path));
-    for (const { path, state, changedAt } of differ) {
-      const isGone = state.kind === "outside" && state.gone;
-      const since = JSON.stringify([isGone, page.turn, changedAt, doc.print]);
-      void compares.want(path, since, read.id, path);
+    for (const place of differ) {
+      const { path, state, changedAt } = place;
+      const since = JSON.stringify([state, page.turn, changedAt, doc.print]);
+      void compares.want(path, since, read.id, place);
     }
     if (!page.to) return plans.keep([]);
     const about = [folderOf(doc), page.to, whomOf(doc.level)] as const;
@@ -242,6 +252,20 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
   };
   const done = async (question: Promise<{ readonly answer: Answer }>, refusedSaid = said) =>
     (await ask(question, refusedSaid)) !== null;
+  // Tisty asks for each file, and a yes makes room for the next question only when it comes at once.
+  const overwriteAll = async ([first, ...rest]: readonly [string, ...string[]]) => {
+    let answered = await agents.keep(id, first, "tisty");
+    for (const path of rest) {
+      if (answered.answer !== "done") break;
+      try {
+        answered = await agents.keep(id, path, "tisty");
+      } catch (why) {
+        await reread();
+        throw why;
+      }
+    }
+    return answered;
+  };
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {
       return await afresh(reading);
@@ -256,7 +280,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     retry: () => void retry(),
     addLead: () => done(agents.addLead()),
     bringIn: (path) => done(agents.keep(id, path, "file"), outsideSaid),
-    overwrite: (path) => done(agents.keep(id, path, "tisty")),
+    overwrite: (paths) => done(overwriteAll(paths)),
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
     copyRule: (to) => done(agents.copyRule(id, to)),
     moveSkill: (to) => done(agents.moveSkill(id, to)),

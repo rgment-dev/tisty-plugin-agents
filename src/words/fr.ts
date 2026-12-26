@@ -238,8 +238,6 @@ export const fr: Words = {
   agentHeldSaid:
     "Ce fichier reste tel qu'il était : {{name}} a changé ou a quitté Agents sans ton approbation. Approuve-le, ou remets-le et retire-le toi-même.",
   agentUnproven: "Écrit par un Tisty plus ancien",
-  agentUnprovenSaid:
-    "Un Tisty plus ancien a écrit ce fichier sans noter de quels documents il venait, il est donc laissé tel quel jusqu'à ce que tu choisisses",
   agentHookCameLabel: "Provient de",
   agentHookCame: "La proposition d'un agent ({{name}}, le dernier à l'avoir modifiée), {{other}}",
   agentHookCameSomeone: "La proposition d'un agent, {{other}}",
@@ -253,32 +251,54 @@ export const fr: Words = {
   agentCopyBack: "Remettre dans le fichier",
   agentHeldClash:
     "Ce fichier reste tel qu'il était jusqu'à ce que tu choisisses quel document l'écrit sur cet ordinateur.",
-  agentOutsideSaid: "Le fichier a changé hors de Tisty",
-  agentBothSaid: "Le fichier et ce document ont tous deux changé",
+  agentOutsideSaid_one: "Le fichier a changé hors de Tisty",
+  agentOutsideSaid_other: "{{count}} fichiers ont changé hors de Tisty",
+  agentGoneSaid_one: "Le fichier a été supprimé hors de Tisty",
+  agentGoneSaid_other: "{{count}} fichiers ont été supprimés hors de Tisty",
+  agentBothSaid_one: "Le fichier et ce document ont tous deux changé",
+  agentBothSaid_other: "{{count}} fichiers et ce document ont changé",
+  agentUnprovenSaid_one: "Un Tisty plus ancien a écrit ce fichier",
+  agentUnprovenSaid_other: "Un Tisty plus ancien a écrit {{count}} fichiers",
+  agentApproveOutside: "Rien de tout cela n'entre dans Tisty tant que tu ne l'as pas approuvé.",
+  agentApproveBoth:
+    "Si tu l'approuves, ce document dira ce que dit le fichier, et ce qu'il dit maintenant reste dans son historique.",
+  agentDiscardOutside_one:
+    "Si tu l'écartes, le fichier redit ce que dit Tisty et une copie est gardée.",
+  agentDiscardOutside_other:
+    "Si tu l'écartes, les fichiers redisent ce que dit Tisty et une copie de chacun est gardée. Tisty te pose la question pour chaque fichier.",
+  agentDiscardGone_one: "Si tu l'écartes, Tisty réécrit le fichier.",
+  agentDiscardGone_other:
+    "Si tu l'écartes, Tisty réécrit les fichiers. Il te pose la question pour chacun.",
+  agentMemoryStays:
+    "C'est son agent qui écrit cette mémoire et Tisty ne change jamais son fichier : elle ne peut pas être écartée d'ici.",
+  agentLinesChange: "Ce qui change :",
+  agentLinesNow: "Ce qu'il dit maintenant :",
+  agentBarredGone:
+    "Il ne reste aucun texte à approuver. Si tu voulais le supprimer, laisse-le ainsi : Tisty ne le réécrit pas sans ton clic.",
+  agentBarredUnproven:
+    "Les documents dont il venait n'ont pas été notés : il ne peut être ni comparé ni approuvé.",
+  agentBarredTogether:
+    "Ce fichier réunit plusieurs documents et Tisty ne sait pas duquel vient le changement : il ne peut pas être approuvé. L'écarter réécrit tout le fichier.",
+  agentBarredLong:
+    "Il est trop long pour montrer chaque ligne : il ne peut pas être approuvé d'ici.",
+  agentOnlyEndings: "Les lignes disent la même chose : seules les fins de ligne changent.",
+  agentChoiceShut:
+    "Ce document est verrouillé ou archivé. Déverrouille-le ou récupère-le pour approuver ou écarter.",
+  agentChoiceDenied:
+    "Agents n'a pas l'autorisation de comparer les fichiers ni de décider. Donne-la dans Réglages › Extensions.",
+  agentApproveAlso:
+    "Quand tu l'approuves, Tisty l'écrit aussi dans : {{name}}. Ce qu'ils contiennent maintenant est gardé en copie.",
+  agentApproveWaits:
+    "{{name}} a aussi changé à l'extérieur : il reste tel quel jusqu'à ce que tu choisisses.",
+  agentApproveChange: "Approuver le changement",
+  agentDiscardChange: "Écarter",
   agentSideTisty: "Dans Tisty : {{name}}",
-  agentSideFile: "Dans le fichier : {{name}}",
   agentSideHere: "dernière écriture sur cet ordinateur",
   agentSideElsewhere: "dernière écriture sur un autre ordinateur",
   agentSideAgent: "dernière écriture par {{name}}",
   agentSideEarlier: "une version antérieure revenue",
   agentSideUnknown: "écrit par quelqu'un que Tisty ne sait pas nommer",
-  agentSideOutside: "modifié hors de Tisty, et Tisty ne sait pas par qui",
   agentSideWhen: "{{name}}, {{other}}",
-  agentOutsideWhere:
-    "{{name}} ne dit plus ce que dit ce document. Choisis lequel garder : ce que tu laisses reste dans l'historique.",
-  agentBring: "Importer le changement",
-  agentBringAlso:
-    "Ensuite, Tisty l'écrit aussi dans les autres copies : {{name}}. Ce qu'elles contiennent maintenant est gardé en copie.",
-  agentBringWaits:
-    "{{name}} a aussi changé à l'extérieur : il reste tel quel jusqu'à ce que tu choisisses.",
-  agentBringCut:
-    "Ce fichier est trop long pour montrer chaque ligne, il ne peut donc pas être importé d'ici. Regarde-le avec Voir le fichier.",
-  agentOutsideLines: "Lignes différentes : {{name}}",
-  agentChoiceDiff: "Ce qui a changé",
-  agentChoiceWhole: "Tout le fichier",
-  agentOverwrite: "Écraser avec Tisty",
-  agentKeepFile: "Garder la version du fichier",
-  agentSeeFile: "Voir le fichier",
   agentSee: "Voir",
   agentFileTitle: "Fichier d'agent",
   agentFileReads: "Lu par",
@@ -361,7 +381,6 @@ export const fr: Words = {
   agentCopyPath: "Copier le chemin",
   cancel: "Annuler",
   anAssistant: "un agent",
-  agentHideFile: "Masquer le fichier",
   whyLate: "Tisty a mis trop de temps à répondre. Vérifie avant de recommencer",
   whyLost: "Cela n'a pas pu être fait, et rien n'a changé",
   agentOriginalScript:

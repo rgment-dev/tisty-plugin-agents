@@ -235,8 +235,6 @@ export const es: Words = {
   agentHeldSaid:
     "Este archivo queda como estaba: {{name}} cambió o salió de Agentes sin tu aprobación. Apruébalo, o vuelve a ponerlo y sácalo tú.",
   agentUnproven: "Escrito por un Tisty anterior",
-  agentUnprovenSaid:
-    "Un Tisty anterior escribió este archivo sin anotar de qué documentos venía, así que queda como está hasta que elijas",
   agentHookCameLabel: "Viene de",
   agentHookCame: "Una propuesta de un agente ({{name}}, el último que la cambió), {{other}}",
   agentHookCameSomeone: "Una propuesta de un agente, {{other}}",
@@ -250,31 +248,53 @@ export const es: Words = {
   agentCopyBack: "Devolver al archivo",
   agentHeldClash:
     "Este archivo queda como estaba hasta que elijas qué documento lo escribe en este equipo.",
-  agentOutsideSaid: "El archivo cambió por fuera de Tisty",
-  agentBothSaid: "Cambiaron el archivo y este documento",
+  agentOutsideSaid_one: "El archivo cambió por fuera de Tisty",
+  agentOutsideSaid_other: "{{count}} archivos cambiaron por fuera de Tisty",
+  agentGoneSaid_one: "El archivo se borró por fuera de Tisty",
+  agentGoneSaid_other: "{{count}} archivos se borraron por fuera de Tisty",
+  agentBothSaid_one: "Cambiaron el archivo y este documento",
+  agentBothSaid_other: "Cambiaron {{count}} archivos y este documento",
+  agentUnprovenSaid_one: "Un Tisty anterior escribió este archivo",
+  agentUnprovenSaid_other: "Un Tisty anterior escribió {{count}} archivos",
+  agentApproveOutside: "Nada de esto entra en Tisty hasta que lo apruebes.",
+  agentApproveBoth:
+    "Si lo apruebas, este documento pasa a decir lo del archivo, y lo que dice ahora queda en su historial.",
+  agentDiscardOutside_one:
+    "Si lo descartas, el archivo vuelve a decir lo de Tisty y queda una copia.",
+  agentDiscardOutside_other:
+    "Si lo descartas, los archivos vuelven a decir lo de Tisty y queda una copia de cada uno. Tisty te pregunta por cada archivo.",
+  agentDiscardGone_one: "Si lo descartas, Tisty vuelve a escribir el archivo.",
+  agentDiscardGone_other:
+    "Si lo descartas, Tisty vuelve a escribir los archivos. Te pregunta por cada uno.",
+  agentMemoryStays:
+    "Esta memoria la escribe su agente y Tisty nunca cambia su archivo, así que no se puede descartar desde aquí.",
+  agentLinesChange: "Lo que cambia:",
+  agentLinesNow: "Lo que dice ahora:",
+  agentBarredGone:
+    "No queda texto que aprobar. Si querías borrarlo, déjalo así: Tisty no lo vuelve a escribir sin tu clic.",
+  agentBarredUnproven:
+    "No quedó anotado de qué documentos venía, así que no se puede comparar ni aprobar.",
+  agentBarredTogether:
+    "Este archivo junta varios documentos y Tisty no sabe de cuál es el cambio, así que no se puede aprobar. Descartarlo reescribe el archivo entero.",
+  agentBarredLong:
+    "Es demasiado largo para mostrar cada línea, así que no se puede aprobar desde aquí.",
+  agentOnlyEndings: "Las líneas dicen lo mismo: solo cambian los finales de línea.",
+  agentChoiceShut:
+    "Este documento está bloqueado o archivado. Desbloquéalo o recupéralo para aprobar o descartar.",
+  agentChoiceDenied:
+    "Agentes no tiene permiso para comparar archivos ni para decidir. Dáselo en Configuración › Complementos.",
+  agentApproveAlso:
+    "Al aprobarlo, Tisty lo escribe también en: {{name}}. Lo que tienen ahora queda como copia.",
+  agentApproveWaits: "{{name}} también cambió por fuera: queda como está hasta que elijas.",
+  agentApproveChange: "Aprobar el cambio",
+  agentDiscardChange: "Descartar",
   agentSideTisty: "En Tisty: {{name}}",
-  agentSideFile: "En el archivo: {{name}}",
   agentSideHere: "lo último se escribió en este equipo",
   agentSideElsewhere: "lo último se escribió en otro equipo",
   agentSideAgent: "lo último lo escribió {{name}}",
   agentSideEarlier: "volvió una versión anterior",
   agentSideUnknown: "lo escribió alguien que Tisty no sabe nombrar",
-  agentSideOutside: "cambió fuera de Tisty, y Tisty no sabe quién lo cambió",
   agentSideWhen: "{{name}}, {{other}}",
-  agentOutsideWhere:
-    "{{name}} ya no dice lo mismo que este documento. Elige cuál conservar: lo que dejes queda en el historial.",
-  agentBring: "Traer el cambio",
-  agentBringAlso:
-    "Después Tisty lo escribe también en las demás copias: {{name}}. Lo que tienen ahora queda como copia.",
-  agentBringWaits: "{{name}} también cambió por fuera: queda como está hasta que elijas.",
-  agentBringCut:
-    "Este archivo es demasiado largo para mostrar cada línea, así que no se puede traer desde aquí. Míralo con Ver el archivo.",
-  agentOutsideLines: "Líneas distintas: {{name}}",
-  agentChoiceDiff: "Qué cambió",
-  agentChoiceWhole: "El archivo completo",
-  agentOverwrite: "Sobrescribir con Tisty",
-  agentKeepFile: "Quedarse con el archivo",
-  agentSeeFile: "Ver el archivo",
   agentSee: "Ver",
   agentFileTitle: "Archivo del agente",
   agentFileReads: "Lo lee",
@@ -356,7 +376,6 @@ export const es: Words = {
   agentCopyPath: "Copiar la ruta",
   cancel: "Cancelar",
   anAssistant: "un agente",
-  agentHideFile: "Ocultar el archivo",
   whyLate: "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   whyLost: "No se pudo hacer, y no cambió nada",
   agentOriginalScript:

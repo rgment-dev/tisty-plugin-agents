@@ -200,9 +200,9 @@ describe("drawn again", () => {
     const { mine, frame } = await card(t, { shown, lines: changed });
     for (let time = 0; time < TIMES; time += 1) {
       await mine.ask(frame, "look.changed", lookIn("es"));
-      await says(frame, es.agentOverwrite);
+      await says(frame, es.agentDiscardChange);
       await mine.ask(frame, "look.changed", lookIn("en"));
-      await says(frame, "Overwrite with Tisty");
+      await says(frame, "Discard");
     }
     await quiet(mine);
     assert.equal(sent(mine, "agents.getDiff").length, 1);

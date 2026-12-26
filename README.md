@@ -6,7 +6,7 @@ then keeps up to date the rules and skills the person chose to sync.
 
 - Over each file, a card: whom it reaches, where it is written and how it stands, and
   how much a skill or a hook is used.
-- When a file changed outside Tisty, compare it there and choose which side stays.
+- When a file changed outside Tisty, see there what changed, and approve it or discard it.
 - Copy a rule to an assistant, change whom a skill is for, register a hook,
   try it once or take it out.
 - In the sidebar, the AGENTS folder by skills, rules and hooks.
@@ -34,7 +34,7 @@ src/
   card.css        the sheets of ui/, one for each part, over what sdk/look.css gives
   ui/             the card: draws what it is given, and never calls Tisty
     facts.ts      whom it reaches, where it is written and how it stands
-    outside.ts    a file changed outside Tisty, and which side to keep
+    outside.ts    the files changed outside Tisty, in one notice, to approve or discard
     hook-*.ts     where a hook runs, its grade, one try and the entry it came from
     parts.ts      a line, a button and what more than one of the others draws
     folding.ts    what opens under a button, and Escape

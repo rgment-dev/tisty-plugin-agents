@@ -33,6 +33,10 @@ const DOWN = 120;
 const MOST_TABS = 40;
 const OTHER = "2026-01-02-other.md";
 const LONG = "a line of the kept copy\n".repeat(200).trimEnd();
+const MANY_LINES = Array.from({ length: 200 }, () => ({
+  side: "file" as const,
+  text: "a line of the file",
+}));
 
 type Card = Awaited<ReturnType<typeof card>>;
 
@@ -117,9 +121,9 @@ describe("told again while the person is in it", () => {
   it("keeps the focus on a button, and Enter still works", async (t) => {
     const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [outside()], ...over });
     const one = await card(t, { shown: shown(), lines: changed });
-    await tabTo(one.frame, "Overwrite with Tisty");
+    await tabTo(one.frame, "Discard");
     await toldAgain(one, shown);
-    assert.equal(await focused(one.frame), "Overwrite with Tisty");
+    assert.equal(await focused(one.frame), "Discard");
     await one.frame.page().keyboard.press("Enter");
     await becomes(() => asked(one.mine).map(({ args }) => args.keep), ["tisty"]);
   });
@@ -147,18 +151,36 @@ describe("told again while the person is in it", () => {
     assert.deepEqual(await left(), { top: DOWN, selected: LONG });
   });
 
-  it("keeps the file open, and Escape shuts it and gives the focus back", async (t) => {
+  it("leaves the compared lines where they were scrolled to, and what is selected", async (t) => {
     const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [outside()], ...over });
-    const one = await card(t, { shown: shown(), lines: changed });
-    const { frame, shut } = one;
-    await tabTo(frame, "See the file");
-    await frame.page().keyboard.press("Enter");
-    await becomes(() => count(frame, "pre"), 1);
+    const one = await card(t, { shown: shown(), lines: MANY_LINES });
+    const lines = one.frame.locator(".lines pre");
+    await lines.evaluate((pre, down) => {
+      pre.scrollTop = down;
+      getSelection()?.selectAllChildren(pre);
+    }, DOWN);
+    const left = () =>
+      lines.evaluate((pre) => ({ top: pre.scrollTop, selected: getSelection()?.toString() }));
+    const before = await left();
+    assert.equal(before.top, DOWN);
+    assert.ok(before.selected?.includes("a line of the file"));
     await toldAgain(one, shown);
-    assert.equal(await count(frame, "pre"), 1);
+    assert.deepEqual(await left(), before);
+  });
+
+  it("keeps the copies open, and Escape shuts them and gives the focus back", async (t) => {
+    const copies = [{ copy: 1, bytes: 10, pinned: false }];
+    const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [place({ copies })], ...over });
+    const one = await card(t, { shown: shown() });
+    const { frame, shut } = one;
+    await tabTo(frame, "See");
+    await frame.page().keyboard.press("Enter");
+    await becomes(() => count(frame, "li"), 1);
+    await toldAgain(one, shown);
+    assert.equal(await count(frame, "li"), 1);
     await shut();
-    assert.equal(await count(frame, "pre"), 0);
-    assert.equal(await focused(frame), "See the file");
+    assert.equal(await count(frame, "li"), 0);
+    assert.equal(await focused(frame), "See");
   });
 
   it("leaves nothing of the first document open on another, where Escape does nothing", async (t) => {
@@ -173,7 +195,8 @@ describe("told again while the person is in it", () => {
       { answers: byId },
     );
     await press("See");
-    await press("See the file");
+    await frame.locator("li").getByRole("button", { name: "See", exact: true }).click();
+    await becomes(() => count(frame, "li pre"), 1);
     await press("Change");
     await tell({ doc: OTHER });
     await eventually(
@@ -182,10 +205,10 @@ describe("told again while the person is in it", () => {
     );
     const open = async () => ({
       choosing: await offered(frame, "Save"),
-      file: await count(frame, "pre"),
+      kept: await count(frame, "li pre"),
       copies: await count(frame, "li"),
     });
-    const shut = { choosing: false, file: 0, copies: 0 };
+    const shut = { choosing: false, kept: 0, copies: 0 };
     assert.deepEqual(await open(), shut);
     await frame.evaluate(() =>
       window.addEventListener("keydown", (pressed) => {
@@ -205,13 +228,15 @@ async function waiting(t: TestContext) {
   const pending = new Promise<{ answer: "declined" }>((done) => {
     answer = () => done({ answer: "declined" });
   });
-  const shown = skillDoc({ here: "applied", places: [outside()] });
+  const copies = [{ copy: 1, bytes: 10, pinned: false }];
+  const places = [outside({ copies, folder: "{home}/.claude/skills" })];
+  const shown = skillDoc({ here: "applied", places });
   const one = await card(
     t,
     { shown, lines: changed },
     { answers: { "agents.setHere": () => pending } },
   );
-  await one.press("See the file");
+  await one.press("See");
   await one.press("Change");
   await radio(one.frame, "Only Claude Code").click();
   await tabTo(one.frame, "Take it out of this computer");
@@ -222,8 +247,8 @@ async function waiting(t: TestContext) {
 
 const WRITING = [
   "Take it out of this computer",
-  "Bring the change in",
-  "Overwrite with Tisty",
+  "Approve the change",
+  "Discard",
   "Save",
 ];
 const disabled = (frame: Frame) =>
@@ -285,7 +310,7 @@ describe("while something asked is on its way", () => {
     await inside(frame);
     await shut();
     assert.equal(await offered(frame, "Save"), false);
-    assert.equal(await count(frame, "pre"), 1);
+    assert.equal(await count(frame, "li"), 1);
     answer();
   });
 });
