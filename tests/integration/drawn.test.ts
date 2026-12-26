@@ -309,7 +309,10 @@ describe("what else the card says", () => {
     [
       "one paused",
       doc({
-        places: [place(), place({ name: "Codex", path: "b", state: { kind: "off" } })],
+        places: [
+          place(),
+          place({ agent: "codex", name: "Codex", path: "b", state: { kind: "off" } }),
+        ],
       }),
       `Yes, except Codex (paused)${TURNS}Resume Codex`,
     ],
