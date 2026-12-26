@@ -29,9 +29,13 @@ export const triggerFits = ({ agents, timeoutSeconds }: Trigger): boolean =>
   timeoutSeconds >= 1 &&
   timeoutSeconds <= SECONDS_AT_MOST;
 
-/** As Tisty takes it: a moment around no tool runs for any. */
-export const settled = (one: Trigger): Trigger =>
-  onTools(one.event) ? one : { ...one, tools: "any" };
+/** As Tisty takes it, with nothing else of the hook: a moment around no tool runs for any. */
+export const settled = ({ event, tools, timeoutSeconds, agents }: Trigger): Trigger => ({
+  event,
+  tools: onTools(event) ? tools : "any",
+  timeoutSeconds,
+  agents,
+});
 
 export const sameTrigger = (one: Trigger, two: Trigger): boolean =>
   one.event === two.event &&
