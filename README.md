@@ -5,8 +5,10 @@ The rules, skills, hooks and memory of your assistants, in one folder of
 
 - Each file has a card: whom it reaches, where it is written, whether it is up to
   date and how much a skill or a hook is used.
-- When a file changed outside Tisty, you see what changed and approve it or discard
-  it.
+- When a file changed outside Tisty, or an assistant proposes a change, you see it line
+  by line and approve it or discard it.
+- The folder opens a page: what waits for you, which assistants are in sync or paused,
+  and all it holds.
 - You can copy a rule to another assistant, change whom a skill is for, and register,
   try or remove a hook.
 
@@ -41,6 +43,7 @@ accept it. To see it in the app,
 | :-- | :-- |
 | `manifest.json` | What the plugin adds and each permission, with its reason |
 | `src/card.ts` | The card over each file |
+| `src/folder.ts` | The page of the folder |
 | `src/index.ts`, `src/handlers/` | The commands and the rows of the sidebar |
 | `guide*.md` | What an assistant reads about the plugin |
 | `src/ui/` | What is drawn. It never calls Tisty. |
