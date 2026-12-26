@@ -205,13 +205,13 @@ describe("a file changed outside Tisty", () => {
     assert.equal(asked(mine)[0]?.args.keep, "tisty");
   });
 
-  it("says why it could not be compared, and can still be approved", async (t) => {
+  it("says why it could not be compared, and is not approved unseen", async (t) => {
     const answers = { "agents.getDiff": refuses("missing") };
     const { frame } = await card(t, edited(), { answers });
     await says(frame, "What Tisty says of missing, in the language of the person.");
     assert.equal(await count(frame, ".lines"), 0);
-    assert.deepEqual(await offers(frame), [true, true]);
-    assert.equal(await button(frame, APPROVE).isDisabled(), false);
+    assert.deepEqual(await offers(frame), [false, true]);
+    assert.deepEqual(await lead(frame), [BACK]);
   });
 
   it("shows its lines and no button on a locked document", async (t) => {
@@ -376,6 +376,22 @@ describe("a file too long to compare to its end", () => {
       assert.equal(await button(frame, SEE).getAttribute("aria-expanded"), "false");
       assert.equal(await focused(frame), SEE);
     });
+
+  it("starts at the top each time it goes from one to the other", async (t) => {
+    const all = "a line of the file\n".repeat(200);
+    const lines = Array.from({ length: 200 }, () => ({ side: "same" as const, text: "a line" }));
+    const answers = { "agents.getCopy": { body: { text: all, cut: false } } };
+    const { frame, press } = await card(t, { ...long(), lines }, { answers });
+    const pre = frame.locator(".lines pre");
+    for (const name of [SEE, BACK_TO]) {
+      await pre.evaluate((one) => {
+        one.scrollTop = one.scrollHeight;
+      });
+      assert.ok((await pre.evaluate((one) => one.scrollTop)) > 0);
+      await press(name);
+      assert.equal(await pre.evaluate((one) => one.scrollTop), 0);
+    }
+  });
 
   it("says why it cannot be read, and goes on comparing", async (t) => {
     const answers = { "agents.getCopy": refuses("failed") };

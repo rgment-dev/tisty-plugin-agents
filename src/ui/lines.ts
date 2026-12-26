@@ -21,6 +21,7 @@ export function compared() {
   const one = made("div", { className: "lines" }, names, all);
   return ({ lines, inTisty, inFile }: Sides): HTMLElement => {
     const isAlone = inTisty === undefined;
+    const isOther = all.classList.contains("alone") !== isAlone;
     say(gone, `${MARK.tisty} ${inTisty}`);
     say(came, isAlone ? inFile : `${MARK.file} ${inFile}`);
     came.className = isAlone ? "" : "file";
@@ -32,6 +33,7 @@ export function compared() {
         ? [lines]
         : lines.map(({ side, text }) => made("span", { className: side }, MARK[side], " ", text)),
     );
+    if (isOther) all.scrollTop = 0;
     return one;
   };
 }

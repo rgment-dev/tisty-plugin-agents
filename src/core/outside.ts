@@ -2,8 +2,8 @@ import type { AgentDoc, AgentPlace } from "tisty-api";
 import type { Compared, Rights } from "./card.ts";
 import { reachesOthers } from "./places.ts";
 
-/** Why the change of a file cannot come into its document. What may hold a secret says it where its lines would be. */
-export type Barred = "gone" | "unproven" | "together" | "long" | "secret";
+/** Why the change of a file cannot come into its document. What could not be seen says why in place of its lines. */
+export type Barred = "gone" | "unproven" | "together" | "long" | "unseen";
 
 /** The files that changed alike, which one decision settles. */
 export interface Version {
@@ -21,7 +21,7 @@ function barredBy(doc: AgentDoc, one: AgentPlace, found: Compared | null): Barre
   if (isGone(one)) return "gone";
   if (state.kind === "unproven") return "unproven";
   if (state.kind === "both" ? shared !== 1 : !state.mine) return "together";
-  if (found?.isSecret) return "secret";
+  if (found?.unseen) return "unseen";
   return found?.cut && reachesOthers(doc) ? "long" : null;
 }
 

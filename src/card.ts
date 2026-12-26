@@ -50,13 +50,13 @@ function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
 }
 
 async function compare(id: string, { path, state }: AgentPlace): Promise<Compared> {
-  const nothing: Compared = { lines: [], cut: false, whole: null, unseen: null, isSecret: false };
+  const nothing: Compared = { lines: [], cut: false, whole: null, unseen: null };
   try {
     if (state.kind === "unproven") return { ...nothing, whole: await agents.fileOf(id, path) };
     const { items, more } = await agents.diffOf(id, path);
     return { ...nothing, lines: items, cut: more };
   } catch (why) {
-    return { ...nothing, unseen: outsideSaid(why), isSecret: hidesSecret(why) };
+    return { ...nothing, unseen: outsideSaid(why) };
   }
 }
 

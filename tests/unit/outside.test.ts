@@ -11,7 +11,6 @@ const compared = (over: Partial<Compared> = {}): Compared => ({
   cut: false,
   whole: null,
   unseen: null,
-  isSecret: false,
   ...over,
 });
 
@@ -97,7 +96,7 @@ describe("why a change cannot come into its document", () => {
     assert.equal(one({ state: { kind: "both" }, shared: 1 }), null);
     assert.equal(one({ state: { kind: "outside", mine: false, gone: false } }), "together");
     assert.equal(one({ shared: 2 }), null);
-    assert.equal(one({}, compared({ lines: [], unseen: "no", isSecret: true })), "secret");
+    assert.equal(one({}, compared({ lines: [], unseen: "no" })), "unseen");
     assert.equal(one({}, long, { level: "global" }), "long");
     assert.equal(one({}, long, { level: "claude" }), null);
     assert.equal(versions([at("a"), at("b")], { a: long }, { level: "claude" })[0]?.barred, "long");
@@ -124,7 +123,7 @@ describe("what may be pressed on a change", () => {
     ["a change that may come in", null, "rule", true, true, true],
     ["one that may not", "together", "rule", true, false, true],
     ["a memory", null, "memory", true, true, false],
-    ["a memory that may not", "secret", "memory", true, false, false],
+    ["a memory that may not", "unseen", "memory", true, false, false],
     ["who may not choose", null, "rule", false, false, false],
   ] as const)
     it(`is told for ${how}`, () => {

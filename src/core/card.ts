@@ -33,8 +33,6 @@ export interface Compared {
   readonly whole: string | null;
   /** Why it could not be compared, or null. */
   readonly unseen: string | null;
-  /** Whether that is because it may hold a secret. */
-  readonly isSecret: boolean;
 }
 
 /** What would change in each folder if a skill were for someone else. */

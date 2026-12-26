@@ -15,10 +15,10 @@
   font-size: 11.5px;
 }
 
-/* Its bar is always there, as where Tisty compares. */
+/* As wide as where Tisty compares, and always there: it tells that there is more below. */
 .lines > pre {
   padding: 8px 12px;
-  scrollbar-color: auto;
+  scrollbar-color: var(--tisty-line) transparent;
   scrollbar-width: auto;
   font-size: 11.5px;
   line-height: 1.625;

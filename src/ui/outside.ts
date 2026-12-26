@@ -14,7 +14,7 @@ const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
   outside: "agentSideUnknown",
 };
 
-const BARRED: Record<Exclude<Barred, "secret">, Word> = {
+const BARRED: Record<Exclude<Barred, "unseen">, Word> = {
   gone: "agentBarredGone",
   unproven: "agentBarredUnproven",
   together: "agentBarredTogether",
@@ -70,7 +70,7 @@ function warningsOf({ barred, found, places }: Version, { read, rights, words }:
   const isSame =
     found && !found.cut && found.lines.length > 0 && found.lines.every((one) => one.side === "same");
   return [
-    ...(rights.choose && barred && barred !== "secret" ? [t(BARRED[barred])] : []),
+    ...(rights.choose && barred && barred !== "unseen" ? [t(BARRED[barred])] : []),
     ...(places[0].state.kind === "both" && wrote ? [inTisty(wrote, words)] : []),
     ...(found?.unseen ? [found.unseen] : []),
     ...(found?.cut ? [t("agentDiffCut")] : []),
