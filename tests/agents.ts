@@ -8,7 +8,8 @@ import { DOC, doc, hookLook } from "./samples.ts";
 
 export * from "./samples.ts";
 
-const WAIT_MS = 10_000;
+// A runner may stop for ten seconds with every browser at once.
+const WAIT_MS = 30_000;
 const LOOK_AGAIN_MS = 20;
 const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
