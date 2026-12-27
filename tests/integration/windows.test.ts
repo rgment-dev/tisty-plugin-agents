@@ -200,7 +200,7 @@ const HOOK = {
   tools: "shell",
   timeoutSeconds: 10,
   agents: ["claude-code"],
-  name: "guard.ps1",
+  name: process.platform === "darwin" ? "guard.sh" : "guard.ps1",
   everyone: false,
 };
 
@@ -258,12 +258,12 @@ describe("the window of a new hook", () => {
   it("sends what they chose, closes and opens its document", async (t) => {
     const page = await hookWindow(t);
     await page.name.fill("guard");
-    await page.ending.selectOption("sh");
+    await page.ending.selectOption("py");
     await page.here.uncheck();
     await page.frame.locator("dialog label.field select").first().selectOption("stop");
     await made(page);
     assert.deepEqual(sent(page.mine, "agents.createHook"), [
-      { ...HOOK, name: "guard.sh", everyone: true, event: "stop", tools: "any" },
+      { ...HOOK, name: "guard.py", everyone: true, event: "stop", tools: "any" },
     ]);
     assert.equal(await open(page.frame), 0);
     assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
