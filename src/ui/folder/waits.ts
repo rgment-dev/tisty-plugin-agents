@@ -1,6 +1,7 @@
 import type { AgentDraft, AgentLeaning, SkillReader, SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
+import { type Awaiting, filesChanged, WHYS, type Why } from "../../core/folder.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Folding } from "../folding.ts";
@@ -104,6 +105,37 @@ function unaskedReaders({ act }: FolderWith) {
   };
 }
 
+const LEAD: Record<Exclude<Why, "outside">, Word> = {
+  approve: "folderToApprove",
+  apply: "folderToApply",
+  settle: "folderToSettle",
+};
+
+/** The documents that wait for one reason, each with the way to the card where it is settled. */
+function awaiting({ act }: FolderWith) {
+  const said = made("span");
+  const rows = each(
+    ({ id }: Awaiting) => id,
+    ({ id }) => {
+      const open = button("link", () => act.openDoc(id));
+      return ({ label }: Awaiting) => open.draw({ label });
+    },
+  );
+  const one = made("p", { className: "files-waiting" });
+  return (why: Why, { awaited, words }: FolderNow): HTMLElement | null => {
+    const docs = (awaited?.docs ?? []).filter((each) => each.whys.includes(why));
+    if (docs.length === 0) return null;
+    say(
+      said,
+      why === "outside"
+        ? words.perCount("agentOutsideSaid", filesChanged(docs))
+        : words.t(LEAD[why]),
+    );
+    place(one, [said, ...rows(docs)]);
+    return one;
+  };
+}
+
 /** Everything that waits for the person, or null when nothing does. */
 export function waits(tools: FolderWith, fold: Folding) {
   const title = made("h2");
@@ -117,13 +149,16 @@ export function waits(tools: FolderWith, fold: Folding) {
   const waiting = made("p", { className: "files-waiting" });
   const short = shortSkills(tools);
   const unasked = unaskedReaders(tools);
+  const awaited = WHYS.map((why) => [why, awaiting(tools)] as const);
   const one = made("section", { className: "waits" });
   return (now: FolderNow): HTMLElement | null => {
     const { read, rights, busy, words, draftsUnread: why } = now;
     const falls = short(now);
     const asks = unasked(now);
+    const docs = awaited.flatMap(([why, drawn]) => drawn(why, now) ?? []);
     const brings = read.filesWaiting > 0 && rights.bring;
-    if (read.drafts.length === 0 && why === null && !brings && !falls && !asks) return null;
+    if (read.drafts.length === 0 && why === null && !brings && !falls && !asks && docs.length === 0)
+      return null;
     say(title, words.t("agentsWaitTitle"));
     say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
     place(waiting, [files, bring.draw({ label: words.t("agentsMoreTitle") })]);
@@ -132,6 +167,7 @@ export function waits(tools: FolderWith, fold: Folding) {
       why === null
         ? null
         : missed({ what: words.t("agentDraftsUnread"), why }, busy, words.t("retry")),
+      ...docs,
       ...drafts(read.drafts, now),
       falls,
       asks,

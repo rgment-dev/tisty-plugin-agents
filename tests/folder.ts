@@ -67,6 +67,7 @@ export async function folderPage(
       "docs.listFolders": { items: FOLDERS, next: null },
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
       "agents.listDrafts": { items: [], next: null },
+      "agents.get": null,
       "agents.createSkill": made,
       "agents.createHook": made,
       "agents.resolveDraft": made,

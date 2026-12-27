@@ -7,6 +7,8 @@ import {
   button,
   called,
   count,
+  folder,
+  nap,
   offered,
   quiet,
   row,
@@ -17,6 +19,7 @@ import {
   text,
 } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
+import { doc, place } from "../samples.ts";
 import {
   CHECKED,
   DRAFT,
@@ -231,6 +234,105 @@ describe("files that wait to be brought", () => {
 const short = {
   "agents.getReaders": { readers: [], short: [{ id: "tidy", name: "tidy", readers: ["Codex", "Gemini"] }] },
 };
+
+const OUTSIDE = { kind: "outside", gone: false, mine: true } as const;
+const outside = {
+  ...holding(
+    [
+      row("style", { label: "Style" }),
+      row("seeds", { label: "Seeds", level: "claude", everyone: false }),
+      row("far", { label: "Far", everyone: false }),
+    ],
+    [paper("style", "all"), paper("seeds", "claude"), paper("far", "other")],
+  ),
+  "docs.listFolders": { items: [...FOLDERS, folder("other", "root", "Another computer")], next: null },
+  "agents.get": ({ id }: { id: string }) =>
+    doc({ label: id, places: [place(id === "seeds" ? { state: OUTSIDE } : {})] }),
+};
+const kept = (frame: Frame) => texts(frame, "dl dd > span");
+
+describe("files that changed outside Tisty", () => {
+  it("are told with what waits, open their document, and the assistant is not said to be kept up", async (t) => {
+    const { mine, frame, press } = await folderPage(t, outside);
+    await says(frame, "The file changed outside Tisty");
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["seeds"]);
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    await press("seeds");
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "seeds" }]);
+  });
+
+  it("are beside the words to approve, what is to apply here and what is to decide", async (t) => {
+    const waits = { style: "not-agreed", seeds: "waiting", tidy: "contested" } as const;
+    const { mine, frame, press } = await folderPage(t, {
+      ...holding(
+        Object.keys(waits).map((id) => row(id, { label: id })),
+        Object.keys(waits).map((id) => paper(id, "all")),
+      ),
+      "agents.get": ({ id }) =>
+        doc({ label: id, here: waits[id as keyof typeof waits], places: [] }),
+    });
+    assert.deepEqual(await texts(frame, ".waits .files-waiting"), [
+      "To approvestyle",
+      "To apply on this computerseeds",
+      "To decidetidy",
+    ]);
+    assert.deepEqual(await kept(frame), ["Something waits for you", "Paused"]);
+    await press("seeds");
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "seeds" }]);
+  });
+
+  it("are looked for only in what this computer writes", async (t) => {
+    const { mine } = await folderPage(t, outside);
+    assert.deepEqual(sent(mine, "agents.get"), [{ id: "style" }, { id: "seeds" }]);
+  });
+
+  it("are looked for again when the folder changes", async (t) => {
+    const world = { state: OUTSIDE as object };
+    const { frame, askedToOpen } = await folderPage(t, {
+      "agents.get": () => doc({ places: [place(world as object)] }),
+    });
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    world.state = { kind: "synced" };
+    await askedToOpen(null);
+    assert.deepEqual(await kept(frame), ["Kept up to date", "Paused"]);
+    assert.equal(await count(frame, ".waits"), 0);
+  });
+
+  it("are told though the folder goes on changing while they are looked for", async (t) => {
+    const world = { asked: 0 };
+    const { mine, frame } = await folderPage(t, {
+      "agents.get": async () => {
+        world.asked += 1;
+        await nap(120);
+        return doc({ places: [place({ state: OUTSIDE })] });
+      },
+    });
+    const before = world.asked;
+    for (let at = 0; at < 6; at += 1) {
+      await mine.ask(frame, "folder.changed", { folder: "root", open: null });
+      await nap(40);
+    }
+    await quiet(mine);
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    assert.ok(world.asked - before < 6, `${world.asked - before} passes`);
+  });
+
+  it("leave the boxes of what is proposed one line under the other", async (t) => {
+    const { frame } = await folderPage(t, { "agents.listDrafts": { items: [DRAFT], next: null } });
+    const shown = await frame.locator(".waits .notice").evaluate((one) => getComputedStyle(one).display);
+    assert.equal(shown, "flow-root");
+  });
+
+  it("leave an assistant with nothing said when one could not be read", async (t) => {
+    const { frame } = await folderPage(t, { "agents.get": no });
+    assert.deepEqual(await kept(frame), ["", "Paused"]);
+  });
+
+  it("are not looked for while the folder does not sync", async (t) => {
+    const { mine } = await folderPage(t, checked({ consented: true, allOn: false }));
+    assert.deepEqual(called(mine, "agents.get"), []);
+  });
+});
 
 const reader = (id: string, name: string, said: "unasked" | "yes" | "not-now") => ({
   id,

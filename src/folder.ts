@@ -1,11 +1,12 @@
 import type { AgentWhom, Answer } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
+import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
-import { bringHook, hooksFound, makeHook, makeSkill, openImport, planFor, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, makeHook, makeSkill, openImport, planFor, readAwaited, readFolder } from "./api/folder.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
-import { ASKS, type Asks, type FolderRead, type FoundHook } from "./core/folder.ts";
+import { ASKS, type Asks, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
@@ -16,6 +17,8 @@ const PLAN = "plan";
 
 interface Page {
   read: FolderRead | null;
+  /** The documents that wait for the person, or null until they are looked at. */
+  awaited: Awaited | null;
   rights: FolderRights;
   busy: boolean;
   asks: Asks | null;
@@ -55,6 +58,7 @@ async function planOf(name: string, to: AgentWhom): Promise<Plan> {
 export async function start(into: HTMLElement): Promise<void> {
   const page: Page = {
     read: null,
+    awaited: null,
     rights: rightsOf([]),
     busy: false,
     asks: null,
@@ -64,12 +68,19 @@ export async function start(into: HTMLElement): Promise<void> {
     tries: 0,
   };
   const plans = asking(planOf, () => draw());
+  // It goes through every document, so one under way is let end: started over at each change, it might never say anything.
+  const looksAtDocs = oneAtATime(async () => {
+    if (!page.read) return;
+    page.awaited = await readAwaited(page.read);
+    draw();
+  });
   const reads = latest(
     readFolder,
     (read) => {
       page.read = read;
       page.unread = null;
       draw();
+      looksAtDocs();
     },
     (why) => {
       page.unread = said(why);
