@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, AgentsState, DocCard } from "tisty-api";
 import {
+  awaitingIn,
+  filesChanged,
   type FolderRead,
   idleSkills,
+  keptOf,
   shelvesOf,
   stageOf,
 } from "../../src/core/folder.ts";
-import { docCard, folder, row, skillMeter, state } from "../samples.ts";
+import { proposed } from "../answered.ts";
+import { doc, docCard, folder, place, row, skillMeter, state } from "../samples.ts";
 
 const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   state: state({ folder: "root", home: "home" }),
@@ -46,6 +50,83 @@ describe("how far the folder has come", () => {
     it(`is ${stage} with ${JSON.stringify(over)}`, () => {
       assert.equal(stands(over), stage);
     });
+});
+
+describe("what waits for the person in a document", () => {
+  const claude = { id: "claude", name: "Claude", on: true };
+  const gemini = { id: "gemini", name: "Gemini", on: true };
+
+  for (const [kind, waits] of [
+    ["outside", true],
+    ["both", true],
+    ["unproven", true],
+    ["synced", false],
+    ["pending", false],
+  ] as const)
+    it(`${waits ? "are" : "are not"} among the ones that wait when they stand as ${kind}`, () => {
+      const state = kind === "outside" ? { kind, gone: false, mine: true } : { kind };
+      assert.equal(awaitingIn("a", doc({ places: [place({ state })] })) !== null, waits);
+    });
+
+  for (const [here, whys] of [
+    ["not-agreed", ["approve"]],
+    ["waiting", ["apply"]],
+    ["approved-waiting", ["apply"]],
+    ["contested", ["settle"]],
+    ["apart", ["settle"]],
+    ["placed-by-agent", ["settle"]],
+    ["applied", undefined],
+    ["declined", undefined],
+    ["hook-waiting", undefined],
+    ["other-computer", undefined],
+  ] as const)
+    it(`is ${whys ?? "nothing"} when it is ${here} here`, () => {
+      assert.deepEqual(awaitingIn("a", doc({ here }))?.whys, whys);
+    });
+
+  it("is told by every reason it has", () => {
+    const places = [place({ state: { kind: "both" } })];
+    const found = awaitingIn("a", doc({ places, here: "approved-waiting", proposal: proposed() }));
+    assert.deepEqual(found?.whys, ["outside", "approve", "apply"]);
+  });
+
+  it("keeps from being kept up only whom it is for, when it has no file yet", () => {
+    const held = (level: string) => {
+      const one = awaitingIn("a", doc({ level, places: [], here: "waiting" }));
+      assert.ok(one);
+      const all = { docs: [one], isWhole: true };
+      return [keptOf(claude, all), keptOf(gemini, all)];
+    };
+    assert.deepEqual(held("global"), ["waits", "waits"]);
+    assert.deepEqual(held("claude"), ["waits", "kept"]);
+    assert.deepEqual(held("shared"), ["kept", "waits"]);
+  });
+
+  it("reach each assistant that reads the file", () => {
+    const state = { kind: "both" } as const;
+    const changed = awaitingIn("a", doc({ places: [place({ agent: "codex", readers: ["Codex", "Gemini"], state })] }));
+    assert.ok(changed);
+    const outside = { docs: [changed], isWhole: true };
+    assert.equal(keptOf(gemini, outside), "outside");
+    assert.equal(keptOf(claude, outside), "kept");
+    assert.equal(keptOf({ ...gemini, on: false }, outside), "paused");
+  });
+
+  it("count a file made of several documents once", () => {
+    const state = { kind: "both" } as const;
+    const held = (id: string, path: string) => {
+      const one = awaitingIn(id, doc({ places: [place({ state, path })] }));
+      assert.ok(one);
+      return one;
+    };
+    assert.equal(filesChanged([held("a", "one"), held("b", "one"), held("c", "two")]), 2);
+  });
+
+  it("are not known to be none until all are read", () => {
+    assert.equal(keptOf(claude, null), "unknown");
+    assert.equal(keptOf(claude, { docs: [], isWhole: false }), "unknown");
+    assert.equal(keptOf(claude, { docs: [], isWhole: true }), "kept");
+  });
 });
 
 describe("the shelves of the folder", () => {

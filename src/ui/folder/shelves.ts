@@ -1,6 +1,6 @@
 import type { AgentKind } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { type Paper, type Shelf, shelvesOf } from "../../core/folder.ts";
+import { GLOBAL, type Paper, type Shelf, shelvesOf } from "../../core/folder.ts";
 import { stamped } from "../../words/format.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { glyph, type Icon } from "../icons.ts";
@@ -54,7 +54,7 @@ function shelf({ act, redraw }: FolderWith) {
     const { t, fill } = words;
     const isLong = now.papers.length > AT_A_GLANCE;
     const shown = isLong && !isWhole ? now.papers.slice(0, AT_A_GLANCE) : now.papers;
-    say(title, now.name);
+    say(title, now.name === GLOBAL ? t("agentHookEverywhere") : now.name);
     say(awaits, now.awaitsMemory ? t("folderMemoryWaiting") : "");
     place(head, [
       now.name ? title : null,

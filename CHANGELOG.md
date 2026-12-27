@@ -3,6 +3,17 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.5.13
+
+- The page of the AGENTS folder names all that waits for you: the files that changed outside
+  Tisty, the texts to approve, what is still to apply on this computer and what you have to
+  decide. It says that an assistant is kept up to date only when nothing of it waits.
+- A hook only for this computer is under it in the sidebar, and its card says so. The card of
+  a hook no longer says "Global", and the page names what is for all your computers as the
+  sidebar does.
+- The card of a rule for all names the assistants that do not get it.
+- Asks for the API 1.0.0 of Tisty, which now has all that 1.1.0 added.
+
 ## 0.5.12
 
 - Needs the API 1.1.0 of Tisty. A Tisty that lacks it goes on with 0.5.11.

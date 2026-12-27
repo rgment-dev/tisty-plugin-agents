@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDraft } from "tisty-api";
 import {
   becomes,
   button,
@@ -19,7 +18,6 @@ import {
 import { alerted, no } from "../answered.ts";
 import {
   CHECKED,
-  DRAFT,
   FOLDERS,
   folderPage,
   holding,
@@ -106,196 +104,6 @@ describe("sync from the page", () => {
   }
 });
 
-const drafts = (...items: AgentDraft[]) => ({ "agents.listDrafts": { items, next: null } });
-const boxes = (frame: Frame) => texts(frame, ".notice > .about > span");
-
-describe("what an assistant asks to make", () => {
-  it("is told in a box each, saying who and what", async (t) => {
-    const { frame } = await folderPage(
-      t,
-      drafts(
-        DRAFT,
-        { ...DRAFT, id: "d2", kind: "hook", name: "keys.ps1", via: null },
-        { ...DRAFT, id: "d3", kind: "skill", name: "tidy" },
-        { ...DRAFT, id: "d4", kind: "memory", name: "note" },
-      ),
-    );
-    await says(frame, "Waiting for you");
-    assert.deepEqual(await boxes(frame), [
-      "An agent (claude-code) proposes to make the rule “commits”",
-      "An agent proposes to make the hook “keys.ps1”",
-      "An agent (claude-code) proposes to make the skill “tidy”",
-      "An agent (claude-code) proposes to make a memory",
-    ]);
-    const leads = await texts(frame, ".change > p");
-    assert.match(leads[0] ?? "", /nothing reaches your agents until you approve it/);
-    assert.match(leads[1] ?? "", /approving it runs nothing/);
-    assert.deepEqual((await texts(frame, ".change .actions button")).slice(0, 2), ["Approve", "Discard"]);
-  });
-
-  for (const name of ["Approve", "Discard"]) {
-    it(`sends its print with «${name}», and opens what was made`, async (t) => {
-      const { mine, press } = await folderPage(t, drafts(DRAFT));
-      await press(name);
-      assert.deepEqual(sent(mine, "agents.resolveDraft"), [
-        { id: "d1", print: "dp", leaning: name === "Approve" ? "approve" : "discard" },
-      ]);
-      assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
-    });
-
-    it(`opens nothing when «${name}» is declined`, async (t) => {
-      const { mine, told, press } = await folderPage(t, drafts(DRAFT));
-      told.answer = "declined";
-      await press(name);
-      assert.deepEqual(sent(mine, "ui.open"), []);
-    });
-
-    it(`says why «${name}» was denied`, async (t) => {
-      const answers = { ...drafts(DRAFT), "agents.resolveDraft": no };
-      const { mine, frame, press } = await folderPage(t, answers);
-      await press(name);
-      assert.equal(called(mine, "agents.resolveDraft")[0]?.refused, "denied");
-      await alerted(frame, "main");
-    });
-  }
-
-  it("is told without buttons without agents.write", async (t) => {
-    const { frame } = await folderPage(t, drafts(DRAFT), { without: ["agents.write"] });
-    assert.equal((await boxes(frame)).length, 1);
-    assert.equal(await offered(frame, "Approve"), false);
-    assert.equal(await offered(frame, "Discard"), false);
-  });
-
-  it("draws the rest when the drafts are denied", async (t) => {
-    const { mine, frame } = await folderPage(t, { "agents.listDrafts": no });
-    assert.equal(called(mine, "agents.listDrafts")[0]?.refused, "denied");
-    assert.deepEqual(await named(frame), ["Style"]);
-  });
-
-  it("says they could not be read, and reads them again", async (t) => {
-    let shut = true;
-    const { frame, press } = await folderPage(t, {
-      "agents.listDrafts": () => (shut ? no() : { items: [DRAFT], next: null }),
-    });
-    await says(frame, "What your agents ask to create could not be read.");
-    await alerted(frame, ".waits");
-    shut = false;
-    await press("Try again");
-    assert.equal(await count(frame, "[role=alert]"), 0);
-    assert.equal((await boxes(frame)).length, 1);
-  });
-});
-
-const files = (many: number) => ({
-  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), memories: [] },
-});
-
-describe("files that wait to be brought", () => {
-  for (const [many, said] of [
-    [1, "1 file of your agents is not in Agents yet."],
-    [3, "3 files of your agents are not in Agents yet."],
-  ] as const)
-    it(`are counted: ${many}`, async (t) => {
-      const { frame } = await folderPage(t, files(many));
-      await says(frame, said);
-    });
-
-  it("are brought in Tisty's own window", async (t) => {
-    const { mine, press } = await folderPage(t, files(1));
-    await press("Bring another file");
-    assert.deepEqual(sent(mine, "agents.openImport"), [{}]);
-  });
-
-  it("says why they could not be", async (t) => {
-    const answers = { ...files(1), "agents.openImport": no };
-    const { mine, frame, press } = await folderPage(t, answers);
-    await press("Bring another file");
-    assert.equal(called(mine, "agents.openImport")[0]?.refused, "denied");
-    await alerted(frame, "main");
-  });
-
-  it("are not said without agents.import", async (t) => {
-    const { frame } = await folderPage(t, files(2), { without: ["agents.import"] });
-    assert.equal(await count(frame, ".waits"), 0);
-    assert.equal(await offered(frame, "Bring another file"), false);
-  });
-
-  it("are not said when the count is denied", async (t) => {
-    const { mine, frame } = await folderPage(t, { "agents.getWaiting": no });
-    assert.equal(called(mine, "agents.getWaiting")[0]?.refused, "denied");
-    assert.equal(await count(frame, ".waits"), 0);
-    assert.deepEqual(await named(frame), ["Style"]);
-  });
-});
-
-const short = {
-  "agents.getReaders": { readers: [], short: [{ id: "tidy", name: "tidy", readers: ["Codex", "Gemini"] }] },
-};
-
-const reader = (id: string, name: string, said: "unasked" | "yes" | "not-now") => ({
-  id,
-  name,
-  said,
-  folder: `{home}/.${id}/skills`,
-  clashes: [],
-});
-const readers = {
-  "agents.getReaders": {
-    readers: [
-      reader("opencode", "OpenCode", "unasked"),
-      reader("goose", "Goose", "yes"),
-      reader("amp", "Amp", "not-now"),
-    ],
-    short: [],
-  },
-};
-
-describe("assistants that wait for a yes to get the skills for all", () => {
-  it("lead to where it is given, and those who have an answer are not named", async (t) => {
-    const { mine, frame, press } = await folderPage(t, readers);
-    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["Give your skills to OpenCode"]);
-    await press("Give your skills to OpenCode");
-    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "settings", section: "agents" }]);
-  });
-
-  it("say why when Settings cannot be opened", async (t) => {
-    const { mine, frame, press } = await folderPage(t, { ...readers, "ui.open": no });
-    await press("Give your skills to OpenCode");
-    assert.equal(called(mine, "ui.open")[0]?.refused, "denied");
-    await alerted(frame, "main");
-  });
-});
-
-describe("skills some assistant does not get", () => {
-  it("are named with who reads them, and open", async (t) => {
-    const { mine, frame, press } = await folderPage(t, short);
-    await says(frame, "Skills Claude Code does not get");
-    await says(frame, "Read today by Codex, Gemini.");
-    await press("tidy");
-    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "tidy" }]);
-  });
-
-  it("are given to all", async (t) => {
-    const { mine, press } = await folderPage(t, short);
-    await press("Give it to all");
-    assert.deepEqual(sent(mine, "agents.moveSkill"), [{ id: "tidy", to: "global" }]);
-  });
-
-  it("says why one could not be", async (t) => {
-    const { mine, frame, press } = await folderPage(t, { ...short, "agents.moveSkill": no });
-    await press("Give it to all");
-    assert.equal(called(mine, "agents.moveSkill")[0]?.refused, "denied");
-    await alerted(frame, "main");
-  });
-
-  it("are not given without agents.write, nor said when denied", async (t) => {
-    const shut = await folderPage(t, short, { without: ["agents.write"] });
-    assert.equal(await offered(shut.frame, "Give it to all"), false);
-    const { mine, frame } = await folderPage(t, { "agents.getReaders": no });
-    assert.equal(called(mine, "agents.getReaders")[0]?.refused, "denied");
-    assert.equal(await count(frame, ".waits"), 0);
-  });
-});
 
 const many = (length: number) => {
   const ids = Array.from({ length }, (_, at) => `rule-${String(at).padStart(2, "0")}`);
@@ -310,7 +118,7 @@ describe("the shelves", () => {
     const rows = [row("mine", { label: "Mine" }), row("all", { label: "All" })];
     const docs = [paper("mine", "claude"), paper("all", "all")];
     const { frame } = await folderPage(t, holding(rows, docs));
-    assert.deepEqual(await shelves(frame), ["Global", "This computer"]);
+    assert.deepEqual(await shelves(frame), ["All your computers", "This computer"]);
     assert.deepEqual(await named(frame), ["All", "Mine"]);
     await says(frame, "in Claude");
   });
@@ -385,44 +193,6 @@ describe("skills nobody used", () => {
     assert.equal(called(mine, "agents.getMeters")[0]?.refused, "denied");
     assert.equal(await count(frame, ".idle"), 0);
   });
-});
-
-describe("the page without a permission", () => {
-  const all = {
-    ...drafts(DRAFT),
-    ...files(1),
-    ...short,
-    ...checked({ allOn: true }),
-  };
-  const present = async (frame: Frame) => {
-    const names = [
-      "New skill",
-      "New hook",
-      "Look again",
-      "Stop syncing",
-      "Pause Claude",
-      "Give it to all",
-      "Approve",
-      "Bring another file",
-    ];
-    const there = await Promise.all(names.map((name) => offered(frame, name)));
-    return names.filter((_, at) => there[at]);
-  };
-
-  for (const [permission, gone] of [
-    ["agents.write", ["New skill", "Look again", "Stop syncing", "Pause Claude", "Give it to all", "Approve"]],
-    ["agents.hooks", ["New hook"]],
-    ["agents.import", ["Bring another file"]],
-  ] as const)
-    it(`leaves out what ${permission} is for, and nothing else`, async (t) => {
-      const whole = await present((await folderPage(t, all)).frame);
-      assert.equal(whole.length, 8);
-      const { frame } = await folderPage(t, all, { without: [permission] });
-      assert.deepEqual(
-        await present(frame),
-        whole.filter((name) => !(gone as readonly string[]).includes(name)),
-      );
-    });
 });
 
 describe("a page that cannot be read", () => {

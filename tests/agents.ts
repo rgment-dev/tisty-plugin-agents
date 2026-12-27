@@ -1,3 +1,4 @@
+import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";

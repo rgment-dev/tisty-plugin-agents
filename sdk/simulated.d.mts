@@ -33,7 +33,7 @@ export interface Mine {
   /**
    * Opens a page of the package. `index.html` is the one that runs the commands. A file that is two
    * pages, as a block and its window, says which: `{ page: "block-window" }`. A sheet may show
-   * another document, or none yet: `{ sheet: { doc: null } }`. A view may be opened beside a task or
+   * another document: `{ sheet: { doc: "2026-01-02-diary.md" } }`. A view may be opened beside a task or
    * a document: `{ near: "2026-01-01-trip.md" }`, told only if the plugin may read it. The page of a
    * folder may open at one of its `opens`, or before the folder is made:
    * `{ folder: { folder: null, open: "new-skill" } }`.

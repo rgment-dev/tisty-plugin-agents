@@ -1,7 +1,7 @@
 import type { AgentDraft, AgentLeaning, AgentWhom } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
-import type { Asks, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
+import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
 import type { Speech } from "../../words/index.ts";
 
 /** What the person can do in the page of the folder. What asks them says whether it was done. */
@@ -33,6 +33,8 @@ export interface FolderRights {
 
 export interface FolderNow {
   readonly read: FolderRead;
+  /** The documents that wait for the person, or null until they are looked at. */
+  readonly awaited: Awaited | null;
   readonly rights: FolderRights;
   readonly busy: boolean;
   readonly asks: Asks | null;

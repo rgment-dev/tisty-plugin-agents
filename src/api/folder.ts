@@ -1,7 +1,16 @@
 import type { AgentWhom } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { FolderRead, FoundHook, NewHook, NewSkill } from "../core/folder.ts";
-import { agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
+import {
+  type Awaited,
+  type Awaiting,
+  awaitingIn,
+  type FolderRead,
+  type FoundHook,
+  type NewHook,
+  type NewSkill,
+  writtenHere,
+} from "../core/folder.ts";
+import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
@@ -34,6 +43,22 @@ export async function readFolder(): Promise<FolderRead> {
     meters: all,
     hookAgents: state.hookAgents,
   };
+}
+
+/** Which documents wait for the person, and why. Tisty tells it of one at a time. */
+export async function readAwaited(read: FolderRead): Promise<Awaited> {
+  const docs: Awaiting[] = [];
+  let isWhole = true;
+  for (const { id } of writtenHere(read)) {
+    try {
+      const doc = await agentDoc(id);
+      const found = doc && awaitingIn(id, doc);
+      if (found) docs.push(found);
+    } catch {
+      isWhole = false;
+    }
+  }
+  return { docs, isWhole };
 }
 
 export const hooksFound = async (): Promise<readonly FoundHook[]> => {

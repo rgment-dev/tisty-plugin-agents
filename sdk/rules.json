@@ -1,8 +1,7 @@
 {
-  "api": "1.1.0",
+  "api": "1.0.0",
   "since": {
-    "1.0": "1.61.0",
-    "1.1": "1.61.0"
+    "1.0": "1.61.0"
   },
   "permissions": [
     {
@@ -317,6 +316,9 @@
     "docs.create": [
       "docs.write"
     ],
+    "docs.deleteEntry": [
+      "docs.write"
+    ],
     "docs.draw": [
       "docs.read",
       "docs.private"
@@ -356,6 +358,9 @@
       "docs.write"
     ],
     "docs.update": [
+      "docs.write"
+    ],
+    "docs.updateEntry": [
       "docs.write"
     ],
     "linked.ask": [
@@ -412,10 +417,6 @@
       "settings.own"
     ],
     "sheet.hold": [
-      "ui.sheets",
-      "ui.sheets-others"
-    ],
-    "sheet.resize": [
       "ui.sheets",
       "ui.sheets-others"
     ],
@@ -1501,6 +1502,29 @@
         "unfit"
       ]
     },
+    "docs.deleteEntry": {
+      "limits": {},
+      "arguments": {
+        "entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "busy",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
     "docs.draw": {
       "limits": {
         "htmlCharacters": 8000000,
@@ -1716,6 +1740,36 @@
         "runningAtOnce": 4
       },
       "arguments": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "busy",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "docs.updateEntry": {
+      "limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
         "id": {
           "maxLength": 200,
           "minLength": 1
@@ -2172,18 +2226,8 @@
         "denied",
         "invalid",
         "locked",
-        "too-big"
-      ]
-    },
-    "sheet.resize": {
-      "limits": {
-        "heightLeast": 40,
-        "heightMost": 12000,
-        "timeoutMs": 10000
-      },
-      "refusals": [
-        "denied",
-        "invalid"
+        "too-big",
+        "unfit"
       ]
     },
     "store.delete": {

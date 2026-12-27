@@ -1,6 +1,9 @@
 import type {
+  AgentDoc,
   AgentDraft,
+  AgentFound,
   AgentKind,
+  AgentPlace,
   AgentRow,
   AgentsMeters,
   AgentsState,
@@ -12,6 +15,7 @@ import type {
   SkillReader,
   SkillShort,
 } from "tisty-api";
+import { touched } from "./places.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { meterFor } from "./skill-use.ts";
 import type { Trigger } from "./trigger.ts";
@@ -78,7 +82,8 @@ export interface Shelf {
 }
 
 const KINDS: readonly (AgentKind | null)[] = ["rule", "skill", "hook", "memory", null];
-const GLOBAL = "Global";
+/** The folder of what is for all the computers of the person, as Tisty names it. */
+export const GLOBAL = "Global";
 
 const topOf = (
   id: string | null,
@@ -92,6 +97,87 @@ const topOf = (
   }
   return null;
 };
+
+/** The documents this computer writes to a file: the ones for every computer and its own. */
+export function writtenHere({ state, rows, docs, folders: all }: FolderRead): readonly AgentRow[] {
+  const root = state.folder;
+  if (!root || stageOf(state) !== "syncs") return [];
+  const folders = new Map(all.map((one) => [one.id, one]));
+  const within = new Map(docs.map((one) => [one.id, one.folder]));
+  return rows.filter(
+    ({ id, everyone }) =>
+      within.has(id) &&
+      (everyone || (state.home && topOf(within.get(id) ?? null, root, folders) === state.home)),
+  );
+}
+
+/** Why a document waits for the person: its files changed outside, its words need their yes, it is not applied here, or they have to choose. */
+export const WHYS = ["outside", "approve", "apply", "settle"] as const;
+export type Why = (typeof WHYS)[number];
+
+const WAITS_HERE: Partial<Record<AgentDoc["here"], Why>> = {
+  "not-agreed": "approve",
+  waiting: "apply",
+  "approved-waiting": "apply",
+  contested: "settle",
+  apart: "settle",
+  "placed-by-agent": "settle",
+};
+
+export interface Awaiting {
+  readonly id: string;
+  readonly label: string;
+  readonly whys: readonly Why[];
+  /** The files that changed outside Tisty. */
+  readonly changed: readonly AgentPlace[];
+  readonly places: readonly AgentPlace[];
+  readonly level: string;
+}
+
+export interface Awaited {
+  readonly docs: readonly Awaiting[];
+  /** Whether every document could be read, so that none waits but the ones in `docs`. */
+  readonly isWhole: boolean;
+}
+
+export function awaitingIn(
+  id: string,
+  { label, places, here, proposal, level }: AgentDoc,
+): Awaiting | null {
+  const changed = places.filter(touched);
+  const found = new Set<Why | undefined>([
+    changed.length > 0 ? "outside" : undefined,
+    proposal ? "approve" : undefined,
+    WAITS_HERE[here],
+  ]);
+  const whys = WHYS.filter((one) => found.has(one));
+  return whys.length > 0 ? { id, label, whys, changed, places, level } : null;
+}
+
+/** How many files changed outside. One made of several documents is told by each of them, and is one file. */
+export const filesChanged = (docs: readonly Awaiting[]): number =>
+  new Set(docs.flatMap(({ changed }) => changed.map(({ path }) => path))).size;
+
+const reads = (places: readonly AgentPlace[], { id, name }: AgentFound): boolean =>
+  places.some((one) => one.agent === id || one.readers.includes(name));
+
+// With no file yet, whom it is for is all there is to go by. The folder several share is not read by Claude.
+const isFor = ({ level, places }: Awaiting, agent: AgentFound): boolean => {
+  if (places.length > 0) return reads(places, agent);
+  return level === "global" || level === agent.id || (level === "shared" && agent.id !== "claude");
+};
+
+export type Kept = "paused" | "outside" | "waits" | "kept" | "unknown";
+
+/** How the files of an assistant stand. It is only said to be kept up once each document was looked at and none waits. */
+export function keptOf(agent: AgentFound, awaited: Awaited | null): Kept {
+  if (!agent.on) return "paused";
+  const docs = awaited?.docs ?? [];
+  if (docs.some((one) => reads(one.changed, agent))) return "outside";
+  if (docs.some((one) => one.whys.some((why) => why !== "outside") && isFor(one, agent)))
+    return "waits";
+  return awaited?.isWhole ? "kept" : "unknown";
+}
 
 /** The skills by the file each is found by: the others of its folder are parts of it. */
 const partsOf = (rows: readonly AgentRow[]): ReadonlySet<string> => {

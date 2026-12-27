@@ -74,6 +74,12 @@ main h2 {
   margin-top: 8px;
 }
 
+.waits .files-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
 .files-waiting {
   color: var(--tisty-soft);
   font-size: 12.5px;

@@ -1,8 +1,16 @@
 import type { AgentFound } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { stageOf } from "../../core/folder.ts";
+import { type Kept, keptOf, stageOf } from "../../core/folder.ts";
+import type { Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { button, fact } from "../parts.ts";
+
+const KEPT: Record<Exclude<Kept, "unknown">, Word> = {
+  paused: "agentPaused",
+  outside: "agentOutside",
+  waits: "agentsAwaitYou",
+  kept: "agentsKeptUp",
+};
 
 /** Which assistants Tisty keeps the files of, with a way to pause each one or all. */
 export function syncing({ act }: FolderWith) {
@@ -16,9 +24,15 @@ export function syncing({ act }: FolderWith) {
     ({ id, on }) => {
       const row = fact();
       const turn = button("link", () => act.setSync(!on, id));
-      return ({ name }: AgentFound, { rights, busy, words }: FolderNow) =>
-        row(
-          { label: name, value: words.t(on ? "agentsKeptUp" : "agentPaused") },
+      return (agent: AgentFound, { awaited, rights, busy, words }: FolderNow) => {
+        const { name } = agent;
+        const kept = keptOf(agent, awaited);
+        return row(
+          {
+            label: name,
+            value: kept === "unknown" ? "" : words.t(KEPT[kept]),
+            tone: kept === "outside" || kept === "waits" ? "amber" : undefined,
+          },
           rights.write
             ? turn.draw({
                 label: words.fill(on ? "agentPause" : "agentResume", name),
@@ -26,6 +40,7 @@ export function syncing({ act }: FolderWith) {
               })
             : null,
         );
+      };
     },
   );
   const one = made("dl");

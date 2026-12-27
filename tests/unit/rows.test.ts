@@ -176,6 +176,29 @@ describe("the hooks of the sidebar", () => {
     ]);
   });
 
+  it("puts under this computer the ones only for it, and never those of another", () => {
+    const seen = (id: string, over = {}): SeenHook => ({
+      hook: hook(id, over),
+      look: hookLook({ state: "registered" }),
+    });
+    const hooks = [
+      seen("all"),
+      seen("only", { everyone: false }),
+      seen("far", { everyone: false, state: "not-agreed" }),
+    ];
+    const docs = [docCard("only", "mine"), docCard("far", "other")];
+    const folders = [folder("g", "root", "Global"), folder("other", "root")];
+    const [first, mine, ...rest] = tree({ hooks, docs, folders, home: "mine" });
+    assert.deepStrictEqual(sectionIn(first?.rows ?? [], "hooks")?.rows, [
+      { kind: "doc", id: "all", state: "hook-on" },
+    ]);
+    assert.equal(mine?.id, "mine");
+    assert.deepStrictEqual(mine?.rows, [
+      { kind: "section", id: "hooks", rows: [{ kind: "doc", id: "only", state: "hook-on" }] },
+    ]);
+    assert.deepStrictEqual(rest, []);
+  });
+
   it("says a hook that cannot be registered does not run here", () => {
     for (const one of ["not-agreed", "placed-by-agent", "away", "elsewhere"] as const)
       assert.equal(hookState(seenHook({}, one)), "hook-off");

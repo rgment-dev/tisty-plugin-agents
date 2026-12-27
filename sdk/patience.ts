@@ -32,9 +32,11 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "addEntry",
     "append",
     "create",
+    "deleteEntry",
     "moveEntry",
     "unflag",
     "update",
+    "updateEntry",
   ],
   linked: [
     "ask",
