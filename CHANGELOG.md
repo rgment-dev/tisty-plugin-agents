@@ -3,6 +3,26 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.5.12
+
+- Needs the API 1.1.0 of Tisty. A Tisty that lacks it goes on with 0.5.11.
+- The plugin draws the whole card over each file: its title, how it stands, its buttons and
+  the forms to change its header, when a hook runs and whom a skill is for.
+- What an assistant proposes is read in the card, line by line, and approved or discarded
+  there.
+- Files changed outside Tisty are told in one notice, to approve or discard.
+- The AGENTS folder opens a page: what waits for you, which assistants are in sync or
+  paused, all it holds and the skills nobody used in 30 days. Skills and hooks are made there.
+- Skills, rules, hooks and memory have an icon in the sidebar.
+- The menu of these documents no longer offers a new page, a copy, other languages or the
+  width. The one of the AGENTS folder no longer offers a new folder, a new name, moving it
+  or exporting it for Tisty.
+- Asks for `agents.import`, which you can refuse, to offer you the files your assistants
+  already have and Tisty does not.
+- `agents.write` is also for approving the rule or skill an assistant proposes, and for
+  pausing the sync. `ui.trees`, `ui.open` and `ui.copy` are also for the page of the folder,
+  the earlier versions of a file and the link to a document.
+
 ## 0.5.11
 
 - The package is built without reading what it does not carry.
