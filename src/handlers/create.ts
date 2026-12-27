@@ -1,6 +1,6 @@
 import { Refused } from "../../sdk/bridge.ts";
-import { agentRows, createHook, createRule, createSkill } from "../api/agents.ts";
-import { openDoc } from "../api/docs.ts";
+import { agentRows, createRule } from "../api/agents.ts";
+import { openDoc, openPage } from "../api/docs.ts";
 import { showTree } from "./show-tree.ts";
 
 async function opened(creating: Promise<{ readonly id: string | null }>): Promise<void> {
@@ -9,6 +9,10 @@ async function opened(creating: Promise<{ readonly id: string | null }>): Promis
   // It is made by now, and a command that fails has Tisty say that nothing was done.
   if (id) await openDoc(id).catch(() => undefined);
 }
+
+const asked = async (what: string): Promise<void> => {
+  await openPage(what);
+};
 
 /** An assistant with one rules file has one rule for all computers at most: once it is there, a new one opens it. */
 async function openThere(level: string, why: unknown): Promise<void> {
@@ -19,11 +23,12 @@ async function openThere(level: string, why: unknown): Promise<void> {
   await openDoc(there.id);
 }
 
-/** What each + of the sidebar makes. Tisty asks the person, and what they accept opens. */
+/** What each + of the sidebar makes. A rule is Tisty's to ask for, and what they accept opens. */
 export const newRule = ({ choice }: { readonly choice?: string | null }) => {
   const level = choice ?? "global";
   return opened(createRule(level)).catch((why: unknown) => openThere(level, why));
 };
-export const newSkill = () => opened(createSkill(true));
-export const newSkillHere = () => opened(createSkill(false));
-export const newHook = () => opened(createHook());
+/** A skill or a hook needs words first: the page of the folder asks for them. */
+export const newSkill = () => asked("skill");
+export const newSkillHere = () => asked("skill-here");
+export const newHook = () => asked("hook");

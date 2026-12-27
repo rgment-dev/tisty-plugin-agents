@@ -1,13 +1,5 @@
 /* Whom a skill is for */
 
-.whom {
-  margin: 8px 0;
-  padding: 4px 12px 12px;
-  border: 1px solid var(--tisty-line);
-  border-radius: var(--radius);
-  background: var(--tisty-sheet);
-}
-
 .whom label {
   display: flex;
   gap: 8px;
@@ -48,16 +40,16 @@
   font-weight: 400;
 }
 
-.whom .about {
+.ask .about {
   margin-top: 12px;
 }
 
-.whom :is(.none, .note) {
+.ask :is(.none, .note) {
   margin-top: 12px;
   color: var(--tisty-soft);
 }
 
-.whom .none {
+.ask .none {
   margin-top: 4px;
 }
 
@@ -105,27 +97,4 @@
 
 .plan .chips {
   padding-left: 20px;
-}
-
-.whom .actions {
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.whom .actions button {
-  padding: 4px 10px;
-  border: 1px solid var(--tisty-line);
-  border-radius: 6px;
-  color: var(--tisty-soft);
-}
-
-.whom .actions .main {
-  border: 0;
-  background: var(--tisty-accent);
-  color: var(--tisty-bg);
-}
-
-.whom .actions .main:disabled {
-  background: var(--tisty-hair);
-  color: var(--tisty-soft);
 }

@@ -25,4 +25,9 @@ export const docsIn = async (folder: string): Promise<DocCard[]> =>
 export const textOf = async (id: string): Promise<string> =>
   (await pages((after) => call("docs.get", { id, ...after }))).map((one) => one.body.text).join("");
 
+/** Opens the page of the folder, at one of the names in `opens` of the manifest. */
+export const openPage = (at: string) => call("ui.open", { kind: "page", id: at });
+export const openHistory = (id: string) => call("ui.open", { kind: "history", id });
+/** Where the person says which assistants may read the skills of all. */
+export const openAgentsSettings = () => call("ui.open", { kind: "settings", section: "agents" });
 export const openDoc = (id: string) => call("ui.open", { kind: "doc", id });

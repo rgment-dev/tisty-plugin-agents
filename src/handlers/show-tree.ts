@@ -10,10 +10,11 @@ async function show(): Promise<void> {
   const makesHooks = permissions.includes("agents.hooks");
   const runs = permissions.includes("ui.commands");
   const writes = runs && permissions.includes("agents.write");
+  const opens = permissions.includes("ui.open");
   const read = await readSidebar(makesHooks);
   await drawTree({
     ...read,
-    makes: { rules: writes, skills: writes, hooks: runs && makesHooks },
+    makes: { rules: writes, skills: writes && opens, hooks: runs && makesHooks && opens },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });
 }

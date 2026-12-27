@@ -1,0 +1,85 @@
+/* What is asked over the page */
+
+dialog {
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--tisty-line);
+  border-radius: 12px;
+  background: var(--tisty-sheet);
+  color: var(--tisty-ink);
+  box-shadow: var(--tisty-lift);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+dialog > h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+dialog .ask {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+dialog .ask > .link {
+  margin-top: 8px;
+}
+
+.whom legend {
+  font-weight: 500;
+}
+
+dialog .whom {
+  margin-top: 12px;
+}
+
+.file-name {
+  display: flex;
+  gap: 8px;
+}
+
+.field .file-name select {
+  width: auto;
+}
+
+.found li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--tisty-hair);
+}
+
+.found li:first-child {
+  border-top: 0;
+}
+
+.found code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.found li > div {
+  grid-column: 1;
+  color: var(--tisty-soft);
+}
+
+.found li > div p + p {
+  margin-top: 2px;
+}
+
+.found .action {
+  grid-row: 1;
+  grid-column: 2;
+}

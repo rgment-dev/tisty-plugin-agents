@@ -50,8 +50,6 @@ describe("the skills of the sidebar", () => {
         ],
       },
       { kind: "doc", id: "lone", note: { id: "all" } },
-      { kind: "tisty", row: "skill-readers" },
-      { kind: "tisty", row: "skills-short" },
     ]);
   });
 
@@ -163,7 +161,7 @@ describe("the rules and the + of each section", () => {
       id: "mine",
       rows: [{ kind: "section", id: "skills", add: { action: "skill-new-here" }, rows: [] }],
     });
-    assert.deepStrictEqual(tree(), [{ kind: "tisty", row: "tisty-own" }]);
+    assert.deepStrictEqual(tree(), []);
   });
 });
 
@@ -263,10 +261,7 @@ describe("the folders of the sidebar", () => {
     like(inside, {
       kind: "folder",
       id: "g",
-      rows: [
-        { kind: "section", id: "rules" },
-        { kind: "tisty", row: "tisty-own" },
-      ],
+      rows: [{ kind: "section", id: "rules" }],
     });
     like(tree({ rows, folders: [folders[1]] })[0], {
       kind: "section",
@@ -300,10 +295,7 @@ describe("the folders of the sidebar", () => {
         {
           kind: "section",
           id: "skills",
-          rows: [
-            { kind: "tisty", row: "skills-unused" },
-            { kind: "doc", id: "s", note: { id: "all" } },
-          ],
+          rows: [{ kind: "doc", id: "s", note: { id: "all" } }],
         },
         {
           kind: "section",
@@ -328,10 +320,8 @@ describe("the folders of the sidebar", () => {
   });
 
   it("draws nothing of this computer when its folder is unknown or holds nothing", () => {
-    assert.deepStrictEqual(tree({ home: "mine" }), [{ kind: "tisty", row: "tisty-own" }]);
-    assert.deepStrictEqual(tree({ folders: [folder("claude", "mine")] }), [
-      { kind: "tisty", row: "tisty-own" },
-    ]);
+    assert.deepStrictEqual(tree({ home: "mine" }), []);
+    assert.deepStrictEqual(tree({ folders: [folder("claude", "mine")] }), []);
   });
 });
 

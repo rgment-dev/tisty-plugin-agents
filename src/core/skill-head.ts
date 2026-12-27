@@ -1,15 +1,25 @@
 import type { AgentDoc, SkillMeter } from "tisty-api";
 import { unfronted } from "./front.ts";
 
-interface SkillHeader {
+export interface SkillHeader {
   readonly name: string;
   readonly description: string;
 }
+
+/** Why a skill cannot be found by its header. */
+export type HeadTrouble = "missing" | "unclosed" | "unread" | "lacks";
 
 interface SkillSplit {
   readonly head: string;
   readonly body: string;
   readonly header: SkillHeader;
+}
+
+interface SkillHead {
+  /** What it says, or as much of it as can be told when something is amiss. */
+  readonly header: SkillHeader;
+  readonly trouble: HeadTrouble | null;
+  readonly split: SkillSplit | null;
 }
 
 const OPEN = /^\uFEFF?---[ \t]*$/;
@@ -101,34 +111,62 @@ const entryValue = (inner: readonly string[], entry: Entry): string | null => {
 
 const SKILL_FILE = /(^|\/)SKILL\.md$/i;
 
-const split = (words: string): SkillSplit | null => {
-  const lines = words.split("\n");
-  if (!OPEN.test(bare(lines[0] ?? ""))) return null;
-  const shut = lines.findIndex((one, at) => at > 0 && SHUT.test(bare(one)));
-  if (shut < 0) return null;
-  const inner = lines.slice(1, shut).map(bare);
-  const entries = inner.some((one) => one.startsWith("\t")) ? null : entriesOf(inner);
-  if (!entries) return null;
-  const keys = entries.flatMap((one) => (one.key === null ? [] : [one.key.toLowerCase()]));
-  if (new Set(keys).size !== keys.length) return null;
-  const said = (key: string) => {
-    const entry = entryOf(entries, key);
-    return entry ? entryValue(inner, entry)?.trim() : null;
-  };
-  const name = said("name");
-  const description = said("description");
-  if (!name || !description) return null;
-  return {
-    head: lines.slice(0, shut + 1).join("\n"),
-    body: lines.slice(shut + 1).join("\n"),
-    header: { name, description },
-  };
+const guessed = (inner: readonly string[], key: string): string => {
+  const line = inner.find((one) => new RegExp(`^${key}[ \\t]*:`, "i").test(one));
+  const said = line?.slice(line.indexOf(":") + 1).trim() ?? "";
+  return (quoted(said, "'") ?? quoted(said, '"') ?? said).trim();
 };
 
-export const skillOf = (doc: AgentDoc, body: string | null): SkillSplit | null =>
+const NONE: SkillHeader = { name: "", description: "" };
+const amiss = (trouble: HeadTrouble, header = NONE): SkillHead => ({ header, trouble, split: null });
+
+function headIn(words: string): SkillHead {
+  const lines = words.split("\n");
+  if (!OPEN.test(bare(lines[0] ?? ""))) return amiss("missing");
+  const shut = lines.findIndex((one, at) => at > 0 && SHUT.test(bare(one)));
+  if (shut < 0) return amiss("unclosed");
+  const inner = lines.slice(1, shut).map(bare);
+  const entries = inner.some((one) => one.startsWith("\t")) ? null : entriesOf(inner);
+  const keys = (entries ?? []).flatMap((one) => (one.key === null ? [] : [one.key.toLowerCase()]));
+  const said = (key: string) => {
+    const entry = entries && entryOf(entries, key);
+    return entry ? entryValue(inner, entry) : "";
+  };
+  const name = said("name")?.trim();
+  const description = said("description")?.trim();
+  if (!entries || new Set(keys).size !== keys.length || name === undefined || description === undefined)
+    return amiss("unread", {
+      name: guessed(inner, "name"),
+      description: guessed(inner, "description"),
+    });
+  const header = { name, description };
+  if (!name || !description) return amiss("lacks", header);
+  const split = {
+    head: lines.slice(0, shut + 1).join("\n"),
+    body: lines.slice(shut + 1).join("\n"),
+    header,
+  };
+  return { header, trouble: null, split };
+}
+
+/** The header of the file a skill opens with, or null for any other document. */
+export const headOf = (doc: AgentDoc, body: string | null): SkillHead | null =>
   body !== null && doc.kind === "skill" && SKILL_FILE.test(doc.name)
-    ? split(unfronted(body))
+    ? headIn(unfronted(body))
     : null;
+
+export const skillOf = (doc: AgentDoc, body: string | null): SkillSplit | null =>
+  headOf(doc, body)?.split ?? null;
+
+/** The properties a header that can be read does not say. */
+export const lacksOf = ({ header, trouble }: Pick<SkillHead, "header" | "trouble">): string[] =>
+  trouble === "unread" || trouble === null
+    ? []
+    : (["name", "description"] as const).filter((key) => header[key] === "");
+
+const SKILL_NAME = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+
+export const skillNameFits = (name: string): boolean => SKILL_NAME.test(name);
 
 const ABOUT_MOST = 1024;
 const BODY_MOST = 500;

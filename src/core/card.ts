@@ -1,7 +1,9 @@
 import type {
+  AgentChanges,
   AgentDoc,
   AgentLine,
   CardChangedArgs,
+  HookAgent,
   HookLook,
   HookMeter,
   SkillFolder,
@@ -22,6 +24,11 @@ export interface CardRead {
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
   readonly hookFailed?: unknown;
+  /** The words that wait for the person, or null when none do or they could not be read. */
+  readonly changes?: AgentChanges | null;
+  readonly changesFailed?: unknown;
+  /** The assistants a hook can be for. */
+  readonly hookAgents?: readonly HookAgent[];
 }
 
 /** How a file differs from what Tisty has of it. */
@@ -44,6 +51,7 @@ export interface Plan {
 
 /** What the person let the plugin do, on a document that may be locked: a lock keeps its words, and only them. */
 export interface Rights {
+  readonly isLocked: boolean;
   /** Whether it may change this document or whom it is for. */
   readonly write: boolean;
   /** Whether it may write in other documents and files on its account. */
@@ -52,16 +60,19 @@ export interface Rights {
   readonly choose: boolean;
   readonly see: boolean;
   readonly copy: boolean;
+  readonly open: boolean;
 }
 
 export const rightsOf = (
   { locked }: Pick<CardChangedArgs, "locked">,
   granted: readonly string[],
 ): Rights => ({
+  isLocked: locked,
   write: !locked && granted.includes("agents.write"),
   spread: granted.includes("agents.write"),
   hooks: granted.includes("agents.hooks"),
   choose: !locked && granted.includes("agents.resolve"),
   see: granted.includes("agents.resolve"),
   copy: granted.includes("ui.copy"),
+  open: granted.includes("ui.open"),
 });

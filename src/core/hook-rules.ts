@@ -2,7 +2,8 @@ import type { HookEvent, HookLook, HookPlace, HookState } from "tisty-api";
 
 export type Distro = Pick<HookLook["distros"][number], "id" | "name">;
 
-const onTools = (event: HookEvent): boolean => event === "before-tool" || event === "after-tool";
+export const onTools = (event: HookEvent): boolean =>
+  event === "before-tool" || event === "after-tool";
 
 export const registrable = (state: HookState): boolean =>
   state === "registered" || state === "waiting" || state === "changed";
@@ -37,5 +38,9 @@ export const asks = (look: HookLook): boolean =>
 
 export const SHORT_ON_EVERY_TOOL = 5;
 
-export const isShort = ({ event, tools, timeoutSeconds }: HookLook): boolean =>
+export const isShort = ({
+  event,
+  tools,
+  timeoutSeconds,
+}: Pick<HookLook, "event" | "tools" | "timeoutSeconds">): boolean =>
   onTools(event) && tools === "any" && timeoutSeconds < SHORT_ON_EVERY_TOOL;

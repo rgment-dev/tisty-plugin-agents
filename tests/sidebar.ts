@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { called, docCard, folder, hook, hookLook, meter, quiet, row, state } from "./agents.ts";
+import { called, docCard, folder, hook, hookLook, meter, opens, quiet, row, state } from "./agents.ts";
 
 const WARNING = { slow: true, unchecked: 0, most: null, lastAt: null };
 
@@ -59,7 +59,7 @@ interface How {
 export async function sidebar(t: TestContext, { answers, without }: How = {}) {
   const held: Held = { made: "new-doc" };
   const mine = await tisty(t, { without, answers: { ...sidebarAnswers(held), ...answers } });
-  const page: Frame = await mine.open("index.html");
+  const page: Frame = await opens(mine, "index.html");
   await quiet(mine);
   return {
     mine,

@@ -9,9 +9,20 @@ import type {
   HookTried,
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
-import { type Distro, isShort, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
+import { type Distro, isShort, onTools, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
+import type { Trigger } from "../../core/trigger.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import { placeSaid } from "./places.ts";
+
+const EVENT_WORD: Record<HookEvent, Word> = {
+  start: "agentHookEventStart",
+  prompt: "agentHookEventPrompt",
+  "before-tool": "agentHookEventBeforeTool",
+  "after-tool": "agentHookEventAfterTool",
+  stop: "agentHookEventStop",
+};
+
+export const eventNamed = (event: HookEvent, { t }: Speech): string => t(EVENT_WORD[event]);
 
 const TOOLS_WORD: Record<HookTools, Word> = {
   any: "agentHookToolsAny",
@@ -23,6 +34,20 @@ const TOOLS_WORD: Record<HookTools, Word> = {
 /** A family of tools by its name, or as it comes when Tisty has added another. */
 export const toolsNamed = (family: string | undefined, { t }: Speech): string =>
   family && family in TOOLS_WORD ? t(TOOLS_WORD[family as HookTools]) : (family ?? "");
+
+/** When a hook runs, in one line. */
+export const triggerSaid = (
+  { event, tools, timeoutSeconds, agents }: Trigger,
+  words: Speech,
+): string =>
+  [
+    eventNamed(event, words),
+    ...(onTools(event) ? [toolsNamed(tools, words)] : []),
+    words.fill("agentHookSeconds", String(timeoutSeconds)),
+    agents.map(hookAgentNamed).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 const STATE_WORD: Record<HookState, Word> = {
   registered: "agentHookRegistered",

@@ -34,7 +34,7 @@ describe("a skill", () => {
       .evaluateAll((all) => all.map((one) => one.closest("div")?.textContent ?? ""));
     assert.equal(folders.length, 2);
     assert.ok(folders[0]?.includes(`${onScreen("~/.claude/skills")}In sync`), folders[0]);
-    assert.ok(folders[0]?.includes("Claude Code1.5 kB · None yet"), folders[0]);
+    assert.ok(folders[0]?.includes("Claude Code1.5 kB · no copies"), folders[0]);
     assert.ok(
       folders[1]?.includes(`${onScreen("~/.agents/skills")}About to be written`),
       folders[1],

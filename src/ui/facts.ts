@@ -1,37 +1,25 @@
-import type { AgentDoc, AgentPlace, AgentPlaceState, AgentWhom } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
-import { skillOf } from "../core/skill-head.ts";
+import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
+import { type Pausable, pausable } from "../core/standing.ts";
+import { settled, type Trigger } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
-import type { Now, With } from "./actions.ts";
+import { mayEdit, type Now, type With } from "./actions.ts";
+import { asked } from "./fields.ts";
+import { headerAsk } from "./header-ask.ts";
 import { hookFacts } from "./hook-facts.ts";
 import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
-import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { pill, stateOf } from "./pill.ts";
+import { copiesNamed, copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { triggerSaid } from "./saying/hooks.ts";
 import { fileSaid } from "./saying/places.ts";
 import { costSaid, unseenSaid, usesSaid } from "./saying/skills.ts";
+import { triggerAsk } from "./trigger-ask.ts";
 import { whomAsk } from "./whom-ask.ts";
-
-type Pill = readonly [word: Word, tone: "green" | "amber" | "red" | "quiet", icon: Icon];
-
-const STATE: Record<AgentPlaceState["kind"], Pill> = {
-  synced: ["agentSynced", "green", "done"],
-  pending: ["agentPending", "quiet", "refresh"],
-  held: ["agentHeldPill", "amber", "pause"],
-  unled: ["agentPaused", "amber", "pause"],
-  unproven: ["agentUnproven", "amber", "alert"],
-  outside: ["agentOutside", "amber", "alert"],
-  both: ["agentBoth", "red", "alert"],
-  off: ["agentPaused", "quiet", "pause"],
-  "no-consent": ["agentNotAllowed", "quiet", "lock"],
-  empty: ["agentNothing", "quiet", "alert"],
-  linked: ["agentLinkedFile", "red", "alert"],
-  broken: ["agentBroken", "red", "alert"],
-  fronted: ["agentFronted", "quiet", "alert"],
-  unreadable: ["agentUnreadable", "red", "alert"],
-};
 
 const MENU_BELOW = 4;
 
@@ -68,7 +56,7 @@ function seen(path: string, tools: With) {
 function folder({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   const at = made("code", { title: fileSaid(path) });
-  const pill = made("span");
+  const stands = pill();
   const copyPath = small("copy", () => act.copyPath(path));
   const more = small("more", (one) => {
     const { left, bottom } = one.getBoundingClientRect();
@@ -86,14 +74,11 @@ function folder({ path }: AgentPlace, tools: With) {
   return (now: AgentPlace, all: Now): HTMLElement => {
     const { read, rights, words } = all;
     const { doc } = read;
-    const [word, tone, icon] = STATE[now.state.kind];
     const kept = copies(now, all);
     say(at, fileSaid(now.folder || path));
-    pill.className = `pill ${tone}`;
-    readOnly(pill, [glyph(icon, 12), words.t(word)]);
     place(head, [
       at,
-      pill,
+      stands(stateOf(now.state.kind, words)),
       rights.copy ? copyPath(words.t("agentCopyPath")) : null,
       doc.folderOff || now.state.kind === "no-consent" ? null : more(words.t("agentCopyMore")),
     ]);
@@ -101,7 +86,7 @@ function folder({ path }: AgentPlace, tools: With) {
     const facts = [
       now.readers.length > 1 && words.t("agentTogether"),
       sizeOf(doc, now, words)?.value,
-      copiesSaid(now, words),
+      copiesNamed(now, words),
     ];
     say(said, facts.filter(Boolean).join(" · ") + (kept.see ? " · " : ""));
     place(told, [said, kept.see]);
@@ -165,6 +150,7 @@ function skillRows(tools: With) {
     return ([picked, now]) => draw(picked, now);
   });
   const [missed, unasked, absent] = [fact(), fact(), fact()];
+  const settings = button("link", () => tools.act.openSettings());
   const folders = each(
     ({ path }: AgentPlace) => path,
     (one) => folder(one, tools),
@@ -175,8 +161,15 @@ function skillRows(tools: With) {
     from = whomOf(doc.level);
     const isMovable = rights.write && doc.here !== "other-computer";
     const picked = isMovable ? fold.open : null;
-    const listed = (draw: typeof missed, word: Word, names: readonly string[], tone?: "amber") =>
-      names.length > 0 ? draw({ label: words.t(word), value: names.join(", "), tone }) : null;
+    const listed = (
+      draw: typeof missed,
+      word: Word,
+      names: readonly string[],
+      { tone, more = null }: { tone?: "amber"; more?: Element | null } = {},
+    ) =>
+      names.length > 0
+        ? draw({ label: words.t(word), value: names.join(", "), tone }, more)
+        : null;
     return [
       whom(
         { label: words.t("agentForWhom"), value: forWhom(doc, words), opened: picked !== null },
@@ -188,8 +181,10 @@ function skillRows(tools: With) {
           : null,
       ),
       ask(picked && [picked, now]),
-      listed(missed, "agentMissed", doc.missed, "amber"),
-      listed(unasked, "agentUnasked", doc.unasked),
+      listed(missed, "agentMissed", doc.missed, { tone: "amber" }),
+      listed(unasked, "agentUnasked", doc.unasked, {
+        more: settings.draw({ label: words.t("agentUnaskedGo") }),
+      }),
       listed(absent, "agentAbsent", doc.absent),
       ...folders(doc.places, now),
     ];
@@ -248,12 +243,84 @@ function fileRows(tools: With) {
   };
 }
 
+/** The header of a skill, with a way to change it. One that cannot be read is told below, with the way to mend it. */
+function headerRow(tools: With) {
+  const row = fact();
+  const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
+  const fold = tools.fold<true>(change.one);
+  const ask = asked((from: SkillHeader, { read }) =>
+    headerAsk(tools, fold, { from, folder: folderOf(read.doc), isMending: false }),
+  );
+  return (now: Now): readonly (HTMLElement | null)[] => {
+    const { read, words } = now;
+    const skill = skillOf(read.doc, read.body);
+    if (!skill) return [];
+    const isMine = mayEdit(now);
+    const isOpen = isMine && fold.open !== null;
+    return [
+      row(
+        { label: words.t("skillHead"), value: skill.header.name, opened: isOpen },
+        isMine ? change.draw({ label: words.t("skillHeadChange"), expanded: isOpen }) : null,
+      ),
+      ask(isOpen ? skill.header : null, now),
+    ];
+  };
+}
+
+/** When a hook runs, with a way to change it: its script is edited apart. */
+function triggerRow(tools: With) {
+  const row = fact();
+  const change = button("link", () => (fold.open ? fold.close() : fold.show(true)));
+  const fold = tools.fold<true>(change.one);
+  const ask = asked((from: Trigger) => triggerAsk(tools, fold, from));
+  return (now: Now): readonly (HTMLElement | null)[] => {
+    const { read, rights, words } = now;
+    const look = read.hook?.look;
+    if (!look) return [];
+    const isMine = mayEdit(now) && rights.hooks;
+    const isOpen = isMine && fold.open !== null;
+    return [
+      row(
+        { label: words.t("agentHookRuns"), value: triggerSaid(look, words), opened: isOpen },
+        isMine ? change.draw({ label: words.t("agentHookRunsChange"), expanded: isOpen }) : null,
+      ),
+      ask(isOpen ? settled(look) : null, now),
+    ];
+  };
+}
+
+/** Whether it goes on by itself, with a way to stop or resume the files of each assistant. */
+function syncsRow({ act }: With) {
+  const row = fact();
+  const turns = each(
+    ({ agent, isOff }: Pausable) => `${agent}:${isOff}`,
+    ({ agent, isOff }) => {
+      const turn = button("link", () => void act.setSync(isOff, agent));
+      return ({ name }: Pausable, { busy, words }: Now) =>
+        turn.draw({
+          label: words.fill(isOff ? "agentResume" : "agentPause", name),
+          disabled: busy,
+        });
+    },
+  );
+  return (now: Now): HTMLElement => {
+    const { read, rights, words } = now;
+    const { doc } = read;
+    const mine = rights.spread ? pausable(doc) : [];
+    return row(
+      { label: words.t("agentFileSyncs"), value: syncsOf(doc, words) },
+      ...turns(mine, now),
+    );
+  };
+}
+
 /** All that is said of the document; `goesOn` when Tisty's own rows lie right above, in the same box. */
 export function facts(tools: With) {
   const one = made("dl");
   const [asSkill, afterSkill, asFiles] = [skillRows(tools), skillFoot(tools), fileRows(tools)];
   const asHook = hookFacts(tools);
-  const [format, wrote, syncs] = [fact(), fact(), fact()];
+  const [asHeader, asTrigger] = [headerRow(tools), triggerRow(tools)];
+  const [format, wrote, syncs] = [fact(), fact(), syncsRow(tools)];
   const own = each(
     ({ name }: AgentDoc["own"]["fields"][number]) => name,
     () => {
@@ -273,12 +340,14 @@ export function facts(tools: With) {
     one.className = goesOn ? "goes-on" : "";
     say(raw, doc.own.raw ?? "");
     place(one, [
+      ...asHeader(now),
+      ...asTrigger(now),
       ...(isSkill ? asSkill(now) : asFiles(now)),
       body === null
         ? null
         : format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
       wroteAt ? wrote({ label: words.t("agentFileWrote"), value: stamped(words, wroteAt) }) : null,
-      isHook ? null : syncs({ label: words.t("agentFileSyncs"), value: syncsOf(doc, words) }),
+      isHook ? null : syncs(now),
       ...own(doc.own.fields),
       doc.own.raw === null ? null : raw,
       ...(isSkill ? afterSkill(now) : []),

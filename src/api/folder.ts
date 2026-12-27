@@ -1,0 +1,52 @@
+import type { AgentWhom } from "tisty-api";
+import { call } from "../../sdk/bridge.ts";
+import type { FolderRead, FoundHook, NewHook, NewSkill } from "../core/folder.ts";
+import { agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
+import { docsIn, foldersHeld } from "./docs.ts";
+
+const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
+
+/** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
+export async function readFolder(): Promise<FolderRead> {
+  const [state, rows, folders, drafts, waiting, readers, all] = await Promise.all([
+    agentsState(),
+    agentRows(),
+    foldersHeld(),
+    draftsHeld().then(
+      (drafts) => ({ drafts }),
+      (why: unknown) => ({ drafts: [], draftsFailed: why }),
+    ),
+    orElse(call("agents.getWaiting", {}), { files: null, memories: [] }),
+    orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
+    orElse(meters(), null),
+  ]);
+  const docs = state.folder ? await docsIn(state.folder) : [];
+  return {
+    state,
+    rows,
+    folders,
+    docs: docs.filter((one) => !one.archived && !one.pageOf),
+    ...drafts,
+    filesWaiting: waiting.files?.length ?? 0,
+    memoriesWaiting: waiting.memories,
+    short: readers.short,
+    unasked: readers.readers.filter((one) => one.said === "unasked"),
+    meters: all,
+    hookAgents: state.hookAgents,
+  };
+}
+
+export const hooksFound = async (): Promise<readonly FoundHook[]> => {
+  const { items } = await call("agents.listHooks", { kind: "found" });
+  return items.filter((one): one is FoundHook => one.kind === "found");
+};
+
+export const planFor = async (name: string, to: AgentWhom) =>
+  (await call("agents.planSkill", { name, to })).items;
+
+// Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
+export const makeSkill = (asked: NewSkill, everyone: boolean) =>
+  call("agents.createSkill", { ...asked, everyone });
+export const makeHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
+export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });
+export const openImport = () => call("agents.openImport", {});

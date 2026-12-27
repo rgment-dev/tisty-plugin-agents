@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { TreeRow } from "tisty-api";
+import { ASKS } from "../../src/core/folder.ts";
 import { hookState, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, meter, row, state } from "../samples.ts";
 
@@ -73,6 +74,10 @@ describe("what the manifest declares", () => {
           tongue,
         );
     }
+  });
+
+  it("lets its commands open the page at every window it has", () => {
+    assert.deepStrictEqual([...tree.opens].sort(), [...ASKS].sort());
   });
 
   it("leaves to the person whether locked documents are read", () => {

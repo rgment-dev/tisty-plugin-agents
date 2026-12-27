@@ -6,7 +6,7 @@ import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
 import { faultsOf, skillOf } from "../../src/core/skill-head.ts";
 import { meterFor } from "../../src/core/skill-use.ts";
-import { formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
+import { copiesNamed, formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
 import { standsSaid, toolsNamed, triedSaid, warningsOf } from "../../src/ui/saying/hooks.ts";
 import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
@@ -175,9 +175,25 @@ describe("figures and refusals in words", () => {
   });
 
   it("weighs bytes in the unit that reads best", () => {
-    assert.equal(weigh(Number.NaN), "—");
-    assert.equal(weigh(999_999), "1.0 MB");
-    assert.equal(weigh(12), "12 B");
+    assert.equal(weigh(Number.NaN, words), "—");
+    assert.equal(weigh(999_999, words), "1.0 MB");
+    assert.equal(weigh(12, words), "12 B");
+  });
+
+  it("weighs with the decimals of each language", () => {
+    for (const [language, said] of [["en", "1.5 kB"], ["es", "1,5 kB"], ["fr", "1,5 kB"]] as const)
+      assert.equal(weigh(1500, wordsIn(language)), said);
+  });
+
+  it("says that they are copies where no label does", () => {
+    const kept = { copy: 1, bytes: 9, pinned: false };
+    const es = wordsIn("es");
+    assert.equal(copiesNamed(place({ copies: [] }), es), "sin copias");
+    assert.equal(copiesNamed(place({ copies: [kept] }), es), "1 copia");
+    assert.equal(
+      copiesNamed(place({ copies: [kept, { ...kept, copy: 2, pinned: true }] }), es),
+      "2 copias, con el original",
+    );
   });
 
   it("stamps today by the hour and another day with its date", () => {

@@ -1,8 +1,10 @@
 /* One sheet for each part, over what sdk/look.css gives. */
 @import "./ui/base.css";
 @import "./ui/parts.css";
+@import "./ui/head.css";
 @import "./ui/facts.css";
 @import "./ui/kept-copies.css";
+@import "./ui/ask.css";
 @import "./ui/whom-ask.css";
 @import "./ui/card.css";
 @import "./ui/notice.css";

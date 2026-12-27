@@ -1,9 +1,10 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.11",
-  "api": "1.0.0",
+  "version": "0.5.12",
+  "api": "1.1.0",
   "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
+  "icon": "robot",
   "categories": ["agents", "developers"],
   "keywords": ["rules", "skills", "hooks", "memory", "assistants", "AGENTS.md"],
   "about": "The rules, skills, hooks and memory of your assistants, in one place.\n\nOver each file you see whom it reaches, where it is written and whether it is up to date, and how much your skills and hooks are used. When one changed outside Tisty, you compare both sides and choose which stays.\n\nTisty asks before it writes to an assistant's files. If you choose to keep them in sync, what you change in a rule or a skill is written without asking again. If you turn the plugin off, what was already written stays as it is. It never connects to the internet.",
@@ -35,17 +36,22 @@
     {
       "id": "agents.resolve",
       "required": true,
-      "why": "Compare your documents with your assistants' files, show you the copies kept of them, and let you choose which side stays or put a copy back."
+      "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
     },
     {
       "id": "agents.write",
       "required": true,
-      "why": "Make, copy and move rules and skills, and write them to your assistants' files. It also takes a skill out of this computer: it deletes its unchanged copies, with a backup."
+      "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",
       "required": true,
-      "why": "Make hooks, register them in your assistants' files and take them out. It also runs one on this computer when you try it, and deletes or puts back the entry you had written yourself."
+      "why": "Make hooks, change when they run, register them in your assistants' files and take them out. It also runs one here when you try it, and deletes or puts back the entry you had written yourself."
+    },
+    {
+      "id": "agents.import",
+      "required": false,
+      "why": "Offer to bring the files your assistants already have that are not in the AGENTS folder yet."
     },
     {
       "id": "platform.wsl",
@@ -55,7 +61,7 @@
     {
       "id": "ui.trees",
       "required": true,
-      "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory."
+      "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory, and the page you see when you open it."
     },
     {
       "id": "ui.cards",
@@ -70,12 +76,12 @@
     {
       "id": "ui.open",
       "required": true,
-      "why": "Open what you just made, or the rule that was already there."
+      "why": "Open what you just made, the rule that was already there, the earlier versions of a file, the page of the folder or the settings of your assistants."
     },
     {
       "id": "ui.copy",
       "required": true,
-      "why": "Copy the path of a file, or a rule's words to paste them in Cursor."
+      "why": "Copy the path of a file, the link to a document, or a rule's words to paste them in Cursor."
     },
     {
       "id": "events.hear",
@@ -118,22 +124,30 @@
       {
         "id": "agents",
         "root": "agents",
+        "folder": { "title": "Agents" },
+        "page": "folder.html",
+        "opens": ["skill", "skill-here", "hook", "found"],
+        "hides": ["new-folder", "rename", "move", "pack"],
         "sections": [
           {
             "id": "skills",
-            "title": "Skills"
+            "title": "Skills",
+            "icon": "wand"
           },
           {
             "id": "rules",
-            "title": "Rules"
+            "title": "Rules",
+            "icon": "list-check"
           },
           {
             "id": "hooks",
-            "title": "Hooks"
+            "title": "Hooks",
+            "icon": "hook"
           },
           {
             "id": "rules-memory",
-            "title": "Rules and memory"
+            "title": "Rules and memory",
+            "icon": "brain"
           }
         ],
         "states": [
@@ -207,7 +221,14 @@
         "title": "Agents",
         "root": "agents",
         "entry": "card.html",
-        "ahead": [{ "method": "agents.get" }, { "method": "docs.get" }]
+        "hides": ["new-page", "duplicate", "languages", "width"],
+        "shows": ["proposal"],
+        "reading": true,
+        "ahead": [
+          { "method": "agents.get" },
+          { "method": "docs.get" },
+          { "method": "agents.getChanges" }
+        ]
       }
     ]
   }

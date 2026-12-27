@@ -1,0 +1,221 @@
+/* The page of the folder, which takes all the room there is and moves inside */
+
+body {
+  overflow-y: auto;
+}
+
+/* Tisty keeps the first 44px to move the window by. */
+#root {
+  padding: 44px 28px 32px;
+}
+
+main > * + * {
+  margin-top: 20px;
+}
+
+main > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  color: var(--tisty-ink);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h1 .glyph {
+  color: var(--tisty-faint);
+}
+
+h1.syncs .glyph {
+  color: var(--tisty-hue-coral);
+}
+
+main > header .actions {
+  margin-top: 0;
+}
+
+main > header > p {
+  flex-basis: 100%;
+  color: var(--tisty-faint);
+  font-size: 12.5px;
+}
+
+main h2 {
+  margin: 0;
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* No wider than a card, or a name and what is said of it lie too far apart. */
+:is(.waits, main > dl) {
+  max-width: 760px;
+}
+
+/* What waits for the person */
+
+.waits .notice,
+.waits .short,
+.waits .files-waiting {
+  margin-top: 8px;
+}
+
+.files-waiting {
+  color: var(--tisty-soft);
+  font-size: 12.5px;
+}
+
+.short {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--tisty-hue-amber) 10%, transparent);
+  font-size: 12.5px;
+}
+
+.short > .about {
+  color: var(--tisty-hue-amber);
+}
+
+.short > p + p {
+  margin-top: 4px;
+  color: var(--tisty-soft);
+}
+
+.short li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.short small {
+  flex: 1;
+  min-width: 0;
+  color: var(--tisty-soft);
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+
+.fact.all dt {
+  color: var(--tisty-ink);
+  font-weight: 500;
+}
+
+/* All it holds */
+
+.shelf-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11.5px;
+}
+
+.shelf-head small {
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+
+.papers {
+  columns: 320px 3;
+  column-gap: 32px;
+  margin-top: 4px;
+}
+
+.papers li {
+  break-inside: avoid;
+}
+
+.papers button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: calc(100% + 12px);
+  margin-left: -6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.papers button:hover {
+  background: var(--tisty-hover);
+}
+
+.papers .glyph {
+  color: var(--tisty-faint);
+}
+
+.papers .named {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tisty-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.papers small,
+.papers time {
+  flex-shrink: 0;
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+
+.papers time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf > .link {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+.idle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.first {
+  max-width: 620px;
+}
+
+.first .about {
+  font-size: 15px;
+}
+
+.first p + p {
+  margin-top: 6px;
+  color: var(--tisty-soft);
+}
+
+.first .main {
+  margin-top: 14px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background: var(--tisty-accent);
+  color: var(--tisty-bg);
+  font-size: 12.5px;
+}
+
+#root > .unread {
+  padding: 24px 0;
+}

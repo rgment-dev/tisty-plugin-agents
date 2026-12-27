@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AgentRow, TreeRow } from "tisty-api";
-import { becomes, doc, factOf, quiet, readOf, roomy, row, sent } from "../agents.ts";
+import { becomes, doc, factOf, opens, quiet, readOf, roomy, row, sent } from "../agents.ts";
 import { sidebar, told } from "../sidebar.ts";
 
 const MADE = "2026-01-01-card.md";
@@ -34,7 +34,7 @@ test("a new rule made from the sidebar opens, shows in the rows and has its card
 
   assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: MADE }]);
   await becomes(drawn, ["a", MADE]);
-  const opened = await mine.open("card.html");
+  const opened = await opens(mine, "card.html");
   await roomy(opened);
   await quiet(mine);
   await becomes(() => factOf(opened, "Read by"), "Claude Code");
