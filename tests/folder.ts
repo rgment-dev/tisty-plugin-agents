@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDraft, AgentRow, AgentsState, DocCard } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, opens, quiet, row, state, type World } from "./agents.ts";
+import { docCard, eventually, folder, nap, opens, quiet, row, state, type World } from "./agents.ts";
 import { HOOK_AGENTS } from "./answered.ts";
 
 export const AGENTS = [
@@ -42,6 +42,8 @@ export const holding = (rows: readonly AgentRow[], docs: readonly DocCard[]) => 
   "docs.list": { items: docs, next: null },
 });
 
+// It shows before it looks at its documents one at a time.
+const LOOKS_AFTER_MS = 350;
 const SCREEN = { width: 1200, height: 1700 };
 const ROOM = { width: "900px", height: "1600px" };
 
@@ -88,6 +90,7 @@ export async function folderPage(
     if (held) Object.assign(held.style, { ...room, border: "0" });
   }, ROOM);
   await eventually(async () => (await frame.locator("main, [role=alert]").count()) > 0, "it is drawn");
+  await nap(LOOKS_AFTER_MS);
   await quiet(mine);
 
   const press = async (name: string, at = 0) => {

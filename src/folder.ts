@@ -14,6 +14,8 @@ import { openFolder } from "./ui/folder/page.ts";
 import { wordsIn } from "./words/index.ts";
 
 const PLAN = "plan";
+// Tisty shows the page once it stops reading for a moment, and there may be hundreds of documents to look at.
+const SHOWN_WITHIN_MS = 300;
 
 interface Page {
   read: FolderRead | null;
@@ -73,6 +75,7 @@ export async function start(into: HTMLElement): Promise<void> {
   const plans = asking(planOf, () => draw());
   // It goes through every document, so one under way is let end: started over at each change, it might never say anything.
   const looksAtDocs = oneAtATime(async () => {
+    if (!page.awaited) await new Promise((done) => setTimeout(done, SHOWN_WITHIN_MS));
     if (!page.read) return;
     page.awaited = await readAwaited(page.read);
     draw();

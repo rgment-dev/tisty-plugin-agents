@@ -216,6 +216,21 @@ describe("files that changed outside Tisty", () => {
     assert.deepEqual(sent(mine, "agents.get"), [{ id: "style" }, { id: "seeds" }]);
   });
 
+  it("are looked for once the page had the time to show, which Tisty gives it when it stops reading", async (t) => {
+    const at = { read: 0, looked: 0 };
+    await folderPage(t, {
+      "agents.getMeters": () => {
+        at.read = Date.now();
+        return { hooks: [], skills: [], countsSkills: false };
+      },
+      "agents.get": () => {
+        at.looked ||= Date.now();
+        return doc({});
+      },
+    });
+    assert.ok(at.looked - at.read >= 250, `${at.looked - at.read} ms`);
+  });
+
   it("are looked for again when the folder changes", async (t) => {
     const world = { state: OUTSIDE as object };
     const { frame, askedToOpen } = await folderPage(t, {
