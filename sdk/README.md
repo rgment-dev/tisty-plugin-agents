@@ -394,9 +394,10 @@ written yet, which refuses as `missing` what is asked by its id. It remembers
 what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
-`uses: { "mermaid@13": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`, and a view opened beside a
-document, `mine.open("view.html", { near: "2026-01-01-trip.md" })`: `near` comes
+`uses: { "mermaid@13": "path/to/library.js" }`. A sheet on a document of your
+own is `mine.open("sheet.html", { sheet: { doc: "2026-01-02-diary.md" } })`,
+and a view opened beside a document,
+`mine.open("view.html", { near: "2026-01-01-trip.md" })`: `near` comes
 only if your plugin may read it, as in Tisty. The page of a folder opens at one
 of its `opens` with
 `mine.open("folder.html", { folder: { open: "new-skill" } })`, and as before the

@@ -12,6 +12,7 @@ each thing they would notice.
   a hook no longer says "Global", and the page names what is for all your computers as the
   sidebar does.
 - The card of a rule for all names the assistants that do not get it.
+- Asks for the API 1.0.0 of Tisty, which now has all that 1.1.0 added.
 
 ## 0.5.12
 
