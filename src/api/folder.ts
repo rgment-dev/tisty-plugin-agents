@@ -6,6 +6,7 @@ import {
   awaitingIn,
   type FolderRead,
   type FoundHook,
+  inTurn,
   type NewHook,
   type NewSkill,
   stillShort,
@@ -47,15 +48,22 @@ export async function readFolder(): Promise<FolderRead> {
   };
 }
 
-/** Which documents wait for the person, and why. Tisty tells it of one at a time. */
-export async function readAwaited(read: FolderRead): Promise<Awaited> {
+/** Which documents wait for the person, and why. Tisty tells it of one at a time, so each change is told as it is found. */
+export async function readAwaited(
+  read: FolderRead,
+  before: Awaited | null,
+  tell: (sofar: Awaited) => void,
+): Promise<Awaited> {
   const docs: Awaiting[] = [];
+  const rest = new Map(before?.docs.map((one) => [one.id, one]));
   let isWhole = true;
-  for (const { id } of writtenHere(read)) {
+  for (const { id } of inTurn(writtenHere(read))) {
     try {
       const doc = await agentDoc(id);
       const found = doc && awaitingIn(id, doc);
       if (found) docs.push(found);
+      if (rest.delete(id) || found)
+        tell({ docs: [...docs, ...rest.values()], isWhole: before?.isWhole ?? false });
     } catch {
       isWhole = false;
     }

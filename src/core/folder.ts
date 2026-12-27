@@ -119,6 +119,14 @@ export function writtenHere({ state, rows, docs, folders: all }: FolderRead): re
   );
 }
 
+const isAttached = ({ name, skill }: AgentRow): boolean => skill !== null && !name.endsWith("SKILL.md");
+
+/** The files a skill carries along, which may be hundreds, go after what the person writes. */
+export const inTurn = (rows: readonly AgentRow[]): readonly AgentRow[] => [
+  ...rows.filter((one) => !isAttached(one)),
+  ...rows.filter(isAttached),
+];
+
 /** Why a document waits for the person: its files changed outside, its words need their yes, it is not applied here, or they have to choose. */
 export const WHYS = ["outside", "approve", "apply", "settle"] as const;
 export type Why = (typeof WHYS)[number];

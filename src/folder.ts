@@ -77,8 +77,11 @@ export async function start(into: HTMLElement): Promise<void> {
   const looksAtDocs = oneAtATime(async () => {
     if (!page.awaited) await new Promise((done) => setTimeout(done, SHOWN_WITHIN_MS));
     if (!page.read) return;
-    page.awaited = await readAwaited(page.read);
-    draw();
+    const tell = (awaited: Awaited) => {
+      page.awaited = awaited;
+      draw();
+    };
+    tell(await readAwaited(page.read, page.awaited, tell));
   });
   const reads = latest(
     readFolder,

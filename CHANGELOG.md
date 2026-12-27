@@ -14,6 +14,8 @@ each thing they would notice.
 - The card of a rule for all names the assistants that do not get it.
 - The skills that Claude Code does not get are given to all at once, or left as they are and
   not said again. The ones you had left so in Tisty 1.60 stay so. The sidebar leads to them.
+- The page of the folder opens at once however many files there are, and says what waits as it finds
+  it, without going through all of them first.
 - "Look again" says how many files of your assistants are new, and offers to bring them.
 - The menu of the AGENTS folder syncs, stops syncing and looks again. The one of an assistant
   brings another file, and pauses or resumes its sync.

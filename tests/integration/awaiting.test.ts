@@ -22,6 +22,7 @@ import {
   folderPage,
   holding,
   paper,
+  skillRow,
 } from "../folder.ts";
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
@@ -229,6 +230,35 @@ describe("files that changed outside Tisty", () => {
       },
     });
     assert.ok(at.looked - at.read >= 250, `${at.looked - at.read} ms`);
+  });
+
+  it("are told as they are found, and before the files that skills carry along are looked at", async (t) => {
+    const asked: string[] = [];
+    let answers = () => {};
+    const held = new Promise<void>((done) => {
+      answers = done;
+    });
+    const { mine, frame } = await folderPage(t, {
+      ...holding(
+        [
+          skillRow("bees", { id: "photo", name: "bees/photo.txt" }),
+          skillRow("bees", { id: "bees" }),
+          row("style", { label: "Style" }),
+        ],
+        [paper("photo", "all"), paper("bees", "all"), paper("style", "all")],
+      ),
+      "agents.get": async ({ id }: { id: string }) => {
+        asked.push(id);
+        if (id === "photo") await held;
+        return doc({ label: id, places: [place(id === "style" ? { state: OUTSIDE } : {})] });
+      },
+    });
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
+    assert.deepEqual(asked, ["bees", "style", "photo"]);
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    answers();
+    await quiet(mine);
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
   });
 
   it("are looked for again when the folder changes", async (t) => {
