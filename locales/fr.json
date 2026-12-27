@@ -61,7 +61,10 @@
         "hook-warns": "Lent ou avec des appels non vérifiés : ouvre-le pour voir",
         "hook-waits": "En attente d'enregistrement",
         "hook-failed": "Quelque chose a échoué : ouvre-le pour voir",
-        "hook-off": "Ne s'exécute pas ici"
+        "hook-off": "Ne s'exécute pas ici",
+        "own-on": "Activés",
+        "own-asks": "Te demande : ouvre-le pour voir",
+        "own-off": "Désactivés"
       },
       "notes": {
         "all": "tous",

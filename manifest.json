@@ -292,6 +292,21 @@
             "id": "hook-off",
             "title": "Does not run here",
             "tone": "off"
+          },
+          {
+            "id": "own-on",
+            "title": "On",
+            "tone": "ok"
+          },
+          {
+            "id": "own-asks",
+            "title": "Needs you: open it to see",
+            "tone": "waits"
+          },
+          {
+            "id": "own-off",
+            "title": "Off",
+            "tone": "off"
           }
         ],
         "notes": [

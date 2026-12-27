@@ -51,9 +51,10 @@ export interface Makes {
   readonly hooks: boolean;
 }
 
-const MOST_ROWS = 500;
-const MOST_BYTES = 64 * 1024;
-const MOST_LEVELS = 5;
+/** As much as Tisty takes at once, as `sdk/rules.json` says. */
+export const MOST_ROWS = 5000;
+export const MOST_BYTES = 512 * 1024;
+export const MOST_LEVELS = 5;
 const LONGEST_NAME = 100;
 const ALL = "global";
 
@@ -100,6 +101,7 @@ const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow
     return {
       kind: "group",
       name: lined(name),
+      note: noteOf(docs[0].level),
       rows: docs.map((row) => ({ kind: "doc", id: row.id })),
     };
   });
@@ -166,11 +168,14 @@ const hookRows = (hooks: readonly SeenHook[]): TreeRow[] =>
     .filter(({ hook }) => hook.state !== "elsewhere")
     .map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) }));
 
+const OWN = { on: "own-on", asks: "own-asks", off: "own-off" } as const;
+
 const counted = (id: string, many: number): TreeRow[] =>
   many > 0 ? [{ kind: "action", id, note: { id: "count", name: String(many) } }] : [];
 
 const everyones = (seen: Seen): TreeRow[] => {
   const { rows, docs, hooks, makes, forAll, opens, short } = seen;
+  const { own } = seen.state;
   const shared = rows.filter((one) => one.everyone);
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
@@ -193,7 +198,10 @@ const everyones = (seen: Seen): TreeRow[] => {
       hookRows(hooks.filter(({ hook }) => hook.everyone)),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
-    ...section("tisty", opens ? [{ kind: "action", id: "tisty-own" }] : []),
+    ...section(
+      "tisty",
+      opens && own ? [{ kind: "action", id: "tisty-own", state: OWN[own] }] : [],
+    ),
   ];
 };
 

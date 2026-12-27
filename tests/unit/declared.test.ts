@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { TreeRow } from "tisty-api";
+import type { AgentsState, TreeRow } from "tisty-api";
 import { ASKS, IDLE } from "../../src/core/folder.ts";
-import { hookState, treeOf } from "../../src/core/tree.ts";
+import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, meter, row, state } from "../samples.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -19,9 +19,9 @@ const THEIRS = [
   row("their-memory", { everyone: false, kind: "memory" }),
 ];
 const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
-const full = () =>
+const full = (own: AgentsState["own"] = "on") =>
   treeOf({
-    state: state({ home: "mine", folder: "root" }),
+    state: state({ home: "mine", folder: "root", own }),
     rows: [
       ...KINDS.flatMap((kind) =>
         levelsOf(kind).flatMap((level) => [
@@ -71,6 +71,9 @@ describe("what the manifest declares", () => {
       hookState({ ...seen, look: null }),
       hookState({ ...seen, look: hookLook({ state: "waiting" }) }),
       hookState({ ...seen, hook: hook("h", { state: "away" }) }),
+      ...(["on", "asks", "off"] as const).flatMap((own) =>
+        every(full(own)).flatMap((one) => (one.kind === "action" && one.state ? [one.state] : [])),
+      ),
     ];
     assert.deepStrictEqual(states.sort(), ids(tree.states).sort());
   });
@@ -96,6 +99,11 @@ describe("what the manifest declares", () => {
 
   it("lets its commands open the page at every window it has", () => {
     assert.deepStrictEqual([...tree.opens].sort(), [...ASKS, IDLE].sort());
+  });
+
+  it("tells as much as Tisty takes at once, and no more", () => {
+    const { tree_rows, tree_bytes, tree_levels } = JSON.parse(read("sdk/rules.json")).limits;
+    assert.deepEqual([MOST_ROWS, MOST_BYTES, MOST_LEVELS], [tree_rows, tree_bytes, tree_levels]);
   });
 
   it("leaves to the person whether locked documents are read", () => {

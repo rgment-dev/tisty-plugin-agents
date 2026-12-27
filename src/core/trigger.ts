@@ -10,7 +10,9 @@ export const HOOK_EVENTS: readonly HookEvent[] = [
   "stop",
 ];
 export const HOOK_TOOLS: readonly HookTools[] = ["any", "shell", "write", "mcp"];
-export const HOOK_ENDINGS = ["ps1", "sh", "py", "js"] as const;
+/** What a hook may be written in, first what each system runs with nothing else installed. */
+export const hookEndings = (isMac: boolean): readonly string[] =>
+  isMac ? ["sh", "py", "js", "ps1"] : ["ps1", "sh", "py", "js"];
 export const SECONDS = 10;
 export const SECONDS_AT_MOST = 600;
 

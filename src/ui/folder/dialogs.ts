@@ -1,9 +1,10 @@
 import type { AgentWhom, HookUnfit, HookWarning } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
+import { onMac } from "../../../sdk/keys.ts";
 import { hookAgentNamed } from "../../core/assistants.ts";
 import { skillNameFits } from "../../core/skill-head.ts";
 import {
-  HOOK_ENDINGS,
+  hookEndings,
   hookNameFits,
   SECONDS,
   settled,
@@ -82,7 +83,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
   const ending = made(
     "select",
     {},
-    ...HOOK_ENDINGS.map((value) => made("option", { value }, `.${value}`)),
+    ...hookEndings(onMac()).map((value) => made("option", { value }, `.${value}`)),
   );
   const both = made("div", { className: "file-name" }, stem, ending);
   const label = made("span");

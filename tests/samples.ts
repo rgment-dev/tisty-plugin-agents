@@ -172,6 +172,7 @@ export const state = (over: Partial<Checked> = {}): Checked => ({
   doorOpen: true,
   agents: [],
   hookAgents: [],
+  own: "off",
   ...over,
 });
 

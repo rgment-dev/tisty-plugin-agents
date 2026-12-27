@@ -82,12 +82,8 @@ const waits = {
     next: null,
   },
 };
-const rowOf = (id: string, name?: string) =>
-  JSON.stringify({
-    kind: "action",
-    id,
-    ...(name && { note: { id: "count", name } }),
-  });
+const rowOf = (id: string, name: string) =>
+  JSON.stringify({ kind: "action", id, note: { id: "count", name } });
 
 describe("the rows that lead somewhere", () => {
   it("say the skills to review, the ones not used, the memory to bring and what is Tisty's own", async (t) => {
@@ -96,7 +92,7 @@ describe("the rows that lead somewhere", () => {
     for (const one of [
       rowOf("skills-short", "1"),
       rowOf("skills-idle", "1"),
-      rowOf("tisty-own"),
+      JSON.stringify({ kind: "action", id: "tisty-own", state: "own-off" }),
       JSON.stringify({ kind: "action", id: "import", note: { id: "memory-waiting" } }),
     ])
       assert.ok(said.includes(one), `${one} in ${said}`);

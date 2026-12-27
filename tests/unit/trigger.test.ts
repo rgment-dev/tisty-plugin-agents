@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  hookEndings,
   hookNameFits,
   SECONDS_AT_MOST,
   sameTrigger,
@@ -91,4 +92,12 @@ describe("the name of a hook", () => {
     it(`${fits ? "fits" : "does not fit"}: «${name.slice(0, 12)}», ${name.length} long`, () => {
       assert.equal(hookNameFits(name), fits);
     });
+});
+
+describe("what a hook may be written in", () => {
+  it("offers first what each system runs by itself, and the same on both", () => {
+    assert.equal(hookEndings(true)[0], "sh");
+    assert.equal(hookEndings(false)[0], "ps1");
+    assert.deepEqual([...hookEndings(true)].sort(), [...hookEndings(false)].sort());
+  });
 });

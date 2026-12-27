@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
-import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
+import { fitting, hookState, MOST_BYTES, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, like, meter, row, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
@@ -49,6 +49,7 @@ describe("the skills of the sidebar", () => {
       {
         kind: "group",
         name: "Tidy up",
+        note: { id: "all" },
         rows: [
           { kind: "doc", id: "head" },
           { kind: "doc", id: "extra" },
@@ -420,20 +421,20 @@ describe("how much Tisty takes at once", () => {
   const count = (rows: readonly TreeRow[]): number =>
     rows.reduce((sum, one) => sum + 1 + (one.rows ? count(one.rows) : 0), 0);
 
-  it("cuts at 500 rows, counting those inside others", () => {
-    assert.equal(fitting(docs(600)).length, 500);
+  it("cuts at the most rows it takes, counting those inside others", () => {
+    assert.equal(fitting(docs(MOST_ROWS + 100)).length, MOST_ROWS);
     const nested: TreeRow[] = [
-      { kind: "section", id: "rules", rows: docs(600) },
+      { kind: "section", id: "rules", rows: docs(MOST_ROWS + 100) },
       { kind: "doc", id: "after" },
     ];
-    assert.equal(count(fitting(nested)), 500);
+    assert.equal(count(fitting(nested)), MOST_ROWS);
     assert.equal(fitting(nested).length, 1);
   });
 
-  it("cuts further until it weighs at most 64 KB", () => {
-    const kept = fitting(docs(400, 300));
-    assert.equal(kept.length, 125);
-    assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= 64 * 1024);
+  it("cuts further until it weighs no more than it takes", () => {
+    const kept = fitting(docs(4000, 300));
+    assert.equal(kept.length, 1250);
+    assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= MOST_BYTES);
   });
 });
 
@@ -466,6 +467,14 @@ describe("the rows that lead somewhere", () => {
     assert.deepStrictEqual(sectionIn(own?.rows ?? [], "rules-memory")?.rows, [
       { kind: "folder", id: "claude", rows: [memory] },
     ]);
+  });
+
+  it("lead to Tisty's own skills and hooks with how they stand, and to nothing where there is none", () => {
+    const of = (own: "asks" | null) => sectionIn(tree({ opens: true, state: state({ own }) }), "tisty");
+    assert.deepStrictEqual(of("asks")?.rows, [
+      { kind: "action", id: "tisty-own", state: "own-asks" },
+    ]);
+    assert.equal(of(null), undefined);
   });
 
   it("says no skill to review where there is none for all", () => {
