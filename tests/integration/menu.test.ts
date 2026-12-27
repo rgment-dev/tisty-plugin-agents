@@ -45,6 +45,24 @@ describe("the menu of the folder", () => {
     assert.deepEqual(called(mine, "ui.setItems"), []);
   });
 
+  it("says why it could not look again where it may not bring any", async (t) => {
+    const { mine, run } = await sidebar(t, {
+      without: ["agents.import"],
+      answers: { "agents.runSync": refuses("denied") },
+    });
+    assert.equal((await run("look-again")).refused?.message, "denied");
+    assert.equal(called(mine, "agents.runSync")[0]?.refused, "denied");
+  });
+
+  it("tells the rows all the same when Tisty does not let it hide that", async (t) => {
+    const { mine } = await sidebar(t, {
+      without: ["agents.import"],
+      answers: { "ui.setItems": refuses("denied") },
+    });
+    assert.equal(called(mine, "ui.setItems")[0]?.refused, "denied");
+    assert.equal(shown(mine), 1);
+  });
+
   it("turns no assistant when none is named, and opens where each one is", async (t) => {
     for (const command of ["agent-pause", "agent-resume"]) {
       const { mine, run } = await sidebar(t);
