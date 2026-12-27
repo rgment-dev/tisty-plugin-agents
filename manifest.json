@@ -36,7 +36,7 @@
     {
       "id": "agents.resolve",
       "required": true,
-      "why": "Compare your documents with your assistants' files, show you the copies kept of them, and let you choose which side stays or put a copy back."
+      "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
     },
     {
       "id": "agents.write",
@@ -46,7 +46,7 @@
     {
       "id": "agents.hooks",
       "required": true,
-      "why": "Make hooks, register them in your assistants' files and take them out. It also runs one on this computer when you try it, and deletes or puts back the entry you had written yourself."
+      "why": "Make hooks, change when they run, register them in your assistants' files and take them out. It also runs one here when you try it, and deletes or puts back the entry you had written yourself."
     },
     {
       "id": "agents.import",

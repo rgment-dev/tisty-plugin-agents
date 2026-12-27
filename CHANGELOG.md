@@ -23,7 +23,8 @@ each thing they would notice.
 - Asks for `agents.import`, which you can refuse, to offer you the files your assistants
   already have and Tisty does not.
 - `agents.write` is also for approving the rule or skill an assistant proposes, and for
-  pausing the sync. `ui.trees`, `ui.open` and `ui.copy` are also for the page of the folder,
+  pausing the sync. `agents.resolve` is also for the changes that wait for your yes, and
+  `agents.hooks` for changing when a hook runs. `ui.trees`, `ui.open` and `ui.copy` are also for the page of the folder,
   the earlier versions of a file, the settings of your assistants and the link to a document.
 
 ## 0.5.11
