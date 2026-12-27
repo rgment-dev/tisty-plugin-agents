@@ -39,6 +39,7 @@ export interface Actions {
   setSync(on: boolean, agent?: string): Promise<boolean>;
   edit(on: boolean): void;
   openHistory(): void;
+  openSettings(): void;
   copyLink(): void;
   setHook(on: boolean, distro?: Distro): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;

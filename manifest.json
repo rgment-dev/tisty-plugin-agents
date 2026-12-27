@@ -76,7 +76,7 @@
     {
       "id": "ui.open",
       "required": true,
-      "why": "Open what you just made, the rule that was already there, the earlier versions of a file or the page of the folder."
+      "why": "Open what you just made, the rule that was already there, the earlier versions of a file, the page of the folder or the settings of your assistants."
     },
     {
       "id": "ui.copy",

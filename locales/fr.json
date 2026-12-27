@@ -15,7 +15,7 @@
     "ui.trees": "Ranger le dossier AGENTS de la barre latérale en règles, skills, hooks et mémoire, et afficher la page que tu vois en l'ouvrant.",
     "ui.cards": "Montrer au-dessus de chaque fichier qui le reçoit et ce que tu peux en faire.",
     "ui.commands": "Créer une règle, une skill ou un hook depuis la barre latérale.",
-    "ui.open": "Ouvrir ce que tu viens de créer, la règle qui existait déjà, les versions précédentes d'un fichier ou la page du dossier.",
+    "ui.open": "Ouvrir ce que tu viens de créer, la règle qui existait déjà, les versions précédentes d'un fichier, la page du dossier ou les réglages de tes assistants.",
     "ui.copy": "Copier le chemin d'un fichier, le lien vers un document ou le texte d'une règle pour le coller dans Cursor.",
     "events.hear event:docs": "Tenir la barre latérale à jour quand un document change.",
     "events.hear event:sync": "Tenir la barre latérale à jour quand quelque chose arrive d'un autre ordinateur.",

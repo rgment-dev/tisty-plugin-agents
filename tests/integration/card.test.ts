@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import { button, called, DOC, doc, offered, place, quiet, sent, skillBody, skillDoc } from "../agents.ts";
+import { button, called, DOC, doc, factOf, offered, place, quiet, sent, skillBody, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const two = () =>
@@ -45,6 +45,21 @@ describe("the head of the card, pressed", () => {
     await press("Copy link");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "history", id: DOC }]);
     assert.deepEqual(sent(mine, "ui.copy"), [{ doc: DOC }]);
+  });
+
+  it("leads to where the person says who may read the skills of all", async (t) => {
+    const { mine, frame, press } = await answered(t, { shown: skillDoc({ unasked: ["OpenCode"] }) });
+    assert.equal(await factOf(frame, "Waiting for your yes"), "OpenCodeGo to Settings");
+    await press("Go to Settings");
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "settings", section: "agents" }]);
+  });
+
+  it("says why when Settings cannot be opened", async (t) => {
+    const shown = skillDoc({ unasked: ["OpenCode"] });
+    const { mine, frame, press } = await answered(t, { shown }, { "ui.open": no });
+    await press("Go to Settings");
+    assert.equal(called(mine, "ui.open")[0]?.refused, "denied");
+    await alerted(frame);
   });
 
   for (const [method, name] of [

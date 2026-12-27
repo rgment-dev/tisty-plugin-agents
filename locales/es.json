@@ -15,7 +15,7 @@
     "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills, hooks y memoria, y mostrar la página que ves al abrirla.",
     "ui.cards": "Mostrar sobre cada archivo a quién llega y qué puedes hacer con él.",
     "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral.",
-    "ui.open": "Abrir lo que acabas de crear, la regla que ya existía, las versiones anteriores de un archivo o la página de la carpeta.",
+    "ui.open": "Abrir lo que acabas de crear, la regla que ya existía, las versiones anteriores de un archivo, la página de la carpeta o la configuración de tus asistentes.",
     "ui.copy": "Copiar la ruta de un archivo, el enlace a un documento o el texto de una regla para pegarlo en Cursor.",
     "events.hear event:docs": "Mantener al día la barra lateral cuando cambia un documento.",
     "events.hear event:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",

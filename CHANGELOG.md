@@ -17,11 +17,13 @@ each thing they would notice.
 - The menu of these documents no longer offers a new page, a copy, other languages or the
   width. The one of the AGENTS folder no longer offers a new folder, a new name, moving it
   or exporting it for Tisty.
+- When an assistant waits for your yes to read the skills of all, the card of a skill leads
+  to Settings, where you give it.
 - Asks for `agents.import`, which you can refuse, to offer you the files your assistants
   already have and Tisty does not.
 - `agents.write` is also for approving the rule or skill an assistant proposes, and for
   pausing the sync. `ui.trees`, `ui.open` and `ui.copy` are also for the page of the folder,
-  the earlier versions of a file and the link to a document.
+  the earlier versions of a file, the settings of your assistants and the link to a document.
 
 ## 0.5.11
 

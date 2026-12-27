@@ -150,6 +150,7 @@ function skillRows(tools: With) {
     return ([picked, now]) => draw(picked, now);
   });
   const [missed, unasked, absent] = [fact(), fact(), fact()];
+  const settings = button("link", () => tools.act.openSettings());
   const folders = each(
     ({ path }: AgentPlace) => path,
     (one) => folder(one, tools),
@@ -160,8 +161,15 @@ function skillRows(tools: With) {
     from = whomOf(doc.level);
     const isMovable = rights.write && doc.here !== "other-computer";
     const picked = isMovable ? fold.open : null;
-    const listed = (draw: typeof missed, word: Word, names: readonly string[], tone?: "amber") =>
-      names.length > 0 ? draw({ label: words.t(word), value: names.join(", "), tone }) : null;
+    const listed = (
+      draw: typeof missed,
+      word: Word,
+      names: readonly string[],
+      { tone, more = null }: { tone?: "amber"; more?: Element | null } = {},
+    ) =>
+      names.length > 0
+        ? draw({ label: words.t(word), value: names.join(", "), tone }, more)
+        : null;
     return [
       whom(
         { label: words.t("agentForWhom"), value: forWhom(doc, words), opened: picked !== null },
@@ -173,8 +181,10 @@ function skillRows(tools: With) {
           : null,
       ),
       ask(picked && [picked, now]),
-      listed(missed, "agentMissed", doc.missed, "amber"),
-      listed(unasked, "agentUnasked", doc.unasked),
+      listed(missed, "agentMissed", doc.missed, { tone: "amber" }),
+      listed(unasked, "agentUnasked", doc.unasked, {
+        more: settings.draw({ label: words.t("agentUnaskedGo") }),
+      }),
       listed(absent, "agentAbsent", doc.absent),
       ...folders(doc.places, now),
     ];
