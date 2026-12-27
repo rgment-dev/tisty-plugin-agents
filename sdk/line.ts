@@ -9,7 +9,7 @@ const READS_WAIT_MS = 6_000;
 // What asks the person counts from their click, which lasts a second.
 const ASKS_WAIT_MS = 700;
 
-const READS = /\.(?:list|get|search|check|plan|fetch)/;
+const READS = /\.(?:list|get|search|check|plan|fetch|draw)/;
 
 export const isRead = (method: string): boolean => READS.test(method);
 export const isWrite = (method: string): boolean =>
