@@ -150,12 +150,16 @@ export const fitting = (rows: readonly TreeRow[], most = MOST_ROWS): TreeRow[] =
 const section = (id: string, rows: readonly TreeRow[], add?: TreeAdd): TreeRow[] =>
   rows.length > 0 || add ? [{ kind: "section", id, ...(add && { add }), rows }] : [];
 
+const hookRows = (hooks: readonly SeenHook[]): TreeRow[] =>
+  hooks
+    .filter(({ hook }) => hook.state !== "elsewhere")
+    .map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) }));
+
 const everyones = (seen: Seen): TreeRow[] => {
   const { rows, docs, hooks, makes, forAll } = seen;
   const shared = rows.filter((one) => one.everyone);
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
-  const here = hooks.filter((one) => one.hook.state !== "elsewhere");
   return [
     ...section(
       "skills",
@@ -169,7 +173,7 @@ const everyones = (seen: Seen): TreeRow[] => {
     ),
     ...section(
       "hooks",
-      here.map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) })),
+      hookRows(hooks.filter(({ hook }) => hook.everyone)),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
   ];
@@ -184,7 +188,7 @@ const insideOf = (folders: readonly FolderCard[], top: string): ReadonlySet<stri
   return inside;
 };
 
-const homes = ({ rows, folders, docs: all, home, makes }: Seen): TreeRow[] => {
+const homes = ({ rows, hooks, folders, docs: all, home, makes }: Seen): TreeRow[] => {
   if (!home) return [];
   const under = insideOf(folders, home);
   const mineDocs = all.filter((one) => one.folder && under.has(one.folder));
@@ -211,6 +215,7 @@ const homes = ({ rows, folders, docs: all, home, makes }: Seen): TreeRow[] => {
       skillRows(skills, all),
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
+    ...section("hooks", hookRows(hooks.filter(({ hook }) => !hook.everyone && held.has(hook.id)))),
     ...section("rules-memory", rest),
   ];
   return mine.length > 0 ? [{ kind: "folder", id: home, rows: mine }] : [];

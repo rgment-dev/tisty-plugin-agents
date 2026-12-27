@@ -13,15 +13,30 @@ const KIND: Record<AgentDoc["kind"], Word> = {
   hook: "agentHook",
 };
 
-const whoseOf = ({ kind, levelName }: AgentDoc, { t }: Speech): string =>
-  levelName ?? t(kind === "rule" ? "agentForAll" : "agentGlobal");
+// A hook says in a row of its own which assistants run it, so its pill says on which computers.
+const HOOK_OF: Record<AgentDoc["called"]["of"]["kind"], Word> = {
+  mine: "agentHookSeatHere",
+  everyone: "agentHookEverywhere",
+  other: "agentHookElsewhere",
+};
+
+function whoseOf({ kind, called, levelName, missed }: AgentDoc, words: Speech): string | null {
+  if (kind === "skill") return null;
+  if (kind === "hook") return words.t(HOOK_OF[called.of.kind]);
+  if (levelName) return levelName;
+  if (kind !== "rule") return words.t("agentGlobal");
+  return missed.length > 0
+    ? words.fill("agentForAllBut", missed.join(", "))
+    : words.t("agentForAll");
+}
 
 function pillsOf(doc: AgentDoc, words: Speech): Pill[] {
   const state = worstOf(doc.places);
+  const whose = whoseOf(doc, words);
   const { t } = words;
   return [
     { words: t(readsAsMemory(doc) ? "agentMemory" : KIND[doc.kind]), tone: "purple" },
-    ...(doc.kind === "skill" ? [] : [{ words: whoseOf(doc, words), tone: toneOf(doc.level) }]),
+    ...(whose ? [{ words: whose, tone: toneOf(doc.level) }] : []),
     ...(state ? [stateOf(state, words)] : []),
     ...(doc.proposal
       ? [{ words: t("agentProposalPill"), tone: "purple", icon: "pencil" } as const]

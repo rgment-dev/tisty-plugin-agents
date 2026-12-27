@@ -45,6 +45,7 @@ export const es: Words = {
   agentHookChanged:
     "Cambió desde que lo registraste: este equipo corre la versión que registraste hasta que registres esta",
   agentHookElsewhere: "De otro equipo",
+  agentHookEverywhere: "Todos tus equipos",
   agentHookNotAgreed: "Su texto espera tu aprobación en su página",
   agentHookAway: "No está aquí",
   agentHookInDistro: "{{name}} · WSL",
@@ -325,6 +326,7 @@ export const es: Words = {
   skillSave: "Guardar",
   agentForWhom: "Para quién",
   agentForAll: "Todos tus agentes",
+  agentForAllBut: "Todos menos {{name}}",
   agentForShared: "La carpeta compartida",
   agentForOnly: "Solo {{name}}",
   agentMissed: "No la reciben",

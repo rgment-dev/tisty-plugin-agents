@@ -8,6 +8,9 @@ each thing they would notice.
 - The page of the AGENTS folder names all that waits for you: the files that changed outside
   Tisty, the texts to approve, what is still to apply on this computer and what you have to
   decide. It says that an assistant is kept up to date only when nothing of it waits.
+- A hook only for this computer is under it in the sidebar, and its card says so. The card of
+  a hook no longer says "Global".
+- The card of a rule for all names the assistants that do not get it.
 
 ## 0.5.12
 

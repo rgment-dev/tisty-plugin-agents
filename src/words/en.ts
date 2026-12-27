@@ -43,6 +43,7 @@ export const en = {
   agentHookChanged:
     "Changed since you registered it: this computer runs the version you registered until you register this one",
   agentHookElsewhere: "For another computer",
+  agentHookEverywhere: "All your computers",
   agentHookNotAgreed: "Its words wait for your approval on its page",
   agentHookAway: "Not here",
   agentHookInDistro: "{{name}} · WSL",
@@ -323,6 +324,7 @@ export const en = {
   skillSave: "Save",
   agentForWhom: "For whom",
   agentForAll: "All your agents",
+  agentForAllBut: "All your agents but {{name}}",
   agentForShared: "The shared folder",
   agentForOnly: "Only {{name}}",
   agentMissed: "Not given to",

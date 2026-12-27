@@ -65,7 +65,7 @@ describe("the head of the card", () => {
   for (const [what, shown, said, title, open, shut] of [
     ["a rule", doc(), ["Rule", "All your agents", "In sync"], "Style", EDIT, READ],
     ["a skill", skill, ["Skill", "About to be written"], "Tidy", EDIT, READ],
-    ["a hook", hookDoc({ label: "Guard" }), ["Hook", "Global"], "Guard", EDIT, READ],
+    ["a hook", hookDoc({ label: "Guard" }), ["Hook", "This computer"], "Guard", EDIT, READ],
     ["a memory", memory, ["Agent memory", "Claude Code", "In sync"], "demo.md", READ, READ],
     [
       "a document of another computer",
@@ -83,6 +83,30 @@ describe("the head of the card", () => {
         assert.deepEqual(await texts(frame, "header h2"), [title]);
         assert.deepEqual(await does(frame), locked ? shut : open);
       });
+
+  it("says on which computers a hook is", async (t) => {
+    const named = (of: AgentDoc["called"]["of"]) => hookDoc({ called: { title: "guard", of } });
+    const { frame, world, open } = await card(t, { shown: named({ kind: "mine" }) });
+    assert.deepEqual(await pills(frame), ["Hook", "This computer"]);
+    world.shown = named({ kind: "everyone" });
+    assert.deepEqual(await pills(await open()), ["Hook", "All your computers"]);
+    world.shown = named({ kind: "other", name: "Pear" });
+    assert.deepEqual(await pills(await open()), ["Hook", "For another computer"]);
+  });
+
+  it("offers no hook of another computer to be registered", async (t) => {
+    const shown = hookDoc({
+      here: "other-computer",
+      called: { title: "guard", of: { kind: "other", name: "Pear" } },
+    });
+    const { frame } = await card(t, { shown, hooked: hookLook({ state: "elsewhere" }) });
+    assert.equal(await offered(frame, "Register"), false);
+  });
+
+  it("names who does not get a rule for all", async (t) => {
+    const { frame } = await card(t, { shown: doc({ missed: ["Codex", "Gemini"] }) });
+    assert.equal((await pills(frame))[1], "All your agents but Codex, Gemini");
+  });
 
   it("says a proposal waits, and Tisty's own memory file is a memory", async (t) => {
     const { frame, world, open } = await card(t, { shown: proposed });
