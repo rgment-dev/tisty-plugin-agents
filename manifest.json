@@ -223,6 +223,7 @@
         "entry": "card.html",
         "hides": ["new-page", "duplicate", "languages", "width"],
         "shows": ["proposal"],
+        "reading": true,
         "ahead": [
           { "method": "agents.get" },
           { "method": "docs.get" },

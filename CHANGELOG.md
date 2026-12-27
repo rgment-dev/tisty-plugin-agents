@@ -8,6 +8,7 @@ each thing they would notice.
 - Needs the API 1.1.0 of Tisty. A Tisty that lacks it goes on with 0.5.11.
 - The plugin draws the whole card over each file: its title, how it stands, its buttons and
   the forms to change its header, when a hook runs and whom a skill is for.
+- A document opens to be read. "Edit" opens it to write, and "Done" closes it.
 - What an assistant proposes is read in the card, line by line, and approved or discarded
   there.
 - Files changed outside Tisty are told in one notice, to approve or discard.
