@@ -4,6 +4,9 @@ import { button } from "../parts.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Drawn } from "./dialogs.ts";
 
+// As many as Tisty settles at once: the ones left are said again after.
+const MOST_AT_ONCE = 200;
+
 /** The skills for all that some assistant does not get, with a way to give one or all of them, or to leave them so. */
 function falling({ act }: FolderWith) {
   let ids: readonly string[] = [];
@@ -36,7 +39,7 @@ function falling({ act }: FolderWith) {
   const foot = made("div", { className: "actions" }, leave, give);
   return (now: FolderNow): readonly (HTMLElement | null)[] => {
     const { read, rights, busy, words } = now;
-    ids = read.short.map(({ id }) => id);
+    ids = read.short.slice(0, MOST_AT_ONCE).map(({ id }) => id);
     say(why, words.t("skillsShortWhy"));
     say(said, words.t("skillsShortLeaveSaid"));
     say(leave, words.t("skillsShortLeave"));

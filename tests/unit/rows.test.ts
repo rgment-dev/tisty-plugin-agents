@@ -472,3 +472,57 @@ describe("the rows that lead somewhere", () => {
     assert.equal(sectionIn(tree({ opens: true, short: 2 }), "skills"), undefined);
   });
 });
+
+const every = (rows: readonly TreeRow[]): TreeRow[] =>
+  rows.flatMap((one) => [one, ...every(one.rows ?? [])]);
+const deep = (rows: readonly TreeRow[]): number =>
+  Math.max(0, ...rows.map((one) => 1 + deep(one.rows ?? [])));
+
+describe("what Tisty takes of a tree", () => {
+  const folders = [
+    folder("g", "root", "Global"),
+    folder("mine", "root"),
+    folder("claude", "mine"),
+    folder("tests", "claude"),
+    folder("theirs", "root"),
+    folder("codex", "theirs"),
+    folder("inner", "codex"),
+  ];
+  const home = { home: "mine", state: state({ home: "mine" }), folders };
+
+  it("names a document for all once, though it is in a folder of this computer", () => {
+    for (const kind of ["rule", "skill"] as const) {
+      const rows = [
+        row("all", { kind, name: "all/SKILL.md" }),
+        row("own", { everyone: false }),
+        row("memory", { kind: "memory", everyone: false }),
+      ];
+      const docs = rows.map(({ id }) => docCard(id, "claude"));
+      const ids = every(tree({ ...home, rows, docs })).flatMap((one) =>
+        one.kind === "doc" ? [one.id] : [],
+      );
+      assert.equal(ids.filter((id) => id === "all").length, 1, kind);
+      assert.ok(ids.includes("memory"), kind);
+    }
+  });
+
+  it("goes no deeper than five levels, with folders inside folders and skills of several files", () => {
+    const kinds = (at: string) => [
+      row(`${at}-rule`, { everyone: false }),
+      row(`${at}-memory`, { kind: "memory", everyone: false }),
+      skill(`${at}-head`, `${at}/SKILL.md`, { everyone: false }),
+      skill(`${at}-notes`, `${at}/notes.md`, { everyone: false }),
+    ];
+    const held = ["claude", "tests", "codex", "inner"];
+    const rows = tree({
+      ...home,
+      brings: true,
+      memories: held,
+      rows: held.flatMap(kinds),
+      docs: held.flatMap((at) => kinds(at).map(({ id }) => docCard(id, at))),
+    });
+    assert.equal(deep(rows), 5);
+    const codex = every(rows).find((one) => one.kind === "folder" && one.id === "codex");
+    assert.ok(sectionIn(codex?.rows ?? [], "memory"));
+  });
+});

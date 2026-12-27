@@ -82,6 +82,7 @@ export async function start(into: HTMLElement): Promise<void> {
     (read) => {
       page.read = read;
       page.unread = null;
+      if (page.asks === "short" && read.short.length === 0) page.asks = null;
       draw();
       looksAtDocs();
     },

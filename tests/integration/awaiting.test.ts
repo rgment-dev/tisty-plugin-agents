@@ -332,6 +332,28 @@ describe("skills some assistant does not get", () => {
     assert.equal(await count(frame, ".waits"), 0);
   });
 
+  it("are settled two hundred at a time, as many as Tisty takes", async (t) => {
+    const all = Array.from({ length: 230 }, (_, at) => falls(`s${at}`));
+    const { mine, press } = await folderPage(t, {
+      "agents.getReaders": { readers: [], short: all },
+    });
+    await press("Leave them as they are");
+    const [asked] = sent(mine, "agents.resolveShort") as [{ ids: readonly string[] }];
+    assert.equal(asked.ids.length, 200);
+  });
+
+  it("leave nothing asked once there is none to review, so what fails is said", async (t) => {
+    const { mine, frame, press } = await folderPage(
+      t,
+      { "agents.setSync": no },
+      { open: "short" },
+    );
+    assert.equal(await count(frame, "dialog[open]"), 0);
+    await press("Stop syncing");
+    assert.equal(called(mine, "agents.setSync")[0]?.refused, "denied");
+    await alerted(frame, "main");
+  });
+
   it("are reviewed in a window of their own, which shuts once they are settled", async (t) => {
     let left = false;
     const { mine, frame, inside } = await folderPage(
