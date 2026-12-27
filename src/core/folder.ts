@@ -82,7 +82,8 @@ export interface Shelf {
 }
 
 const KINDS: readonly (AgentKind | null)[] = ["rule", "skill", "hook", "memory", null];
-const GLOBAL = "Global";
+/** The folder of what is for all the computers of the person, as Tisty names it. */
+export const GLOBAL = "Global";
 
 const topOf = (
   id: string | null,

@@ -9,7 +9,8 @@ each thing they would notice.
   Tisty, the texts to approve, what is still to apply on this computer and what you have to
   decide. It says that an assistant is kept up to date only when nothing of it waits.
 - A hook only for this computer is under it in the sidebar, and its card says so. The card of
-  a hook no longer says "Global".
+  a hook no longer says "Global", and the page names what is for all your computers as the
+  sidebar does.
 - The card of a rule for all names the assistants that do not get it.
 
 ## 0.5.12

@@ -422,7 +422,7 @@ describe("the shelves", () => {
     const rows = [row("mine", { label: "Mine" }), row("all", { label: "All" })];
     const docs = [paper("mine", "claude"), paper("all", "all")];
     const { frame } = await folderPage(t, holding(rows, docs));
-    assert.deepEqual(await shelves(frame), ["Global", "This computer"]);
+    assert.deepEqual(await shelves(frame), ["All your computers", "This computer"]);
     assert.deepEqual(await named(frame), ["All", "Mine"]);
     await says(frame, "in Claude");
   });
