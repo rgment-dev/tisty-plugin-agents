@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDraft, AgentRow, AgentsState, DocCard } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, quiet, row, state, type World } from "./agents.ts";
+import { docCard, eventually, folder, opens, quiet, row, state, type World } from "./agents.ts";
 import { HOOK_AGENTS } from "./answered.ts";
 
 export const AGENTS = [
@@ -78,7 +78,7 @@ export async function folderPage(
       ...answers,
     },
   });
-  const frame: Frame = await mine.open("folder.html", open ? { folder: { open } } : {});
+  const frame: Frame = await opens(mine, "folder.html", open ? { folder: { open } } : {});
   // A window is centred in the frame, so the frame has to fit in what the browser shows.
   await frame.page().setViewportSize(SCREEN);
   await frame.page().evaluate((room) => {

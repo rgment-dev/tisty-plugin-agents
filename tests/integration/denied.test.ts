@@ -14,6 +14,7 @@ import {
   hookDoc,
   hookLook,
   offered,
+  opens,
   outside,
   place,
   quiet,
@@ -199,7 +200,7 @@ describe("what Tisty refuses on the card", () => {
       without,
       answers: { ...answersOf(worldOf({ shown: skillDoc() })) },
     });
-    const frame = await mine.open("card.html");
+    const frame = await opens(mine, "card.html");
     await refused(mine, "card.resize");
     await frame.getByRole("button", { name: "Copy the path" }).first().click();
     await refused(mine, "card.copyPath");

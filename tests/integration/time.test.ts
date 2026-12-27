@@ -13,6 +13,7 @@ import {
   eventually,
   factOf,
   place,
+  opens,
   quiet,
   roomy,
   sent,
@@ -29,7 +30,7 @@ const later = () => {
 };
 const opened = async (t: Parameters<typeof tisty>[0], get: () => Promise<AgentDoc>) => {
   const mine = await tisty(t, { answers: { ...answersOf(worldOf()), "agents.get": get } });
-  const frame = await mine.open("card.html");
+  const frame = await opens(mine, "card.html");
   await roomy(frame);
   return { mine, frame };
 };

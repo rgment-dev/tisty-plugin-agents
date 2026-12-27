@@ -116,12 +116,30 @@ export async function becomes<T>(read: () => T | Promise<T>, expected: T) {
   assert.deepStrictEqual(await read(), expected);
 }
 
-/** Waits until the plugin has stopped asking. */
+const pages = new WeakMap<Mine, Frame[]>();
+
+/** Opens a page and keeps it, so that `quiet` waits for what it has in hand. */
+export async function opens(mine: Mine, ...how: Parameters<Mine["open"]>) {
+  const frame = await mine.open(...how);
+  pages.set(mine, [...(pages.get(mine) ?? []), frame]);
+  return frame;
+}
+
+const turn = (on: Pick<Frame, "evaluate">) =>
+  on.evaluate(() => new Promise<void>((done) => setTimeout(done)));
+
+/** Waits until the plugin has stopped asking: a slow computer takes its turns late, so they are waited for too. */
 export async function quiet(mine: Mine) {
   let before = -1;
   while (before !== mine.calls.length) {
     before = mine.calls.length;
     await nap(QUIET_MS);
+    for (const frame of pages.get(mine) ?? []) {
+      if (frame.isDetached()) continue;
+      await turn(frame);
+      await turn(frame.page());
+      await turn(frame);
+    }
   }
 }
 
@@ -193,7 +211,7 @@ export async function card(t: TestContext, over: Partial<World> = {}, how: How =
   });
   const open = async () => {
     const before = called(mine, "card.resize").length;
-    const frame = await mine.open("card.html");
+    const frame = await opens(mine, "card.html");
     await roomy(frame);
     await eventually(() => called(mine, "card.resize").length > before, "the card is drawn");
     await quiet(mine);
