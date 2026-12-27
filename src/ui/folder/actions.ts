@@ -10,6 +10,7 @@ export interface FolderActions {
   ask(what: Asks | null): void;
   openDoc(id: string): void;
   openImport(): void;
+  openSettings(): void;
   makeSkill(asked: NewSkill, everyone: boolean): Promise<boolean>;
   makeHook(asked: NewHook): Promise<boolean>;
   bringHook(key: string): Promise<boolean>;

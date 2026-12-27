@@ -321,6 +321,7 @@ export const es: Words = {
     "Donde ya la aplicabas, se pone al día sola; donde espera «Aplicar aquí», sigue esperando.",
   skillChangeWhom: "Cambiar",
   skillGiveAll: "Dársela a todos",
+  skillReaderLater: "Dar tus skills a {{name}}",
   skillSave: "Guardar",
   agentForWhom: "Para quién",
   agentForAll: "Todos tus agentes",

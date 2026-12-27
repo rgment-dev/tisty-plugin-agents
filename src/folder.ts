@@ -1,7 +1,7 @@
 import type { AgentWhom, Answer } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
-import { openDoc } from "./api/docs.ts";
+import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, makeHook, makeSkill, openImport, planFor, readFolder } from "./api/folder.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
@@ -126,6 +126,7 @@ export async function start(into: HTMLElement): Promise<void> {
     },
     openDoc: (id) => void openDoc(id).catch(refuse),
     openImport: () => void ask(openImport()),
+    openSettings: () => void openAgentsSettings().catch(refuse),
     makeSkill: (asked, everyone) => ask(makeSkill(asked, everyone)),
     makeHook: (asked) => ask(makeHook(asked)),
     bringHook: (key) => ask(bringHook(key)),

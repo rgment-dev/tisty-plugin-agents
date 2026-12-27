@@ -30,6 +30,7 @@ export async function readFolder(): Promise<FolderRead> {
     filesWaiting: waiting.files?.length ?? 0,
     memoriesWaiting: waiting.memories,
     short: readers.short,
+    unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
   };

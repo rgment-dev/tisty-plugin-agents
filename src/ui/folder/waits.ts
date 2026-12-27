@@ -1,4 +1,4 @@
-import type { AgentDraft, AgentLeaning, SkillShort } from "tisty-api";
+import type { AgentDraft, AgentLeaning, SkillReader, SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
 import type { Speech, Word } from "../../words/index.ts";
@@ -85,6 +85,25 @@ function shortSkills({ act }: FolderWith) {
   };
 }
 
+/** Who waits for a yes to get the skills for all, each with the way to where it is given. */
+function unaskedReaders({ act }: FolderWith) {
+  const rows = each(
+    ({ id }: SkillReader) => id,
+    () => {
+      const go = button("link", () => act.openSettings());
+      return ({ name }: SkillReader, { words }: FolderNow) =>
+        go.draw({ label: words.fill("skillReaderLater", name) });
+    },
+  );
+  const one = made("p", { className: "files-waiting" });
+  return (now: FolderNow): HTMLElement | null => {
+    const { unasked } = now.read;
+    if (unasked.length === 0) return null;
+    place(one, rows(unasked, now));
+    return one;
+  };
+}
+
 /** Everything that waits for the person, or null when nothing does. */
 export function waits(tools: FolderWith, fold: Folding) {
   const title = made("h2");
@@ -97,12 +116,14 @@ export function waits(tools: FolderWith, fold: Folding) {
   const bring = button("link", () => tools.act.openImport());
   const waiting = made("p", { className: "files-waiting" });
   const short = shortSkills(tools);
+  const unasked = unaskedReaders(tools);
   const one = made("section", { className: "waits" });
   return (now: FolderNow): HTMLElement | null => {
     const { read, rights, busy, words, draftsUnread: why } = now;
     const falls = short(now);
+    const asks = unasked(now);
     const brings = read.filesWaiting > 0 && rights.bring;
-    if (read.drafts.length === 0 && why === null && !brings && !falls) return null;
+    if (read.drafts.length === 0 && why === null && !brings && !falls && !asks) return null;
     say(title, words.t("agentsWaitTitle"));
     say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
     place(waiting, [files, bring.draw({ label: words.t("agentsMoreTitle") })]);
@@ -113,6 +134,7 @@ export function waits(tools: FolderWith, fold: Folding) {
         : missed({ what: words.t("agentDraftsUnread"), why }, busy, words.t("retry")),
       ...drafts(read.drafts, now),
       falls,
+      asks,
       brings ? waiting : null,
     ]);
     return one;

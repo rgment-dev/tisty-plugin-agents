@@ -325,6 +325,7 @@ export const fr: Words = {
     "Là où elle s'appliquait déjà, elle se met à jour toute seule ; là où elle attend « Appliquer ici », elle continue d'attendre.",
   skillChangeWhom: "Modifier",
   skillGiveAll: "La donner à tous",
+  skillReaderLater: "Donner tes skills à {{name}}",
   skillSave: "Enregistrer",
   agentForWhom: "Pour qui",
   agentForAll: "Tous tes agents",

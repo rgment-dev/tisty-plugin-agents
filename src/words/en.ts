@@ -319,6 +319,7 @@ export const en = {
     "Where it already applied, it updates by itself; where it waits for «Apply here», it keeps waiting.",
   skillChangeWhom: "Change",
   skillGiveAll: "Give it to all",
+  skillReaderLater: "Give your skills to {{name}}",
   skillSave: "Save",
   agentForWhom: "For whom",
   agentForAll: "All your agents",

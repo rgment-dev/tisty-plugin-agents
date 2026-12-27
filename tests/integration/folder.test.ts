@@ -232,6 +232,40 @@ const short = {
   "agents.getReaders": { readers: [], short: [{ id: "tidy", name: "tidy", readers: ["Codex", "Gemini"] }] },
 };
 
+const reader = (id: string, name: string, said: "unasked" | "yes" | "not-now") => ({
+  id,
+  name,
+  said,
+  folder: `{home}/.${id}/skills`,
+  clashes: [],
+});
+const readers = {
+  "agents.getReaders": {
+    readers: [
+      reader("opencode", "OpenCode", "unasked"),
+      reader("goose", "Goose", "yes"),
+      reader("amp", "Amp", "not-now"),
+    ],
+    short: [],
+  },
+};
+
+describe("assistants that wait for a yes to get the skills for all", () => {
+  it("lead to where it is given, and those who have an answer are not named", async (t) => {
+    const { mine, frame, press } = await folderPage(t, readers);
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["Give your skills to OpenCode"]);
+    await press("Give your skills to OpenCode");
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "settings", section: "agents" }]);
+  });
+
+  it("say why when Settings cannot be opened", async (t) => {
+    const { mine, frame, press } = await folderPage(t, { ...readers, "ui.open": no });
+    await press("Give your skills to OpenCode");
+    assert.equal(called(mine, "ui.open")[0]?.refused, "denied");
+    await alerted(frame, "main");
+  });
+});
+
 describe("skills some assistant does not get", () => {
   it("are named with who reads them, and open", async (t) => {
     const { mine, frame, press } = await folderPage(t, short);

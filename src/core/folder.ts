@@ -9,6 +9,7 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  SkillReader,
   SkillShort,
 } from "tisty-api";
 import { heads, skillsIn } from "./skill-folders.ts";
@@ -45,6 +46,8 @@ export interface FolderRead {
   /** The folders whose memories have not been brought. */
   readonly memoriesWaiting: readonly string[];
   readonly short: readonly SkillShort[];
+  /** Who has a folder of skills of its own, and gets none of the ones for all until the person says so. */
+  readonly unasked: readonly SkillReader[];
   readonly meters: AgentsMeters | null;
   readonly hookAgents: readonly HookAgent[];
 }
