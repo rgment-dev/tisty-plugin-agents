@@ -20,8 +20,10 @@ each thing they would notice.
 - The sidebar leads again to Tisty's own skills and hooks, says how many skills nobody used in
   30 days and which assistant has memory to bring, and lists the folders of your other
   computers by rules, skills, hooks and memory.
+- A skill of several files says in the sidebar whom it reaches, as the ones of a single file do.
 - Each copy kept of a file says when it was kept.
 - A hook can be tried though its interpreter is missing: it says which one it needs.
+- "New hook" offers a `.sh` first on a Mac, which runs there with nothing else installed.
 - Asks for `ui.bars`, for the menu of the folder. `ui.commands` is also for what that menu runs.
 - Asks for the API 1.0.0 of Tisty, which now has all that 1.1.0 added.
 
