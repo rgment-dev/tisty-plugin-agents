@@ -2601,12 +2601,12 @@
           "maximum": 9999,
           "minimum": 0
         },
-        "items[].id": {
-          "maxLength": 81,
+        "items[].countLabel": {
+          "maxLength": 200,
           "minLength": 1
         },
-        "items[].title": {
-          "maxLength": 200,
+        "items[].id": {
+          "maxLength": 81,
           "minLength": 1
         }
       },

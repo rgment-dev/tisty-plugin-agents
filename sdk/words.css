@@ -490,10 +490,10 @@
   background: var(--tisty-rail);
   box-sizing: border-box;
 }
-:where(.tisty-words) .media.is-video :is(video, .media-state) {
+:where(.tisty-words) .media.is-video :is(.media-player, .media-state) {
   grid-column: 1 / -1;
 }
-:where(.tisty-words) .media.is-video video {
+:where(.tisty-words) .media.is-video .media-player {
   display: block;
   justify-self: center;
   max-width: 100%;
@@ -513,7 +513,7 @@
   background: var(--tisty-rail);
   box-sizing: border-box;
 }
-:where(.tisty-words) .media.is-audio audio {
+:where(.tisty-words) .media.is-audio .media-player {
   flex: 1;
   min-width: 0;
   height: 36px;
@@ -527,7 +527,7 @@
   color: inherit;
   text-decoration: none;
 }
-:where(.tisty-words) .media[data-state] :is(video, audio) {
+:where(.tisty-words) .media[data-state] .media-player {
   display: none;
 }
 :where(.tisty-words) .media-state:empty {
@@ -645,7 +645,8 @@
   filter: drop-shadow(3px 4px 2px rgb(0 0 0 / 0.35));
   pointer-events: none;
 }
-:where(.tisty-words) blockquote[data-callout="idea"]:is([data-hold="tape"], [data-hold^="corner"])::after {
+:where(.tisty-words)
+  blockquote[data-callout="idea"]:is([data-hold="tape"], [data-hold^="corner"])::after {
   content: "";
   position: absolute;
   top: -9px;

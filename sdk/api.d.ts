@@ -3367,9 +3367,10 @@ export interface TistyMethods {
    * Settles the skills for every assistant that only some of those found here read. To give them,
    * Tisty asks the person once for all of them, with their names and every file that would change,
    * and only their yes does it, for what was shown alone. To leave them, it asks nothing and writes
-   * in no file: left says so from then on in agents.getReaders. Once for a click or a key in the
-   * view that asks, within a second, or while one of its commands runs; a yes makes room for one
-   * more. Permission `agents.write` (critical) and `docs.read` (minimal). Since 1.0.
+   * in no file: left says so from then on in agents.getReaders, and no call takes it back, though
+   * they can still be given. Once for a click or a key in the view that asks, within a second, or
+   * while one of its commands runs; a yes makes room for one more. Permission `agents.write`
+   * (critical) and `docs.read` (minimal). Since 1.0.
    */
   "agents.resolveShort": { args: AgentsResolveShortArgs; value: Answered };
   /**
@@ -3539,14 +3540,20 @@ export interface TistyMethods {
    * page shows each, its formulas as MathML and its diagrams drawn, in the light or dark Tisty
    * wears now. Up to 20 entries and 8 million characters at a time, and next brings what did not
    * fit or was not ready in time. A task or a document it cites shows the words written in the
-   * document. A sound and a film play in place, from an address like those. Each address lasts
-   * until the plugin closes, and no page may read its bytes. A file on a line of its own is a card,
-   * and so is a picture only the cloud holds. In a sentence they are links, and so is a picture
-   * from the internet: nothing is asked of it. A widget is a card that docs.openLink opens in the
-   * viewer of Tisty. A note among the words of a day keeps its paper, its color, its tilt and its
-   * pin or tape. The headings are left out: docs.listEntries says them. Takes no words of the
-   * plugin, only entries. Permission `docs.read` (minimal) or `docs.private` (risky). Part of it
-   * needs `docs.locked` (medium) too. Since 1.0.
+   * document. A sound and a film play in place or are a card that opens them, by the computer, and
+   * a page never counts on which element brings them. Put it on the page as it comes: with its
+   * elements or their attributes taken out or changed, a sound, a film or the preview of a link may
+   * stop working. Only loading may be changed, in a picture, to bring it before it is seen. Each
+   * address lasts until the plugin closes. A page shows or plays what is there and learns how large
+   * and how long it is, but may not read its bytes. A file on a line of its own is a card, and so
+   * is a picture only the cloud holds. In a sentence they are links, and so is a picture from the
+   * internet: nothing is asked of it. A link to another document also carries data-glance: kept as
+   * it is, Tisty shows a preview of that document when the person rests the pointer on the link,
+   * and the page is told nothing of it. A widget is a card too. docs.openLink opens what a card
+   * stands for. A note among the words of a day keeps its paper, its color, its tilt and its pin or
+   * tape. The headings are left out: docs.listEntries says them. Takes no words of the plugin, only
+   * entries. Permission `docs.read` (minimal) or `docs.private` (risky). Part of it needs
+   * `docs.locked` (medium) too. Since 1.0.
    */
   "docs.draw": { args: DocsDrawArgs; value: DocDrawn };
   /**
@@ -5118,18 +5125,18 @@ export interface ItemChange {
   /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
+   * What the number says, on one line, for who rests the pointer on it or hears the entry read: 3
+   * ideas wait to be sorted. Only for a view or a row, and only while it shows a number. null takes
+   * it away.
+   */
+  readonly countLabel?: string | null;
+  /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
    * bar that declares a reason.
    */
   readonly disabled?: boolean;
   /** Whether it is out of sight. The person can hide it too, and theirs wins. */
   readonly hidden?: boolean;
-  /**
-   * What the number says, on one line, for who rests the pointer on it or hears the entry read: 3
-   * ideas wait to be sorted. Only for a view or a row, and only while it shows a number. null takes
-   * it away.
-   */
-  readonly title?: string | null;
 }
 
 /**
