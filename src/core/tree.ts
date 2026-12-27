@@ -54,7 +54,7 @@ export interface Makes {
 /** As much as Tisty takes at once, as `sdk/rules.json` says. */
 export const MOST_ROWS = 5000;
 export const MOST_BYTES = 512 * 1024;
-export const MOST_LEVELS = 5;
+export const MOST_LEVELS = 6;
 const LONGEST_NAME = 100;
 const ALL = "global";
 

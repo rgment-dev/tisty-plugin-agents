@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
-import { fitting, hookState, MOST_BYTES, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
+import { fitting, hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, like, meter, row, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
@@ -515,7 +515,7 @@ describe("what Tisty takes of a tree", () => {
     }
   });
 
-  it("goes no deeper than five levels, with folders inside folders and skills of several files", () => {
+  it("goes no deeper than Tisty takes, with folders inside folders and skills of several files", () => {
     const kinds = (at: string) => [
       row(`${at}-rule`, { everyone: false }),
       row(`${at}-memory`, { kind: "memory", everyone: false }),
@@ -530,7 +530,7 @@ describe("what Tisty takes of a tree", () => {
       rows: held.flatMap(kinds),
       docs: held.flatMap((at) => kinds(at).map(({ id }) => docCard(id, at))),
     });
-    assert.equal(deep(rows), 5);
+    assert.equal(deep(rows), MOST_LEVELS);
     const codex = every(rows).find((one) => one.kind === "folder" && one.id === "codex");
     assert.ok(sectionIn(codex?.rows ?? [], "memory"));
   });
