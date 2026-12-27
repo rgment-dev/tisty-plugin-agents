@@ -188,12 +188,12 @@ describe("the shelves", () => {
 
 const used = {
   ...holding(
-    [skillRow("idle"), skillRow("busy")],
-    [paper("idle", "all"), paper("busy", "all")],
+    [skillRow("idle", { everyone: false }), skillRow("busy", { everyone: false }), skillRow("shared")],
+    [paper("idle", "claude"), paper("busy", "claude"), paper("shared", "all")],
   ),
   "agents.getMeters": {
     hooks: [],
-    skills: [skillMeter({ name: "idle", uses: 0 }), skillMeter({ name: "busy", uses: 4 })],
+    skills: [skillMeter({ name: "idle", uses: 0 }), skillMeter({ name: "busy", uses: 4 }), skillMeter({ name: "shared", uses: 0 })],
     countsSkills: true,
   },
 };
@@ -213,8 +213,8 @@ describe("skills nobody used", () => {
     const long = {
       ...used,
       ...holding(
-        [skillRow("idle"), ...ids.map((id) => row(id))],
-        [paper("idle", "all"), ...ids.map((id) => paper(id, "all"))],
+        [skillRow("idle", { everyone: false }), ...ids.map((id) => row(id))],
+        [paper("idle", "claude"), ...ids.map((id) => paper(id, "all"))],
       ),
     };
     const { frame } = await folderPage(t, long, { open: "idle" });

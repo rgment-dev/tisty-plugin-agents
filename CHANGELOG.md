@@ -19,9 +19,9 @@ each thing they would notice.
 - "Look again" says how many files of your assistants are new, and offers to bring them.
 - The menu of the AGENTS folder syncs, stops syncing and looks again. The one of an assistant
   brings another file, and pauses or resumes its sync.
-- The sidebar leads again to Tisty's own skills and hooks, says how many skills nobody used in
-  30 days and which assistant has memory to bring, and lists the folders of your other
-  computers by rules, skills, hooks and memory.
+- The sidebar leads again to Tisty's own skills and hooks, says which assistant has memory to
+  bring, and lists the folders of your other computers by rules, skills, hooks and memory. It
+  also says how many skills of this computer nobody used in 30 days, the same ones the page lists.
 - A skill of several files says in the sidebar whom it reaches, as the ones of a single file do.
 - Each copy kept of a file says when it was kept.
 - A hook can be tried though its interpreter is missing: it says which one it needs.

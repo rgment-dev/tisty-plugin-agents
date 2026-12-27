@@ -444,14 +444,14 @@ describe("the rows that lead somewhere", () => {
   const home = { home: "mine", state: state({ home: "mine" }), folders: [mine, claude] };
   const memory = { kind: "action", id: "import", note: { id: "memory-waiting" } };
 
-  it("says over the skills of this computer how many nobody used, and counts no others", () => {
+  it("says over the skills of this computer how many nobody used", () => {
     const here = skill("here", "plan/SKILL.md", { everyone: false });
     const all = skill("all", "tidy/SKILL.md");
     const rows = tree({
       ...home,
       opens: true,
       rows: [here, all],
-      idle: [here, all],
+      idle: [here],
       docs: [docCard("here", "mine"), docCard("all", "g")],
     });
     const own = rows.find((one) => one.kind === "folder" && one.id === "mine");
