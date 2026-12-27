@@ -96,7 +96,7 @@ const waits = {
     ],
   },
   "docs.listFolders": {
-    items: [folder("g", "root", "Global"), folder("claude", "mine")],
+    items: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
     next: null,
   },
 };

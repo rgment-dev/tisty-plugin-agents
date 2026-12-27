@@ -314,7 +314,7 @@ const homes = (seen: Seen): TreeRow[] => {
     ...section(
       "skills",
       [
-        ...(opens ? counted("skills-idle", idle.filter(({ id }) => held.has(id)).length) : []),
+        ...(opens ? counted("skills-idle", idle.length) : []),
         ...skillRows(skills, all),
       ],
       makes.skills ? { action: "skill-new-here" } : undefined,

@@ -235,6 +235,14 @@ describe("the skills nobody used", () => {
     skill("unseen", "unseen/SKILL.md"),
     skill("unmetered", "unmetered/SKILL.md"),
     row("rule"),
+  ].map((one) => ({ ...one, everyone: false }));
+  const docs = rows.map(({ id }) => paper(id, "claude"));
+  const folders = [
+    folder("root", null, "AGENTS"),
+    folder("all", "root", "Global"),
+    folder("home", "root", "This computer"),
+    folder("claude", "home", "Claude"),
+    folder("other", "root", "Another computer"),
   ];
   const skills = [
     skillMeter({ name: "idle", uses: 0 }),
@@ -243,10 +251,20 @@ describe("the skills nobody used", () => {
     skillMeter({ name: "rule", uses: 0 }),
   ];
   const idle = (meters: FolderRead["meters"]) =>
-    idleSkills(read({ rows, meters })).map(({ id }) => id);
+    idleSkills(read({ rows, docs, folders, meters })).map(({ id }) => id);
 
   it("are those whose use can be seen and is none, each once", () => {
     assert.deepEqual(idle({ hooks: [], skills, countsSkills: true }), ["idle"]);
+  });
+
+  it("are only the ones of this computer, as the sidebar counts them", () => {
+    const meters = { hooks: [], skills, countsSkills: true };
+    const ids = (over: Partial<FolderRead>) =>
+      idleSkills(read({ rows, docs, folders, meters, ...over })).map(({ id }) => id);
+    assert.deepEqual(ids({ rows: rows.map((one) => ({ ...one, everyone: true })) }), []);
+    assert.deepEqual(ids({ docs: rows.map(({ id }) => paper(id, "other")) }), []);
+    assert.deepEqual(ids({ docs: rows.map(({ id }) => paper(id, "home")) }), ["idle"]);
+    assert.deepEqual(ids({ state: state({ folder: "root", home: null }) }), []);
   });
 
   it("are none where use is not counted or not known", () => {

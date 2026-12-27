@@ -254,15 +254,24 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
     .sort((one, two) => rank(one) - rank(two) || one.name.localeCompare(two.name));
 }
 
-/** The skills nobody used in a month, of the ones whose use can be seen. */
+/** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
 export function idleSkills({
+  state,
   rows,
+  docs,
+  folders: all,
   meters,
-}: Pick<FolderRead, "rows" | "meters">): readonly AgentRow[] {
-  if (!meters?.countsSkills) return [];
+}: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">): readonly AgentRow[] {
+  const { folder: root, home } = state;
+  if (!meters?.countsSkills || !root || !home) return [];
+  const folders = new Map(all.map((one) => [one.id, one]));
+  const here = new Set(
+    docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id),
+  );
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
   return rows.filter((row) => {
-    if (row.kind !== "skill" || !heads(row, skills.get(row.id) ?? "")) return false;
+    if (row.kind !== "skill" || row.everyone || !here.has(row.id)) return false;
+    if (!heads(row, skills.get(row.id) ?? "")) return false;
     const meter = meterFor(meters.skills, skills.get(row.id) ?? "");
     return meter?.uses === 0 && meter.unseenIn.length === 0;
   });

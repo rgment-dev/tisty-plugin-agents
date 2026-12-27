@@ -44,7 +44,7 @@ export async function readSidebar(
     docs,
     home: state.home,
     short: stillShort(readers?.short ?? []).length,
-    idle: idleSkills({ rows, meters: all }),
+    idle: idleSkills({ state, rows, docs, folders, meters: all }),
     memories: waiting?.memories ?? [],
   };
 }
