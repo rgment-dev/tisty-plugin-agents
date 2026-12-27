@@ -148,6 +148,11 @@
             "id": "rules-memory",
             "title": "Rules and memory",
             "icon": "brain"
+          },
+          {
+            "id": "memory",
+            "title": "Memory",
+            "icon": "brain"
           }
         ],
         "states": [

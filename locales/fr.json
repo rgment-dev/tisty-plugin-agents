@@ -34,7 +34,8 @@
         "skills": "Skills",
         "rules": "Règles",
         "hooks": "Hooks",
-        "rules-memory": "Règles et mémoire"
+        "rules-memory": "Règles et mémoire",
+        "memory": "Mémoire"
       },
       "states": {
         "hook-on": "Enregistré partout où il s'exécute",

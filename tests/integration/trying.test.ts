@@ -106,9 +106,11 @@ describe("trying a hook once", () => {
     await says(frame, "Nothing in Ubuntu runs a .py script");
   });
 
-  it("is not offered when nothing here runs it", async (t) => {
-    const { frame, press } = await card(t, { shown, hooked: hookLook({ needs: "py" }) });
+  it("is offered though nothing here runs it, and then says which kind of script is missing", async (t) => {
+    const ran = { ...TRIED, code: null, needs: "py" };
+    const { frame, press } = await card(t, { shown, hooked: hookLook({ needs: "py" }), ran });
     await press("Verify");
-    assert.equal(await offered(frame, "Try it once"), false);
+    await press("Try it once");
+    await says(frame, "Nothing on this computer runs a .py script");
   });
 });

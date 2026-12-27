@@ -34,7 +34,8 @@
         "skills": "Skills",
         "rules": "Reglas",
         "hooks": "Hooks",
-        "rules-memory": "Reglas y memoria"
+        "rules-memory": "Reglas y memoria",
+        "memory": "Memoria"
       },
       "states": {
         "hook-on": "Registrado donde corre",

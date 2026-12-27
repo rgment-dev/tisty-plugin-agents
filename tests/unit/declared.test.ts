@@ -14,21 +14,31 @@ const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
 const KINDS = ["rule", "skill", "hook"] as const;
+const THEIRS = [
+  row("their-rule", { everyone: false }),
+  row("their-memory", { everyone: false, kind: "memory" }),
+];
 const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
 const full = () =>
   treeOf({
-    state: state({ home: "mine" }),
-    rows: KINDS.flatMap((kind) =>
-      levelsOf(kind).flatMap((level) => [
-        row(`${kind}-${level}`, { kind, level }),
-        row(`${kind}-${level}-here`, { kind, level, everyone: false }),
-      ]),
-    ),
+    state: state({ home: "mine", folder: "root" }),
+    rows: [
+      ...KINDS.flatMap((kind) =>
+        levelsOf(kind).flatMap((level) => [
+          row(`${kind}-${level}`, { kind, level }),
+          row(`${kind}-${level}-here`, { kind, level, everyone: false }),
+        ]),
+      ),
+      ...THEIRS,
+    ],
     hooks: [{ hook: hook("guard"), look: hookLook({ state: "registered" }) }],
-    folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
-    docs: KINDS.flatMap((kind) =>
-      levelsOf(kind).map((level) => docCard(`${kind}-${level}-here`, "mine")),
-    ),
+    folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine"), folder("theirs", "root")],
+    docs: [
+      ...KINDS.flatMap((kind) =>
+        levelsOf(kind).map((level) => docCard(`${kind}-${level}-here`, "mine")),
+      ),
+      ...THEIRS.map(({ id }) => docCard(id, "theirs")),
+    ],
     home: "mine",
     makes: { rules: true, skills: true, hooks: true },
     forAll: "All your agents",

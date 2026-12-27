@@ -53,7 +53,7 @@ function checked(distro: Distro | undefined, tools: With) {
   });
   return (look: HookLook, now: Now): HTMLElement => {
     const { rights, words } = now;
-    const mayTry = rights.hooks && registrable(look.state) && (distro || !look.needs);
+    const mayTry = rights.hooks && registrable(look.state);
     readOnly(label, [words.t("agentHookVerify")]);
     readOnly(
       warnings,

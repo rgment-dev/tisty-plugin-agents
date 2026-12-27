@@ -188,7 +188,53 @@ const insideOf = (folders: readonly FolderCard[], top: string): ReadonlySet<stri
   return inside;
 };
 
-const homes = ({ rows, hooks, folders, docs: all, home, makes }: Seen): TreeRow[] => {
+const KINDS = [
+  ["rule", "rules"],
+  ["skill", "skills"],
+  ["memory", "memory"],
+  ["hook", "hooks"],
+] as const;
+
+/** What a folder holds, a section for each kind. Null with one kind alone, or with a document of none. */
+const kindsOf = (docs: readonly DocCard[], own: ReadonlyMap<string, AgentRow>): TreeRow[] | null => {
+  const rows = docs.flatMap((one) => own.get(one.id) ?? []);
+  const kinds = KINDS.filter(([kind]) => rows.some((one) => one.kind === kind));
+  if (kinds.length < 2 || rows.length < docs.length) return null;
+  return kinds.flatMap(([kind, id]) => {
+    const of = rows.filter((one) => one.kind === kind);
+    return section(
+      id,
+      kind === "skill" ? skillRows(of, docs) : of.map((one) => ({ kind: "doc", id: one.id })),
+    );
+  });
+};
+
+/** A folder with what it holds by kind, or null where Tisty draws it the same by itself. */
+const folderRow = (id: string, seen: Seen, drawn: ReadonlySet<string>): TreeRow | null => {
+  const own = new Map(seen.rows.map((one) => [one.id, one]));
+  const kids = seen.folders
+    .filter((one) => one.parent === id)
+    .map((one) => ({ id: one.id, row: folderRow(one.id, seen, drawn) }));
+  const kinds = kindsOf(
+    seen.docs.filter((one) => one.folder === id && !drawn.has(one.id)),
+    own,
+  );
+  if (!kinds && kids.every(({ row }) => !row)) return null;
+  const under = kids.map((one): TreeRow => one.row ?? { kind: "folder", id: one.id, rows: [] });
+  return { kind: "folder", id, rows: [...under, ...(kinds ?? [])] };
+};
+
+/** The folders of the other computers, and the ones of the person, by kind as the rest. */
+const others = (seen: Seen, global: string | undefined): TreeRow[] => {
+  const { state, rows, folders, home } = seen;
+  const drawn = new Set(rows.filter((one) => one.everyone && one.kind !== "memory").map((one) => one.id));
+  return folders
+    .filter((one) => one.parent === state.folder && one.id !== global && one.id !== home)
+    .flatMap((one) => folderRow(one.id, seen, drawn) ?? []);
+};
+
+const homes = (seen: Seen): TreeRow[] => {
+  const { rows, hooks, folders, docs: all, home, makes } = seen;
   if (!home) return [];
   const under = insideOf(folders, home);
   const mineDocs = all.filter((one) => one.folder && under.has(one.folder));
@@ -196,6 +242,9 @@ const homes = ({ rows, hooks, folders, docs: all, home, makes }: Seen): TreeRow[
   const isSkill = (one: DocCard) => own.get(one.id)?.kind === "skill";
   const held = new Set(mineDocs.map((one) => one.id));
   const skills = rows.filter((one) => one.kind === "skill" && held.has(one.id));
+  const apart = new Set(
+    mineDocs.map((one) => one.id).filter((id) => ["skill", "hook"].includes(own.get(id)?.kind ?? "")),
+  );
   const kids = folders.filter((one) => {
     if (one.parent !== home) return false;
     const inside = insideOf(folders, one.id);
@@ -206,7 +255,9 @@ const homes = ({ rows, hooks, folders, docs: all, home, makes }: Seen): TreeRow[
     (one) => one.folder === home && !isSkill(one) && own.get(one.id)?.kind !== "hook",
   );
   const rest: TreeRow[] = [
-    ...kids.map((one) => ({ kind: "folder" as const, id: one.id, rows: [] })),
+    ...kids.map(
+      ({ id }): TreeRow => folderRow(id, seen, apart) ?? { kind: "folder", id, rows: [] },
+    ),
     ...(kids.length > 0 ? loose.map((one) => ({ kind: "doc" as const, id: one.id })) : []),
   ];
   const mine: TreeRow[] = [
@@ -229,5 +280,5 @@ export const treeOf = (seen: Seen): TreeRow[] => {
   const global = seen.folders.find((one) => one.parent === root && one.name === GLOBAL_FOLDER);
   const shared = everyones(seen);
   const first: TreeRow[] = global ? [{ kind: "folder", id: global.id, rows: shared }] : shared;
-  return fitting([...first, ...homes(seen)]);
+  return fitting([...first, ...homes(seen), ...others(seen, global?.id)]);
 };

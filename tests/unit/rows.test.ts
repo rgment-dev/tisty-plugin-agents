@@ -333,6 +333,67 @@ describe("the folders of the sidebar", () => {
     });
   });
 
+  it("puts what a folder of another computer holds in a section for each kind, however deep", () => {
+    const rows = [
+      row("r", { everyone: false }),
+      row("m", { everyone: false, kind: "memory" }),
+      skill("s", "tidy/SKILL.md", { everyone: false, skill: "tidy" }),
+    ];
+    const folders = [folder("work", "root"), folder("claude", "work"), folder("codex", "work")];
+    const docs = ["r", "m", "s"].map((id) => docCard(id, "claude"));
+    assert.deepStrictEqual(tree({ state: state({ folder: "root" }), rows, folders, docs }).at(-1), {
+      kind: "folder",
+      id: "work",
+      rows: [
+        {
+          kind: "folder",
+          id: "claude",
+          rows: [
+            { kind: "section", id: "rules", rows: [{ kind: "doc", id: "r" }] },
+            {
+              kind: "section",
+              id: "skills",
+              rows: [{ kind: "doc", id: "s", note: { id: "all" } }],
+            },
+            { kind: "section", id: "memory", rows: [{ kind: "doc", id: "m" }] },
+          ],
+        },
+        { kind: "folder", id: "codex", rows: [] },
+      ],
+    });
+  });
+
+  it("puts the rules and the memory of an assistant of this computer in sections of their own", () => {
+    const rows = [
+      row("r", { everyone: false }),
+      row("m", { everyone: false, kind: "memory" }),
+      skill("s", "tidy/SKILL.md", { everyone: false, skill: "tidy" }),
+    ];
+    const docs = rows.map(({ id }) => docCard(id, "claude"));
+    const mine = tree({ rows, folders: [folder("claude", "mine")], docs, home: "mine" }).at(-1);
+    assert.deepStrictEqual(sectionIn(mine?.rows ?? [], "rules-memory")?.rows, [
+      {
+        kind: "folder",
+        id: "claude",
+        rows: [
+          { kind: "section", id: "rules", rows: [{ kind: "doc", id: "r" }] },
+          { kind: "section", id: "memory", rows: [{ kind: "doc", id: "m" }] },
+        ],
+      },
+    ]);
+  });
+
+  it("leaves to Tisty a folder with one kind alone, or with a document that carries none", () => {
+    const seen = {
+      state: state({ folder: "root" }),
+      rows: [row("r", { everyone: false }), row("m", { everyone: false, kind: "memory" })],
+      folders: [folder("work", "root")],
+    };
+    assert.deepStrictEqual(tree({ ...seen, docs: [docCard("r", "work")] }), []);
+    const plain = ["r", "m", "note"].map((id) => docCard(id, "work"));
+    assert.deepStrictEqual(tree({ ...seen, docs: plain }), []);
+  });
+
   it("keeps apart the files of one skill kept in two folders", () => {
     const rows = ["a", "b"].map((file) => skill(file, `tidy/${file}.md`, { skill: "tidy" }));
     const docs = [docCard("a", "claude"), docCard("b", "codex")];
