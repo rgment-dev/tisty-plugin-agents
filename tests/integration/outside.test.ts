@@ -433,7 +433,7 @@ describe("a file too long to compare to its end", () => {
     assert.equal(await offered(frame, SEE), true);
   });
 
-  const copies = [{ copy: 1, bytes: 10, pinned: false }];
+  const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
   const skill = (changedAt: string) =>
     skillDoc({ places: [outside({ changedAt, copies, folder: "{home}/.claude/skills" })] });
 

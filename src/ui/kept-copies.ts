@@ -2,14 +2,17 @@ import type { AgentBackup, AgentPlace } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
 import { newestFirst } from "../core/places.ts";
 import type { Speech } from "../words/index.ts";
+import { stamped } from "../words/format.ts";
 import { weigh } from "../words/weigh.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 
-const copySaid = ({ pinned, copy, bytes }: AgentBackup, words: Speech): string => {
+const copySaid = ({ pinned, copy, bytes, savedAt }: AgentBackup, words: Speech): string => {
   const { t, fill } = words;
+  const numbered = pinned ? [] : [fill("agentCopyNumber", String(copy))];
   return [
-    pinned ? t("agentCopyFirst") : fill("agentCopyNumber", String(copy)),
+    ...(pinned ? [t("agentCopyFirst")] : []),
+    ...(savedAt ? [stamped(words, savedAt)] : numbered),
     weigh(bytes, words),
     ...(pinned ? [t("agentCopyStays")] : []),
   ].join(" · ");

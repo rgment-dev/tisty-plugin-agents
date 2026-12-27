@@ -58,7 +58,7 @@ describe("how far the folder has come", () => {
     assert.ok(!(await text(frame)).includes("Your agents, in one place"));
     assert.equal(await count(frame, "dl .fact"), 1);
     for (const name of ["New skill", "New hook"]) assert.equal(await offered(frame, name), true, name);
-    assert.equal(await offered(frame, "Look again"), false);
+    assert.equal(await offered(frame, "Look again"), true);
     await press("Sync");
     assert.deepEqual(sent(mine, "agents.setSync"), [{ on: true }]);
   });
@@ -83,7 +83,7 @@ const turns = [
   ["Stop syncing", "agents.setSync", { on: false }],
   ["Pause Claude", "agents.setSync", { on: false, agent: "claude" }],
   ["Resume Codex", "agents.setSync", { on: true, agent: "codex" }],
-  ["Look again", "agents.runSync", {}],
+  ["Look again", "agents.openImport", { again: true }],
 ] as const;
 
 describe("sync from the page", () => {
@@ -113,6 +113,26 @@ const many = (length: number) => {
   );
 };
 
+describe("looking again", () => {
+  const news = (fresh: number) => ({
+    "agents.getWaiting": { files: ["a", "b", "c"], fresh, memories: [] },
+  });
+
+  it("says how many files are new, and nothing when none is", async (t) => {
+    const { frame } = await folderPage(t, news(2));
+    assert.equal(await frame.locator("header .count").textContent(), "2 new");
+    const none = await folderPage(t, news(0));
+    assert.equal(await count(none.frame, "header .count"), 0);
+  });
+
+  it("only keeps the files up where it may not bring any", async (t) => {
+    const { mine, press } = await folderPage(t, news(0), { without: ["agents.import"] });
+    await press("Look again");
+    assert.deepEqual(sent(mine, "agents.runSync"), [{}]);
+    assert.deepEqual(sent(mine, "agents.openImport"), []);
+  });
+});
+
 describe("the shelves", () => {
   it("go the one for all first, then this computer's, with their documents", async (t) => {
     const rows = [row("mine", { label: "Mine" }), row("all", { label: "All" })];
@@ -140,7 +160,7 @@ describe("the shelves", () => {
   });
 
   it("says memory was not brought, with a way to bring it where allowed", async (t) => {
-    const waits = { "agents.getWaiting": { files: [], memories: ["claude"] } };
+    const waits = { "agents.getWaiting": { files: [], fresh: 0, memories: ["claude"] } };
     const { mine, frame, press } = await folderPage(t, waits);
     await says(frame, "memory not brought in");
     await press("Bring another file");
@@ -186,6 +206,25 @@ describe("skills nobody used", () => {
     await frame.locator(".idle button").click();
     await quiet(mine);
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "idle" }]);
+  });
+
+  it("are on screen when the page opens at them", async (t) => {
+    const ids = Array.from({ length: 12 }, (_, at) => `s${at}`);
+    const long = {
+      ...used,
+      ...holding(
+        [skillRow("idle"), ...ids.map((id) => row(id))],
+        [paper("idle", "all"), ...ids.map((id) => paper(id, "all"))],
+      ),
+    };
+    const { frame } = await folderPage(t, long, { open: "idle" });
+    assert.equal(await count(frame, "dialog[open]"), 0);
+    const seen = () =>
+      frame.locator("#idle").evaluate((one) => {
+        const { top, bottom } = one.getBoundingClientRect();
+        return top >= 0 && bottom <= window.innerHeight;
+      });
+    await becomes(seen, true);
   });
 
   it("are not listed when the figures are denied", async (t) => {

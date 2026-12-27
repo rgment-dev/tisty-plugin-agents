@@ -85,19 +85,26 @@ main h2 {
   font-size: 12.5px;
 }
 
-.short {
+.short.ask {
   padding: 10px 14px;
+  border: 0;
   border-radius: var(--radius);
   background: color-mix(in oklab, var(--tisty-hue-amber) 10%, transparent);
   font-size: 12.5px;
+}
+
+dialog .short.ask {
+  padding: 0;
+  background: none;
+  font-size: 13px;
 }
 
 .short > .about {
   color: var(--tisty-hue-amber);
 }
 
-.short > p + p {
-  margin-top: 4px;
+.short > :is(p, ul) + p {
+  margin-top: 8px;
   color: var(--tisty-soft);
 }
 

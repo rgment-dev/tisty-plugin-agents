@@ -22,6 +22,7 @@ import {
   folderPage,
   holding,
   paper,
+  skillRow,
 } from "../folder.ts";
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
@@ -109,7 +110,7 @@ describe("what an assistant asks to make", () => {
 });
 
 const files = (many: number) => ({
-  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), memories: [] },
+  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), fresh: 0, memories: [] },
 });
 
 describe("files that wait to be brought", () => {
@@ -150,8 +151,9 @@ describe("files that wait to be brought", () => {
   });
 });
 
+const falls = (id: string, left = false) => ({ id, name: id, left, readers: ["Codex", "Gemini"] });
 const short = {
-  "agents.getReaders": { readers: [], short: [{ id: "tidy", name: "tidy", readers: ["Codex", "Gemini"] }] },
+  "agents.getReaders": { readers: [], short: [falls("tidy")] },
 };
 
 const OUTSIDE = { kind: "outside", gone: false, mine: true } as const;
@@ -213,6 +215,76 @@ describe("files that changed outside Tisty", () => {
   it("are looked for only in what this computer writes", async (t) => {
     const { mine } = await folderPage(t, outside);
     assert.deepEqual(sent(mine, "agents.get"), [{ id: "style" }, { id: "seeds" }]);
+  });
+
+  it("are looked for once the page had the time to show, which Tisty gives it when it stops reading", async (t) => {
+    const at = { read: 0, looked: 0 };
+    await folderPage(t, {
+      "agents.getMeters": () => {
+        at.read = Date.now();
+        return { hooks: [], skills: [], countsSkills: false };
+      },
+      "agents.get": () => {
+        at.looked ||= Date.now();
+        return doc({});
+      },
+    });
+    assert.ok(at.looked - at.read >= 250, `${at.looked - at.read} ms`);
+  });
+
+  it("are told as they are found, and before the files that skills carry along are looked at", async (t) => {
+    const asked: string[] = [];
+    let answers = () => {};
+    const held = new Promise<void>((done) => {
+      answers = done;
+    });
+    const { mine, frame } = await folderPage(t, {
+      ...holding(
+        [
+          skillRow("bees", { id: "photo", name: "bees/photo.txt" }),
+          skillRow("bees", { id: "bees" }),
+          row("style", { label: "Style" }),
+        ],
+        [paper("photo", "all"), paper("bees", "all"), paper("style", "all")],
+      ),
+      "agents.get": async ({ id }: { id: string }) => {
+        asked.push(id);
+        if (id === "photo") await held;
+        return doc({ label: id, places: [place(id === "style" ? { state: OUTSIDE } : {})] });
+      },
+    });
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
+    assert.deepEqual(asked, ["bees", "style", "photo"]);
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    answers();
+    await quiet(mine);
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
+  });
+
+  it("leave no assistant said to be kept up when one is settled, until the rest is looked at again", async (t) => {
+    const world = { style: OUTSIDE as object, held: Promise.resolve() };
+    let answers = () => {};
+    const { mine, frame, askedToOpen } = await folderPage(t, {
+      ...holding(
+        [row("style", { label: "Style" }), row("late", { label: "Late" })],
+        [paper("style", "all"), paper("late", "all")],
+      ),
+      "agents.get": async ({ id }: { id: string }) => {
+        if (id === "late") await world.held;
+        return doc({ label: id, places: [place((id === "style" ? { state: world.style } : {}) as object)] });
+      },
+    });
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    world.style = { kind: "synced" };
+    world.held = new Promise((done) => {
+      answers = done;
+    });
+    await askedToOpen(null);
+    assert.equal(await count(frame, ".waits"), 0);
+    assert.deepEqual(await kept(frame), ["", "Paused"]);
+    answers();
+    await quiet(mine);
+    assert.deepEqual(await kept(frame), ["Kept up to date", "Paused"]);
   });
 
   it("are looked for again when the folder changes", async (t) => {
@@ -304,6 +376,73 @@ describe("skills some assistant does not get", () => {
     await says(frame, "Read today by Codex, Gemini.");
     await press("tidy");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "tidy" }]);
+  });
+
+  for (const [name, answer] of [
+    ["Give them to all", "give"],
+    ["Leave them as they are", "leave"],
+  ] as const) {
+    it(`are settled at once with «${name}», but for the ones already left`, async (t) => {
+      const all = { readers: [], short: [falls("tidy"), falls("old", true), falls("plan")] };
+      const { mine, press } = await folderPage(t, { "agents.getReaders": all });
+      await press(name);
+      assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy", "plan"], answer }]);
+    });
+
+    it(`say why «${name}» was denied`, async (t) => {
+      const { mine, frame, press } = await folderPage(t, { ...short, "agents.resolveShort": no });
+      await press(name);
+      assert.equal(called(mine, "agents.resolveShort")[0]?.refused, "denied");
+      await alerted(frame, "main");
+    });
+  }
+
+  it("are not said once all were left", async (t) => {
+    const all = { readers: [], short: [falls("tidy", true)] };
+    const { frame } = await folderPage(t, { "agents.getReaders": all });
+    assert.equal(await count(frame, ".waits"), 0);
+  });
+
+  it("are settled two hundred at a time, as many as Tisty takes", async (t) => {
+    const all = Array.from({ length: 230 }, (_, at) => falls(`s${at}`));
+    const { mine, press } = await folderPage(t, {
+      "agents.getReaders": { readers: [], short: all },
+    });
+    await press("Leave them as they are");
+    const [asked] = sent(mine, "agents.resolveShort") as [{ ids: readonly string[] }];
+    assert.equal(asked.ids.length, 200);
+  });
+
+  it("leave nothing asked once there is none to review, so what fails is said", async (t) => {
+    const { mine, frame, press } = await folderPage(
+      t,
+      { "agents.setSync": no },
+      { open: "short" },
+    );
+    assert.equal(await count(frame, "dialog[open]"), 0);
+    await press("Stop syncing");
+    assert.equal(called(mine, "agents.setSync")[0]?.refused, "denied");
+    await alerted(frame, "main");
+  });
+
+  it("are reviewed in a window of their own, which shuts once they are settled", async (t) => {
+    let left = false;
+    const { mine, frame, inside } = await folderPage(
+      t,
+      {
+        "agents.getReaders": () => ({ readers: [], short: [falls("tidy", left)] }),
+        "agents.resolveShort": () => {
+          left = true;
+          return { answer: "done" as const };
+        },
+      },
+      { open: "short" },
+    );
+    assert.equal(await count(frame, "dialog[open]"), 1);
+    await inside("Leave them as they are").click();
+    await quiet(mine);
+    assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy"], answer: "leave" }]);
+    assert.equal(await count(frame, "dialog[open]"), 0);
   });
 
   it("are given to all", async (t) => {

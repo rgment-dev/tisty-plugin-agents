@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { refuses } from "../../sdk/simulated.mjs";
 import {
   asked,
   button,
@@ -106,9 +107,27 @@ describe("trying a hook once", () => {
     await says(frame, "Nothing in Ubuntu runs a .py script");
   });
 
-  it("is not offered when nothing here runs it", async (t) => {
-    const { frame, press } = await card(t, { shown, hooked: hookLook({ needs: "py" }) });
+  it("is offered though nothing here runs it, and then says which kind of script is missing", async (t) => {
+    const { frame, press } = await card(
+      t,
+      { shown, hooked: hookLook({ needs: "py" }) },
+      { answers: { "agents.runHook": refuses("missing") } },
+    );
     await press("Verify");
-    assert.equal(await offered(frame, "Try it once"), false);
+    await press("Try it once");
+    await says(frame, "Nothing on this computer runs a .py script");
+    assert.equal(await count(frame, "[role=alert]"), 0);
+  });
+
+  it("says it is not here when what is missing is the hook", async (t) => {
+    const { frame, press } = await card(
+      t,
+      { shown },
+      { answers: { "agents.runHook": refuses("missing") } },
+    );
+    await press("Verify");
+    await press("Try it once");
+    await eventually(async () => (await count(frame, "[role=alert]")) === 1, "it is told");
+    assert.equal(await count(frame, STATUS), 0);
   });
 });

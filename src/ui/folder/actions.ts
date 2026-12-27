@@ -1,4 +1,4 @@
-import type { AgentDraft, AgentLeaning, AgentWhom } from "tisty-api";
+import type { AgentDraft, AgentLeaning, AgentWhom, ShortAnswer } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
 import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
@@ -10,6 +10,8 @@ export interface FolderActions {
   ask(what: Asks | null): void;
   openDoc(id: string): void;
   openImport(): void;
+  /** Looks for what is new in the files of the assistants; where it may not bring them, it only keeps them up. */
+  lookAgain(): void;
   openSettings(): void;
   makeSkill(asked: NewSkill, everyone: boolean): Promise<boolean>;
   makeHook(asked: NewHook): Promise<boolean>;
@@ -18,6 +20,7 @@ export interface FolderActions {
   runSync(): void;
   setSync(on: boolean, agent?: string): void;
   giveAll(id: string): void;
+  resolveShort(ids: readonly string[], answer: ShortAnswer): void;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
   resolveDraft(draft: AgentDraft, leaning: AgentLeaning): void;
   /** Thinks of whom the skill to make is for. */

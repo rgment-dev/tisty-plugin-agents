@@ -71,7 +71,12 @@
     {
       "id": "ui.commands",
       "required": true,
-      "why": "Make a new rule, skill or hook from the sidebar."
+      "why": "Make a new rule, skill or hook from the sidebar, and run what the menu of the folder offers."
+    },
+    {
+      "id": "ui.bars",
+      "required": true,
+      "why": "Add to the menu of the AGENTS folder what syncs, pauses or brings the files of your assistants."
     },
     {
       "id": "ui.open",
@@ -118,6 +123,108 @@
       {
         "id": "hook-new",
         "title": "New hook"
+      },
+      {
+        "id": "skills-short",
+        "title": "Skills Claude Code does not get"
+      },
+      {
+        "id": "skills-idle",
+        "title": "Skills not used in 30 days"
+      },
+      {
+        "id": "tisty-own",
+        "title": "Tisty's skills and hooks"
+      },
+      {
+        "id": "import",
+        "title": "Bring another file"
+      },
+      {
+        "id": "look-again",
+        "title": "Look again"
+      },
+      {
+        "id": "sync-all",
+        "title": "Sync"
+      },
+      {
+        "id": "sync-stop",
+        "title": "Stop syncing"
+      },
+      {
+        "id": "agent-pause",
+        "title": "Pause sync with an agent"
+      },
+      {
+        "id": "agent-resume",
+        "title": "Resume sync with an agent"
+      }
+    ],
+    "bars": [
+      {
+        "id": "sync-all",
+        "title": "Sync",
+        "where": "folder",
+        "command": "sync-all",
+        "icon": "refresh",
+        "when": {
+          "agents": "root",
+          "syncs": false
+        }
+      },
+      {
+        "id": "sync-stop",
+        "title": "Stop syncing",
+        "where": "folder",
+        "command": "sync-stop",
+        "icon": "pause",
+        "when": {
+          "agents": "root",
+          "syncs": true
+        }
+      },
+      {
+        "id": "look-again",
+        "title": "Look again",
+        "where": "folder",
+        "command": "look-again",
+        "icon": "refresh",
+        "when": {
+          "agents": "root"
+        }
+      },
+      {
+        "id": "import",
+        "title": "Bring another file",
+        "where": "folder",
+        "command": "import",
+        "icon": "download",
+        "when": {
+          "agents": "assistant"
+        }
+      },
+      {
+        "id": "agent-pause",
+        "title": "Pause sync with {name}",
+        "where": "folder",
+        "command": "agent-pause",
+        "icon": "pause",
+        "when": {
+          "agents": "assistant",
+          "syncs": true
+        }
+      },
+      {
+        "id": "agent-resume",
+        "title": "Resume sync with {name}",
+        "where": "folder",
+        "command": "agent-resume",
+        "icon": "refresh",
+        "when": {
+          "agents": "assistant",
+          "syncs": false
+        }
       }
     ],
     "trees": [
@@ -126,7 +233,7 @@
         "root": "agents",
         "folder": { "title": "Agents" },
         "page": "folder.html",
-        "opens": ["skill", "skill-here", "hook", "found"],
+        "opens": ["skill", "skill-here", "hook", "found", "short", "idle"],
         "hides": ["new-folder", "rename", "move", "pack"],
         "sections": [
           {
@@ -148,6 +255,16 @@
             "id": "rules-memory",
             "title": "Rules and memory",
             "icon": "brain"
+          },
+          {
+            "id": "memory",
+            "title": "Memory",
+            "icon": "brain"
+          },
+          {
+            "id": "tisty",
+            "title": "From Tisty",
+            "icon": "bolt"
           }
         ],
         "states": [
@@ -175,6 +292,21 @@
             "id": "hook-off",
             "title": "Does not run here",
             "tone": "off"
+          },
+          {
+            "id": "own-on",
+            "title": "On",
+            "tone": "ok"
+          },
+          {
+            "id": "own-asks",
+            "title": "Needs you: open it to see",
+            "tone": "waits"
+          },
+          {
+            "id": "own-off",
+            "title": "Off",
+            "tone": "off"
           }
         ],
         "notes": [
@@ -189,6 +321,14 @@
           {
             "id": "only",
             "title": "only {name}"
+          },
+          {
+            "id": "count",
+            "title": "{name}"
+          },
+          {
+            "id": "memory-waiting",
+            "title": "memory not brought in"
           }
         ],
         "actions": [
@@ -211,6 +351,26 @@
             "id": "hook-new",
             "title": "New hook",
             "command": "hook-new"
+          },
+          {
+            "id": "skills-short",
+            "title": "Not reaching Claude Code",
+            "command": "skills-short"
+          },
+          {
+            "id": "skills-idle",
+            "title": "Skills not used in 30 days",
+            "command": "skills-idle"
+          },
+          {
+            "id": "tisty-own",
+            "title": "Skills and hooks",
+            "command": "tisty-own"
+          },
+          {
+            "id": "import",
+            "title": "Bring it",
+            "command": "import"
           }
         ]
       }

@@ -5,8 +5,8 @@ import { asked, becomes, card, DOC, doc, factOf, onScreen, place, says, sent } f
 describe("a rule", () => {
   it("says who reads it, its path, size, copies and format", async (t) => {
     const copies = [
-      { copy: 1, bytes: 1, pinned: false },
-      { copy: 2, bytes: 1, pinned: false },
+      { copy: 1, bytes: 1, pinned: false, savedAt: null },
+      { copy: 2, bytes: 1, pinned: false, savedAt: null },
     ];
     const shown = doc({ places: [place({ readers: ["Claude Code", "Codex"], copies })] });
     const { mine, frame, press } = await card(t, { shown });

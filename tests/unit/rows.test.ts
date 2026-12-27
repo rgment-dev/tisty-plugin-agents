@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
-import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
+import { fitting, hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, like, meter, row, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
@@ -17,6 +17,11 @@ const tree = (over: Partial<Seen> = {}) =>
     home: null,
     makes: NONE,
     forAll: "All your agents",
+    opens: false,
+    brings: false,
+    short: 0,
+    idle: [],
+    memories: [],
     ...over,
   });
 
@@ -44,12 +49,13 @@ describe("the skills of the sidebar", () => {
       {
         kind: "group",
         name: "Tidy up",
+        note: { id: "all" },
         rows: [
           { kind: "doc", id: "head" },
           { kind: "doc", id: "extra" },
         ],
       },
-      { kind: "doc", id: "lone", note: { id: "all" } },
+      { kind: "doc", id: "lone", icon: "puzzle", note: { id: "all" } },
     ]);
   });
 
@@ -318,7 +324,7 @@ describe("the folders of the sidebar", () => {
         {
           kind: "section",
           id: "skills",
-          rows: [{ kind: "doc", id: "s", note: { id: "all" } }],
+          rows: [{ kind: "doc", id: "s", icon: "puzzle", note: { id: "all" } }],
         },
         {
           kind: "section",
@@ -333,12 +339,73 @@ describe("the folders of the sidebar", () => {
     });
   });
 
+  it("puts what a folder of another computer holds in a section for each kind, however deep", () => {
+    const rows = [
+      row("r", { everyone: false }),
+      row("m", { everyone: false, kind: "memory" }),
+      skill("s", "tidy/SKILL.md", { everyone: false, skill: "tidy" }),
+    ];
+    const folders = [folder("work", "root"), folder("claude", "work"), folder("codex", "work")];
+    const docs = ["r", "m", "s"].map((id) => docCard(id, "claude"));
+    assert.deepStrictEqual(tree({ state: state({ folder: "root" }), rows, folders, docs }).at(-1), {
+      kind: "folder",
+      id: "work",
+      rows: [
+        {
+          kind: "folder",
+          id: "claude",
+          rows: [
+            { kind: "section", id: "rules", rows: [{ kind: "doc", id: "r" }] },
+            {
+              kind: "section",
+              id: "skills",
+              rows: [{ kind: "doc", id: "s", icon: "puzzle", note: { id: "all" } }],
+            },
+            { kind: "section", id: "memory", rows: [{ kind: "doc", id: "m" }] },
+          ],
+        },
+        { kind: "folder", id: "codex", rows: [] },
+      ],
+    });
+  });
+
+  it("puts the rules and the memory of an assistant of this computer in sections of their own", () => {
+    const rows = [
+      row("r", { everyone: false }),
+      row("m", { everyone: false, kind: "memory" }),
+      skill("s", "tidy/SKILL.md", { everyone: false, skill: "tidy" }),
+    ];
+    const docs = rows.map(({ id }) => docCard(id, "claude"));
+    const mine = tree({ rows, folders: [folder("claude", "mine")], docs, home: "mine" }).at(-1);
+    assert.deepStrictEqual(sectionIn(mine?.rows ?? [], "rules-memory")?.rows, [
+      {
+        kind: "folder",
+        id: "claude",
+        rows: [
+          { kind: "section", id: "rules", rows: [{ kind: "doc", id: "r" }] },
+          { kind: "section", id: "memory", rows: [{ kind: "doc", id: "m" }] },
+        ],
+      },
+    ]);
+  });
+
+  it("leaves to Tisty a folder with one kind alone, or with a document that carries none", () => {
+    const seen = {
+      state: state({ folder: "root" }),
+      rows: [row("r", { everyone: false }), row("m", { everyone: false, kind: "memory" })],
+      folders: [folder("work", "root")],
+    };
+    assert.deepStrictEqual(tree({ ...seen, docs: [docCard("r", "work")] }), []);
+    const plain = ["r", "m", "note"].map((id) => docCard(id, "work"));
+    assert.deepStrictEqual(tree({ ...seen, docs: plain }), []);
+  });
+
   it("keeps apart the files of one skill kept in two folders", () => {
     const rows = ["a", "b"].map((file) => skill(file, `tidy/${file}.md`, { skill: "tidy" }));
     const docs = [docCard("a", "claude"), docCard("b", "codex")];
     assert.deepStrictEqual(sectionIn(tree({ rows, docs }), "skills")?.rows.slice(0, 2), [
-      { kind: "doc", id: "a", note: { id: "all" } },
-      { kind: "doc", id: "b", note: { id: "all" } },
+      { kind: "doc", id: "a", icon: "puzzle", note: { id: "all" } },
+      { kind: "doc", id: "b", icon: "puzzle", note: { id: "all" } },
     ]);
   });
 
@@ -354,19 +421,117 @@ describe("how much Tisty takes at once", () => {
   const count = (rows: readonly TreeRow[]): number =>
     rows.reduce((sum, one) => sum + 1 + (one.rows ? count(one.rows) : 0), 0);
 
-  it("cuts at 500 rows, counting those inside others", () => {
-    assert.equal(fitting(docs(600)).length, 500);
+  it("cuts at the most rows it takes, counting those inside others", () => {
+    assert.equal(fitting(docs(MOST_ROWS + 100)).length, MOST_ROWS);
     const nested: TreeRow[] = [
-      { kind: "section", id: "rules", rows: docs(600) },
+      { kind: "section", id: "rules", rows: docs(MOST_ROWS + 100) },
       { kind: "doc", id: "after" },
     ];
-    assert.equal(count(fitting(nested)), 500);
+    assert.equal(count(fitting(nested)), MOST_ROWS);
     assert.equal(fitting(nested).length, 1);
   });
 
-  it("cuts further until it weighs at most 64 KB", () => {
-    const kept = fitting(docs(400, 300));
-    assert.equal(kept.length, 125);
-    assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= 64 * 1024);
+  it("cuts further until it weighs no more than it takes", () => {
+    const kept = fitting(docs(4000, 300));
+    assert.equal(kept.length, 1250);
+    assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= MOST_BYTES);
+  });
+});
+
+describe("the rows that lead somewhere", () => {
+  const mine = folder("mine", "root");
+  const claude = folder("claude", "mine");
+  const home = { home: "mine", state: state({ home: "mine" }), folders: [mine, claude] };
+  const memory = { kind: "action", id: "import", note: { id: "memory-waiting" } };
+
+  it("says over the skills of this computer how many nobody used, and counts no others", () => {
+    const here = skill("here", "plan/SKILL.md", { everyone: false });
+    const all = skill("all", "tidy/SKILL.md");
+    const rows = tree({
+      ...home,
+      opens: true,
+      rows: [here, all],
+      idle: [here, all],
+      docs: [docCard("here", "mine"), docCard("all", "g")],
+    });
+    const own = rows.find((one) => one.kind === "folder" && one.id === "mine");
+    like(sectionIn(own?.rows ?? [], "skills")?.rows, [
+      { kind: "action", id: "skills-idle", note: { id: "count", name: "1" } },
+      { kind: "doc", id: "here" },
+    ]);
+  });
+
+  it("goes in the folder of the assistant whose memory waits, first and though it is empty", () => {
+    const rows = tree({ ...home, brings: true, memories: ["claude"] });
+    const own = rows.find((one) => one.kind === "folder" && one.id === "mine");
+    assert.deepStrictEqual(sectionIn(own?.rows ?? [], "rules-memory")?.rows, [
+      { kind: "folder", id: "claude", rows: [memory] },
+    ]);
+  });
+
+  it("lead to Tisty's own skills and hooks with how they stand, and to nothing where there is none", () => {
+    const of = (own: "asks" | null) => sectionIn(tree({ opens: true, state: state({ own }) }), "tisty");
+    assert.deepStrictEqual(of("asks")?.rows, [
+      { kind: "action", id: "tisty-own", state: "own-asks" },
+    ]);
+    assert.equal(of(null), undefined);
+  });
+
+  it("says no skill to review where there is none for all", () => {
+    assert.equal(sectionIn(tree({ opens: true, short: 2 }), "skills"), undefined);
+  });
+});
+
+const every = (rows: readonly TreeRow[]): TreeRow[] =>
+  rows.flatMap((one) => [one, ...every(one.rows ?? [])]);
+const deep = (rows: readonly TreeRow[]): number =>
+  Math.max(0, ...rows.map((one) => 1 + deep(one.rows ?? [])));
+
+describe("what Tisty takes of a tree", () => {
+  const folders = [
+    folder("g", "root", "Global"),
+    folder("mine", "root"),
+    folder("claude", "mine"),
+    folder("tests", "claude"),
+    folder("theirs", "root"),
+    folder("codex", "theirs"),
+    folder("inner", "codex"),
+  ];
+  const home = { home: "mine", state: state({ home: "mine" }), folders };
+
+  it("names a document for all once, though it is in a folder of this computer", () => {
+    for (const kind of ["rule", "skill"] as const) {
+      const rows = [
+        row("all", { kind, name: "all/SKILL.md" }),
+        row("own", { everyone: false }),
+        row("memory", { kind: "memory", everyone: false }),
+      ];
+      const docs = rows.map(({ id }) => docCard(id, "claude"));
+      const ids = every(tree({ ...home, rows, docs })).flatMap((one) =>
+        one.kind === "doc" ? [one.id] : [],
+      );
+      assert.equal(ids.filter((id) => id === "all").length, 1, kind);
+      assert.ok(ids.includes("memory"), kind);
+    }
+  });
+
+  it("goes no deeper than Tisty takes, with folders inside folders and skills of several files", () => {
+    const kinds = (at: string) => [
+      row(`${at}-rule`, { everyone: false }),
+      row(`${at}-memory`, { kind: "memory", everyone: false }),
+      skill(`${at}-head`, `${at}/SKILL.md`, { everyone: false }),
+      skill(`${at}-notes`, `${at}/notes.md`, { everyone: false }),
+    ];
+    const held = ["claude", "tests", "codex", "inner"];
+    const rows = tree({
+      ...home,
+      brings: true,
+      memories: held,
+      rows: held.flatMap(kinds),
+      docs: held.flatMap((at) => kinds(at).map(({ id }) => docCard(id, at))),
+    });
+    assert.equal(deep(rows), MOST_LEVELS);
+    const codex = every(rows).find((one) => one.kind === "folder" && one.id === "codex");
+    assert.ok(sectionIn(codex?.rows ?? [], "memory"));
   });
 });

@@ -6,8 +6,10 @@ import {
   awaitingIn,
   type FolderRead,
   type FoundHook,
+  inTurn,
   type NewHook,
   type NewSkill,
+  stillShort,
   writtenHere,
 } from "../core/folder.ts";
 import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
@@ -25,7 +27,7 @@ export async function readFolder(): Promise<FolderRead> {
       (drafts) => ({ drafts }),
       (why: unknown) => ({ drafts: [], draftsFailed: why }),
     ),
-    orElse(call("agents.getWaiting", {}), { files: null, memories: [] }),
+    orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
   ]);
@@ -37,23 +39,34 @@ export async function readFolder(): Promise<FolderRead> {
     docs: docs.filter((one) => !one.archived && !one.pageOf),
     ...drafts,
     filesWaiting: waiting.files?.length ?? 0,
+    filesNew: waiting.fresh,
     memoriesWaiting: waiting.memories,
-    short: readers.short,
+    short: stillShort(readers.short),
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
   };
 }
 
-/** Which documents wait for the person, and why. Tisty tells it of one at a time. */
-export async function readAwaited(read: FolderRead): Promise<Awaited> {
+/** Which documents wait for the person, and why. Tisty tells it of one at a time, so each change is told as it is found. */
+export async function readAwaited(
+  read: FolderRead,
+  before: Awaited | null,
+  tell: (sofar: Awaited) => void,
+): Promise<Awaited> {
   const docs: Awaiting[] = [];
+  const rest = new Map(before?.docs.map((one) => [one.id, one]));
   let isWhole = true;
-  for (const { id } of writtenHere(read)) {
+  // Once one is settled, that none waits rests on the others, which are still to be looked at again.
+  let stands = before?.isWhole ?? false;
+  for (const { id } of inTurn(writtenHere(read))) {
     try {
       const doc = await agentDoc(id);
       const found = doc && awaitingIn(id, doc);
       if (found) docs.push(found);
+      const waited = rest.delete(id);
+      if (waited && !found) stands = false;
+      if (waited || found) tell({ docs: [...docs, ...rest.values()], isWhole: stands });
     } catch {
       isWhole = false;
     }
@@ -74,4 +87,3 @@ export const makeSkill = (asked: NewSkill, everyone: boolean) =>
   call("agents.createSkill", { ...asked, everyone });
 export const makeHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
 export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });
-export const openImport = () => call("agents.openImport", {});

@@ -5,6 +5,7 @@ import type {
   AgentWaits,
   AgentWhom,
   HookEntry,
+  ShortAnswer,
   TistyMethods,
 } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
@@ -64,6 +65,12 @@ export const setTrigger = (id: string, print: string, trigger: Trigger) =>
 /** Pauses or resumes the files of an assistant, or of all. */
 export const setSync = (on: boolean, agent?: string) =>
   call("agents.setSync", agent === undefined ? { on } : { on, agent });
+/** Opens Tisty's window to bring files: looking again, with what is new already marked. */
+export const openImport = () => call("agents.openImport", {});
+export const lookAgain = () => call("agents.openImport", { again: true });
+/** Gives them to every assistant, or leaves them as they are and asks no more. */
+export const resolveShort = (ids: readonly string[], answer: ShortAnswer) =>
+  call("agents.resolveShort", { ids, answer });
 export const runSync = () => call("agents.runSync", {});
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>
   call("agents.setHookEntry", { id, agent, path, do: what });

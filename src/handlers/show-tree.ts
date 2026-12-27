@@ -14,6 +14,8 @@ async function show(): Promise<void> {
   const read = await readSidebar(makesHooks);
   await drawTree({
     ...read,
+    opens: runs && opens,
+    brings: runs && permissions.includes("agents.import"),
     makes: { rules: writes, skills: writes && opens, hooks: runs && makesHooks && opens },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });

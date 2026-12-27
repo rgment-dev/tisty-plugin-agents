@@ -1,4 +1,4 @@
-import type { AgentDraft, AgentLeaning, SkillReader, SkillShort } from "tisty-api";
+import type { AgentDraft, AgentLeaning, SkillReader } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
 import { type Awaiting, filesChanged, WHYS, type Why } from "../../core/folder.ts";
@@ -7,6 +7,7 @@ import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Folding } from "../folding.ts";
 import { notice } from "../notice.ts";
 import { button, unread } from "../parts.ts";
+import { shortSkills } from "./short.ts";
 
 const NAMED: Record<Exclude<AgentDraft["kind"], "memory">, Word> = {
   rule: "agentDraftRule",
@@ -47,42 +48,6 @@ function draftBox({ act }: FolderWith, fold: Folding) {
         },
       ],
     });
-  };
-}
-
-/** The skills for all that some assistant does not get, each with a way to give it to all. */
-function shortSkills({ act }: FolderWith) {
-  const title = made("p", { className: "about" });
-  const why = made("p");
-  const rows = each(
-    ({ id }: SkillShort) => id,
-    ({ id }) => {
-      const open = button("link", () => act.openDoc(id));
-      const readers = made("small");
-      const give = button("action", () => act.giveAll(id));
-      const one = made("li");
-      return ({ name, readers: all }: SkillShort, { rights, busy, words }: FolderNow) => {
-        say(readers, all.length > 0 ? words.fill("skillsShortReads", all.join(", ")) : "");
-        place(one, [
-          open.draw({ label: name }),
-          readers,
-          rights.write
-            ? give.draw({ label: words.t("skillGiveAll"), disabled: busy })
-            : null,
-        ]);
-        return one;
-      };
-    },
-  );
-  const list = made("ul");
-  const one = made("div", { className: "short" }, title, why, list);
-  return (now: FolderNow): HTMLElement | null => {
-    const { short } = now.read;
-    if (short.length === 0) return null;
-    say(title, now.words.t("skillsShortTitle"));
-    say(why, now.words.t("skillsShortWhy"));
-    place(list, rows(short, now));
-    return one;
   };
 }
 

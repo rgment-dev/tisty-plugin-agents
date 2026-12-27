@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { TreeRow } from "tisty-api";
-import { ASKS } from "../../src/core/folder.ts";
-import { hookState, treeOf } from "../../src/core/tree.ts";
+import type { AgentsState, TreeRow } from "tisty-api";
+import { ASKS, IDLE } from "../../src/core/folder.ts";
+import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, meter, row, state } from "../samples.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -14,24 +14,39 @@ const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
 const KINDS = ["rule", "skill", "hook"] as const;
+const THEIRS = [
+  row("their-rule", { everyone: false }),
+  row("their-memory", { everyone: false, kind: "memory" }),
+];
 const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
-const full = () =>
+const full = (own: AgentsState["own"] = "on") =>
   treeOf({
-    state: state({ home: "mine" }),
-    rows: KINDS.flatMap((kind) =>
-      levelsOf(kind).flatMap((level) => [
-        row(`${kind}-${level}`, { kind, level }),
-        row(`${kind}-${level}-here`, { kind, level, everyone: false }),
-      ]),
-    ),
+    state: state({ home: "mine", folder: "root", own }),
+    rows: [
+      ...KINDS.flatMap((kind) =>
+        levelsOf(kind).flatMap((level) => [
+          row(`${kind}-${level}`, { kind, level }),
+          row(`${kind}-${level}-here`, { kind, level, everyone: false }),
+        ]),
+      ),
+      ...THEIRS,
+    ],
     hooks: [{ hook: hook("guard"), look: hookLook({ state: "registered" }) }],
-    folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
-    docs: KINDS.flatMap((kind) =>
-      levelsOf(kind).map((level) => docCard(`${kind}-${level}-here`, "mine")),
-    ),
+    folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine"), folder("theirs", "root")],
+    docs: [
+      ...KINDS.flatMap((kind) =>
+        levelsOf(kind).map((level) => docCard(`${kind}-${level}-here`, "mine")),
+      ),
+      ...THEIRS.map(({ id }) => docCard(id, "theirs")),
+    ],
     home: "mine",
     makes: { rules: true, skills: true, hooks: true },
     forAll: "All your agents",
+    opens: true,
+    brings: true,
+    short: 2,
+    idle: [row("skill-claude-here", { kind: "skill", level: "claude", everyone: false })],
+    memories: ["claude"],
   });
 
 const every = (rows: readonly TreeRow[]): TreeRow[] =>
@@ -42,9 +57,9 @@ describe("what the manifest declares", () => {
     const rows = every(full());
     const sections = rows.flatMap((one) => (one.kind === "section" ? [one.id] : []));
     const actions = rows.flatMap((one) =>
-      one.kind === "section" && one.add ? [one.add.action] : [],
+      one.kind === "action" ? [one.id] : one.add ? [one.add.action] : [],
     );
-    const notes = rows.flatMap((one) => (one.kind === "doc" && one.note ? [one.note.id] : []));
+    const notes = rows.flatMap((one) => (one.note ? [one.note.id] : []));
     assert.deepStrictEqual([...new Set(sections)].sort(), ids(tree.sections).sort());
     assert.deepStrictEqual([...new Set(actions)].sort(), ids(tree.actions).sort());
     assert.deepStrictEqual([...new Set(notes)].sort(), ids(tree.notes).sort());
@@ -56,19 +71,25 @@ describe("what the manifest declares", () => {
       hookState({ ...seen, look: null }),
       hookState({ ...seen, look: hookLook({ state: "waiting" }) }),
       hookState({ ...seen, hook: hook("h", { state: "away" }) }),
+      ...(["on", "asks", "off"] as const).flatMap((own) =>
+        every(full(own)).flatMap((one) => (one.kind === "action" && one.state ? [one.state] : [])),
+      ),
     ];
     assert.deepStrictEqual(states.sort(), ids(tree.states).sort());
   });
 
   it("runs a command for each action, titled in each language", () => {
     const commands = ids(contributes.commands).sort();
-    const run = tree.actions.map((one: { command: string }) => one.command).sort();
-    assert.deepStrictEqual(run, commands);
+    const run = [...tree.actions, ...contributes.bars].map(
+      (one: { command: string }) => one.command,
+    );
+    assert.deepStrictEqual([...new Set(run)].sort(), commands);
     for (const tongue of ["en", "es", "fr"]) {
       const said = JSON.parse(read(`locales/${tongue}.json`));
       assert.deepStrictEqual(Object.keys(said.commands).sort(), commands, tongue);
-      if (tongue !== "en")
-        assert.deepStrictEqual(
+      if (tongue === "en") continue;
+      assert.deepStrictEqual(Object.keys(said.bars).sort(), ids(contributes.bars).sort(), tongue);
+      assert.deepStrictEqual(
           Object.keys(said.trees.agents.actions).sort(),
           ids(tree.actions).sort(),
           tongue,
@@ -77,7 +98,12 @@ describe("what the manifest declares", () => {
   });
 
   it("lets its commands open the page at every window it has", () => {
-    assert.deepStrictEqual([...tree.opens].sort(), [...ASKS].sort());
+    assert.deepStrictEqual([...tree.opens].sort(), [...ASKS, IDLE].sort());
+  });
+
+  it("tells as much as Tisty takes at once, and no more", () => {
+    const { tree_rows, tree_bytes, tree_levels } = JSON.parse(read("sdk/rules.json")).limits;
+    assert.deepEqual([MOST_ROWS, MOST_BYTES, MOST_LEVELS], [tree_rows, tree_bytes, tree_levels]);
   });
 
   it("leaves to the person whether locked documents are read", () => {

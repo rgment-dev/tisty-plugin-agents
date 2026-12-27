@@ -18,9 +18,9 @@ import {
 
 const PATH = "{home}/.claude/CLAUDE.md";
 const copies = [
-  { copy: 1, bytes: 10, pinned: true },
-  { copy: 2, bytes: 20, pinned: false },
-  { copy: 3, bytes: 30, pinned: false },
+  { copy: 1, bytes: 10, pinned: true, savedAt: null },
+  { copy: 2, bytes: 20, pinned: false, savedAt: null },
+  { copy: 3, bytes: 30, pinned: false, savedAt: null },
 ];
 const kept = () => ({ shown: doc({ places: [place({ copies })] }) });
 const items = (frame: Frame) => frame.locator("li").allTextContents();
@@ -37,6 +37,24 @@ describe("the kept copies of a file", () => {
       "copy #2 · 20 BSeePut back in the file",
       "the original, before Tisty · 10 B · never expiresSeePut back in the file",
     ]);
+  });
+
+  it("say when each was kept, and their number only where that is not known", async (t) => {
+    const at = (copy: number, savedAt: string | null, pinned = false) => ({
+      copy,
+      bytes: 10,
+      pinned,
+      savedAt,
+    });
+    const dated = [at(1, "2026-06-01T09:05:00Z", true), at(2, "2026-06-02T09:05:00Z"), at(3, null)];
+    const { frame, press } = await card(t, {
+      shown: doc({ places: [place({ copies: dated })] }),
+    });
+    await press("See");
+    const [third, second, first] = await items(frame);
+    assert.match(third ?? "", /^copy #3 · 10 B/);
+    assert.match(second ?? "", /^\w+, Jun 2 .*:05.* · 10 B/);
+    assert.match(first ?? "", /^the original, before Tisty · \w+, Jun 1 .*:05.* · 10 B · never expires/);
   });
 
   it("reads one and puts it back over the file", async (t) => {

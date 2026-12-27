@@ -129,7 +129,7 @@ describe("told again while the person is in it", () => {
   });
 
   it("leaves a kept copy where it was scrolled to, and what is selected in it", async (t) => {
-    const copies = [{ copy: 1, bytes: 10, pinned: false }];
+    const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
     const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [place({ copies })], ...over });
     const one = await card(
       t,
@@ -169,7 +169,7 @@ describe("told again while the person is in it", () => {
   });
 
   it("keeps the copies open, and Escape shuts them and gives the focus back", async (t) => {
-    const copies = [{ copy: 1, bytes: 10, pinned: false }];
+    const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
     const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [place({ copies })], ...over });
     const one = await card(t, { shown: shown() });
     const { frame, shut } = one;
@@ -184,7 +184,7 @@ describe("told again while the person is in it", () => {
   });
 
   it("leaves nothing of the first document open on another, where Escape does nothing", async (t) => {
-    const copies = [{ copy: 1, bytes: 10, pinned: false }];
+    const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
     const skill = skillDoc({ places: [outside({ copies, folder: "{home}/.claude/skills" })] });
     const byId = (world: World) => ({
       "agents.get": ({ id }: { id: string }) => (id === DOC ? world.shown : skill),
@@ -228,7 +228,7 @@ async function waiting(t: TestContext) {
   const pending = new Promise<{ answer: "declined" }>((done) => {
     answer = () => done({ answer: "declined" });
   });
-  const copies = [{ copy: 1, bytes: 10, pinned: false }];
+  const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
   const places = [outside({ copies, folder: "{home}/.claude/skills" })];
   const shown = skillDoc({ here: "applied", places });
   const one = await card(

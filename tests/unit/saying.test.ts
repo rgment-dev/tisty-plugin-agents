@@ -186,12 +186,12 @@ describe("figures and refusals in words", () => {
   });
 
   it("says that they are copies where no label does", () => {
-    const kept = { copy: 1, bytes: 9, pinned: false };
+    const kept = { copy: 1, bytes: 9, pinned: false, savedAt: null };
     const es = wordsIn("es");
     assert.equal(copiesNamed(place({ copies: [] }), es), "sin copias");
     assert.equal(copiesNamed(place({ copies: [kept] }), es), "1 copia");
     assert.equal(
-      copiesNamed(place({ copies: [kept, { ...kept, copy: 2, pinned: true }] }), es),
+      copiesNamed(place({ copies: [kept, { ...kept, copy: 2, pinned: true, savedAt: null }] }), es),
       "2 copias, con el original",
     );
   });

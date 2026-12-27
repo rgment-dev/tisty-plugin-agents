@@ -93,6 +93,7 @@ describe("what the sidebar is told", () => {
             id: "hooks",
             rows: [{ kind: "doc", id: "guard", state: "hook-warns" }],
           },
+          { kind: "section", id: "tisty", rows: [{ kind: "action", id: "tisty-own" }] },
         ],
       },
       {
