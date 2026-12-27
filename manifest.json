@@ -354,7 +354,7 @@
           },
           {
             "id": "skills-short",
-            "title": "Skills Claude Code does not get",
+            "title": "Not reaching Claude Code",
             "command": "skills-short"
           },
           {
@@ -369,7 +369,7 @@
           },
           {
             "id": "import",
-            "title": "Bring another file",
+            "title": "Bring it",
             "command": "import"
           }
         ]

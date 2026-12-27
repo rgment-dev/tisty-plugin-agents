@@ -55,7 +55,7 @@ describe("the skills of the sidebar", () => {
           { kind: "doc", id: "extra" },
         ],
       },
-      { kind: "doc", id: "lone", note: { id: "all" } },
+      { kind: "doc", id: "lone", icon: "puzzle", note: { id: "all" } },
     ]);
   });
 
@@ -324,7 +324,7 @@ describe("the folders of the sidebar", () => {
         {
           kind: "section",
           id: "skills",
-          rows: [{ kind: "doc", id: "s", note: { id: "all" } }],
+          rows: [{ kind: "doc", id: "s", icon: "puzzle", note: { id: "all" } }],
         },
         {
           kind: "section",
@@ -359,7 +359,7 @@ describe("the folders of the sidebar", () => {
             {
               kind: "section",
               id: "skills",
-              rows: [{ kind: "doc", id: "s", note: { id: "all" } }],
+              rows: [{ kind: "doc", id: "s", icon: "puzzle", note: { id: "all" } }],
             },
             { kind: "section", id: "memory", rows: [{ kind: "doc", id: "m" }] },
           ],
@@ -404,8 +404,8 @@ describe("the folders of the sidebar", () => {
     const rows = ["a", "b"].map((file) => skill(file, `tidy/${file}.md`, { skill: "tidy" }));
     const docs = [docCard("a", "claude"), docCard("b", "codex")];
     assert.deepStrictEqual(sectionIn(tree({ rows, docs }), "skills")?.rows.slice(0, 2), [
-      { kind: "doc", id: "a", note: { id: "all" } },
-      { kind: "doc", id: "b", note: { id: "all" } },
+      { kind: "doc", id: "a", icon: "puzzle", note: { id: "all" } },
+      { kind: "doc", id: "b", icon: "puzzle", note: { id: "all" } },
     ]);
   });
 

@@ -78,10 +78,10 @@
         "skill-new": "Skill nueva",
         "skill-new-here": "Skill nueva",
         "hook-new": "Nuevo hook",
-        "skills-short": "Skills que Claude Code no recibe",
+        "skills-short": "No llegan a Claude Code",
         "skills-idle": "Skills sin uso en 30 días",
         "tisty-own": "Skills y hooks",
-        "import": "Traer otro archivo"
+        "import": "Traerla"
       }
     }
   },

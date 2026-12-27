@@ -1,4 +1,11 @@
-import type { AgentPlace, AgentWaits, AgentWhom, Answer, CardChangedArgs } from "tisty-api";
+import type {
+  AgentPlace,
+  AgentWaits,
+  AgentWhom,
+  Answer,
+  CardChangedArgs,
+  HookTried,
+} from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
@@ -48,6 +55,16 @@ const outsideSaid = (why: unknown): string =>
 function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
   return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
+}
+
+/** Tisty asks nothing of a script that nothing here runs. That ends as any other try: saying which kind it is. */
+async function tried(id: string, needs: string | null, distro?: string): Promise<HookTried> {
+  try {
+    return await agents.runHook(id, distro);
+  } catch (why) {
+    if (!needs || distro || !(why instanceof Refused) || why.why !== "missing") throw why;
+    return { answer: "done", code: null, error: null, needs, timedOut: false, tookMs: null };
+  }
 }
 
 async function compare(id: string, { path, state }: AgentPlace): Promise<Compared> {
@@ -316,8 +333,8 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
     tryHook(ended, distro) {
-      const question = agents.runHook(id, distro?.id);
-      question.then((tried) => tried.answer === "done" && ended(tried)).catch(() => undefined);
+      const question = tried(id, page.read?.card?.hook?.look.needs ?? null, distro?.id);
+      question.then((one) => one.answer === "done" && ended(one)).catch(() => undefined);
       void ask(question);
     },
     fileOf: (path, copy) => shown(agents.fileOf(id, path, copy)),

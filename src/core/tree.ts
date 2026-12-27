@@ -97,7 +97,8 @@ const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow
     groups.set(key, group);
   }
   return [...groups.values()].map(({ name, docs }): TreeRow => {
-    if (docs.length === 1) return { kind: "doc", id: docs[0].id, note: noteOf(docs[0].level) };
+    if (docs.length === 1)
+      return { kind: "doc", id: docs[0].id, icon: "puzzle", note: noteOf(docs[0].level) };
     return {
       kind: "group",
       name: lined(name),
