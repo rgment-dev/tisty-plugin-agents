@@ -261,6 +261,32 @@ describe("files that changed outside Tisty", () => {
     assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
   });
 
+  it("leave no assistant said to be kept up when one is settled, until the rest is looked at again", async (t) => {
+    const world = { style: OUTSIDE as object, held: Promise.resolve() };
+    let answers = () => {};
+    const { mine, frame, askedToOpen } = await folderPage(t, {
+      ...holding(
+        [row("style", { label: "Style" }), row("late", { label: "Late" })],
+        [paper("style", "all"), paper("late", "all")],
+      ),
+      "agents.get": async ({ id }: { id: string }) => {
+        if (id === "late") await world.held;
+        return doc({ label: id, places: [place((id === "style" ? { state: world.style } : {}) as object)] });
+      },
+    });
+    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
+    world.style = { kind: "synced" };
+    world.held = new Promise((done) => {
+      answers = done;
+    });
+    await askedToOpen(null);
+    assert.equal(await count(frame, ".waits"), 0);
+    assert.deepEqual(await kept(frame), ["", "Paused"]);
+    answers();
+    await quiet(mine);
+    assert.deepEqual(await kept(frame), ["Kept up to date", "Paused"]);
+  });
+
   it("are looked for again when the folder changes", async (t) => {
     const world = { state: OUTSIDE as object };
     const { frame, askedToOpen } = await folderPage(t, {

@@ -57,13 +57,16 @@ export async function readAwaited(
   const docs: Awaiting[] = [];
   const rest = new Map(before?.docs.map((one) => [one.id, one]));
   let isWhole = true;
+  // Once one is settled, that none waits rests on the others, which are still to be looked at again.
+  let stands = before?.isWhole ?? false;
   for (const { id } of inTurn(writtenHere(read))) {
     try {
       const doc = await agentDoc(id);
       const found = doc && awaitingIn(id, doc);
       if (found) docs.push(found);
-      if (rest.delete(id) || found)
-        tell({ docs: [...docs, ...rest.values()], isWhole: before?.isWhole ?? false });
+      const waited = rest.delete(id);
+      if (waited && !found) stands = false;
+      if (waited || found) tell({ docs: [...docs, ...rest.values()], isWhole: stands });
     } catch {
       isWhole = false;
     }
