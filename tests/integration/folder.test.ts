@@ -18,7 +18,7 @@ import {
   state,
   text,
 } from "../agents.ts";
-import { alerted, no } from "../answered.ts";
+import { alerted, no, proposed } from "../answered.ts";
 import { doc, place } from "../samples.ts";
 import {
   CHECKED,
@@ -279,6 +279,16 @@ describe("files that changed outside Tisty", () => {
     assert.deepEqual(await kept(frame), ["Something waits for you", "Paused"]);
     await press("seeds");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "seeds" }]);
+  });
+
+  it("are beside what an agent proposes for a file that is there already", async (t) => {
+    const { mine, frame, press } = await folderPage(t, {
+      "agents.get": () => doc({ label: "Style", here: "applied", proposal: proposed() }),
+    });
+    assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveStyle"]);
+    assert.deepEqual(await kept(frame), ["Something waits for you", "Paused"]);
+    await press("Style");
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "style" }]);
   });
 
   it("are looked for only in what this computer writes", async (t) => {
