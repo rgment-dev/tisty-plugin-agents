@@ -24,6 +24,8 @@ export const line = (words: string, className = ""): HTMLParagraphElement =>
 
 interface Pressed {
   readonly label: string;
+  /** How many wait behind it, said after its name. */
+  readonly count?: string;
   readonly disabled?: boolean;
   readonly expanded?: boolean;
 }
@@ -35,12 +37,16 @@ export interface Button {
 
 export function button(kind: "action" | "link" | "quiet", onclick: () => void, icon?: Icon): Button {
   const label = made("span");
+  const many = made("span", { className: "count" });
   const drawing = icon ? [glyph(icon, 13)] : [];
   const one = made("button", { type: "button", className: kind, onclick }, ...drawing, label);
   return {
     one,
-    draw({ label: words, disabled = false, expanded }) {
+    draw({ label: words, count = "", disabled = false, expanded }) {
       say(label, words);
+      say(many, count);
+      if (count) one.append(many);
+      else many.remove();
       one.disabled = disabled;
       if (expanded !== undefined) one.ariaExpanded = String(expanded);
       return one;

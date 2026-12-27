@@ -34,8 +34,10 @@ export interface NewHook extends Trigger {
 }
 
 /** The windows of the page, each asking before Tisty asks for the yes. The manifest names them too. */
-export const ASKS = ["skill", "skill-here", "hook", "found"] as const;
+export const ASKS = ["skill", "skill-here", "hook", "found", "short"] as const;
 export type Asks = (typeof ASKS)[number];
+/** The part of the page it opens at, for the skills nobody used. */
+export const IDLE = "idle";
 
 /** All the page of the folder says. What could not be read of it is empty, and the rest stands without it. */
 export interface FolderRead {
@@ -47,14 +49,20 @@ export interface FolderRead {
   readonly draftsFailed?: unknown;
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;
+  /** How many of them came since the person last looked. */
+  readonly filesNew: number;
   /** The folders whose memories have not been brought. */
   readonly memoriesWaiting: readonly string[];
+  /** The skills for all that some assistant does not get, but for the ones the person left so. */
   readonly short: readonly SkillShort[];
   /** Who has a folder of skills of its own, and gets none of the ones for all until the person says so. */
   readonly unasked: readonly SkillReader[];
   readonly meters: AgentsMeters | null;
   readonly hookAgents: readonly HookAgent[];
 }
+
+export const stillShort = (all: readonly SkillShort[]): readonly SkillShort[] =>
+  all.filter((one) => !one.left);
 
 export type Stage = "unbrought" | "brought" | "syncs";
 
@@ -239,7 +247,10 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills nobody used in a month, of the ones whose use can be seen. */
-export function idleSkills({ rows, meters }: FolderRead): readonly AgentRow[] {
+export function idleSkills({
+  rows,
+  meters,
+}: Pick<FolderRead, "rows" | "meters">): readonly AgentRow[] {
   if (!meters?.countsSkills) return [];
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
   return rows.filter((row) => {

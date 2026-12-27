@@ -17,6 +17,11 @@ const tree = (over: Partial<Seen> = {}) =>
     home: null,
     makes: NONE,
     forAll: "All your agents",
+    opens: false,
+    brings: false,
+    short: 0,
+    idle: [],
+    memories: [],
     ...over,
   });
 
@@ -429,5 +434,41 @@ describe("how much Tisty takes at once", () => {
     const kept = fitting(docs(400, 300));
     assert.equal(kept.length, 125);
     assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= 64 * 1024);
+  });
+});
+
+describe("the rows that lead somewhere", () => {
+  const mine = folder("mine", "root");
+  const claude = folder("claude", "mine");
+  const home = { home: "mine", state: state({ home: "mine" }), folders: [mine, claude] };
+  const memory = { kind: "action", id: "import", note: { id: "memory-waiting" } };
+
+  it("says over the skills of this computer how many nobody used, and counts no others", () => {
+    const here = skill("here", "plan/SKILL.md", { everyone: false });
+    const all = skill("all", "tidy/SKILL.md");
+    const rows = tree({
+      ...home,
+      opens: true,
+      rows: [here, all],
+      idle: [here, all],
+      docs: [docCard("here", "mine"), docCard("all", "g")],
+    });
+    const own = rows.find((one) => one.kind === "folder" && one.id === "mine");
+    like(sectionIn(own?.rows ?? [], "skills")?.rows, [
+      { kind: "action", id: "skills-idle", note: { id: "count", name: "1" } },
+      { kind: "doc", id: "here" },
+    ]);
+  });
+
+  it("goes in the folder of the assistant whose memory waits, first and though it is empty", () => {
+    const rows = tree({ ...home, brings: true, memories: ["claude"] });
+    const own = rows.find((one) => one.kind === "folder" && one.id === "mine");
+    assert.deepStrictEqual(sectionIn(own?.rows ?? [], "rules-memory")?.rows, [
+      { kind: "folder", id: "claude", rows: [memory] },
+    ]);
+  });
+
+  it("says no skill to review where there is none for all", () => {
+    assert.equal(sectionIn(tree({ opens: true, short: 2 }), "skills"), undefined);
   });
 });

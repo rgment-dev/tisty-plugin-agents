@@ -21,6 +21,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   drafts: [],
   filesWaiting: 0,
   memoriesWaiting: [],
+  filesNew: 0,
   short: [],
   unasked: [],
   meters: null,

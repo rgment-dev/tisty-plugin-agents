@@ -8,6 +8,7 @@ import {
   type FoundHook,
   type NewHook,
   type NewSkill,
+  stillShort,
   writtenHere,
 } from "../core/folder.ts";
 import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
@@ -25,7 +26,7 @@ export async function readFolder(): Promise<FolderRead> {
       (drafts) => ({ drafts }),
       (why: unknown) => ({ drafts: [], draftsFailed: why }),
     ),
-    orElse(call("agents.getWaiting", {}), { files: null, memories: [] }),
+    orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
   ]);
@@ -37,8 +38,9 @@ export async function readFolder(): Promise<FolderRead> {
     docs: docs.filter((one) => !one.archived && !one.pageOf),
     ...drafts,
     filesWaiting: waiting.files?.length ?? 0,
+    filesNew: waiting.fresh,
     memoriesWaiting: waiting.memories,
-    short: readers.short,
+    short: stillShort(readers.short),
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
@@ -74,4 +76,3 @@ export const makeSkill = (asked: NewSkill, everyone: boolean) =>
   call("agents.createSkill", { ...asked, everyone });
 export const makeHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
 export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });
-export const openImport = () => call("agents.openImport", {});

@@ -1,5 +1,6 @@
-import type { DocCard } from "tisty-api";
+import type { AgentsMeters, DocCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import { idleSkills, stillShort } from "../core/folder.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
 import { agentRows, agentsState, hookOf, hooksHeld, meters } from "./agents.ts";
@@ -7,16 +8,14 @@ import { docsIn, foldersHeld } from "./docs.ts";
 
 const TREE = "agents";
 
-const seen = async (hooks: readonly AgentHook[]): Promise<SeenHook[]> => {
-  const all = hooks.length > 0 ? await meters().catch(() => null) : null;
-  return Promise.all(
+const seen = (hooks: readonly AgentHook[], all: AgentsMeters | null): Promise<SeenHook[]> =>
+  Promise.all(
     hooks.map(async (hook) => ({
       hook,
       look: await hookOf(hook.id).catch(() => null),
       meter: all?.hooks.find((one) => one.doc === hook.id),
     })),
   );
-};
 
 const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => {
   const docs = folder ? await docsIn(folder) : [];
@@ -26,15 +25,31 @@ const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => 
 /** All the sidebar says; the hooks only when the person lets it read them. */
 export async function readSidebar(
   readsHooks: boolean,
-): Promise<Pick<Seen, "state" | "rows" | "hooks" | "folders" | "docs" | "home">> {
-  const [state, rows, hooks, folders] = await Promise.all([
+): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll">> {
+  const [state, rows, held, folders, all, waiting, readers] = await Promise.all([
     agentsState(),
     agentRows(),
-    readsHooks ? hooksHeld().then(seen) : [],
+    readsHooks ? hooksHeld() : [],
     foldersHeld(),
+    meters().catch(() => null),
+    call("agents.getWaiting", {}).catch(() => null),
+    call("agents.getReaders", {}).catch(() => null),
   ]);
-  const docs = await docsUnder(state.folder);
-  return { state, rows, hooks, folders, docs, home: state.home };
+  const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, all)]);
+  return {
+    state,
+    rows,
+    hooks,
+    folders,
+    docs,
+    home: state.home,
+    short: stillShort(readers?.short ?? []).length,
+    idle: idleSkills({ rows, meters: all }),
+    memories: waiting?.memories ?? [],
+  };
 }
 
+/** Takes an option of the plugin out of the menu of the folder. */
+export const hideOption = (id: string) =>
+  call("ui.setItems", { items: [{ kind: "bar", id, hidden: true }] });
 export const drawTree = (all: Seen) => call("tree.show", { tree: TREE, rows: treeOf(all) });

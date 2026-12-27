@@ -3,10 +3,10 @@ import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
-import { bringHook, hooksFound, makeHook, makeSkill, openImport, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, makeHook, makeSkill, planFor, readAwaited, readFolder } from "./api/folder.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
-import { ASKS, type Asks, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
+import { ASKS, type Asks, IDLE, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
@@ -29,6 +29,8 @@ interface Page {
   unread: string | null;
   /** How many times what a new skill would write has been asked again after it could not be known. */
   tries: number;
+  /** Whether it was opened to see the skills nobody used, and they are still to be shown. */
+  goesToIdle: boolean;
 }
 
 interface Made {
@@ -66,6 +68,7 @@ export async function start(into: HTMLElement): Promise<void> {
     refused: null,
     unread: null,
     tries: 0,
+    goesToIdle: false,
   };
   const plans = asking(planOf, () => draw());
   // It goes through every document, so one under way is let end: started over at each change, it might never say anything.
@@ -136,12 +139,14 @@ export async function start(into: HTMLElement): Promise<void> {
       if (what === "found") void looks();
     },
     openDoc: (id) => void openDoc(id).catch(refuse),
-    openImport: () => void ask(openImport()),
+    openImport: () => void ask(agents.openImport()),
+    lookAgain: () => void ask(page.rights.bring ? agents.lookAgain() : agents.runSync()),
     openSettings: () => void openAgentsSettings().catch(refuse),
     makeSkill: (asked, everyone) => ask(makeSkill(asked, everyone)),
     makeHook: (asked) => ask(makeHook(asked)),
     bringHook: (key) => ask(bringHook(key)),
     runSync: () => void ask(agents.runSync()),
+    resolveShort: (ids, answer) => void ask(agents.resolveShort(ids, answer)),
     setSync: (on, agent) => void ask(agents.setSync(on, agent)),
     giveAll: (id) => void ask(agents.moveSkill(id, "global")),
     resolveDraft: (draft, leaning) => void ask(agents.resolveDraft(draft, leaning)),
@@ -156,10 +161,14 @@ export async function start(into: HTMLElement): Promise<void> {
     const draftsUnread = read?.draftsFailed === undefined ? null : said(read.draftsFailed);
     const trouble = refused ?? unread;
     show({ ...page, draftsUnread, trouble, plan: plans.of(PLAN), words: words() });
+    if (!read || !page.goesToIdle) return;
+    page.goesToIdle = false;
+    into.querySelector(`#${IDLE}`)?.scrollIntoView({ block: "center" });
   };
   const opened = (what: string | null | undefined) => {
     const asks = ASKS.find((one) => one === what);
     if (asks && asks !== page.asks) act.ask(asks);
+    page.goesToIdle = what === IDLE;
   };
 
   onAsked("look.changed", draw);

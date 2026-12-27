@@ -14,7 +14,8 @@
     "platform.wsl": "Montrer tes hooks dans les assistants que tu utilises dans WSL, et les y inscrire, retirer ou exécuter quand tu le demandes. Pour cela, démarre une distribution arrêtée.",
     "ui.trees": "Ranger le dossier AGENTS de la barre latérale en règles, skills, hooks et mémoire, et afficher la page que tu vois en l'ouvrant.",
     "ui.cards": "Montrer au-dessus de chaque fichier qui le reçoit et ce que tu peux en faire.",
-    "ui.commands": "Créer une règle, une skill ou un hook depuis la barre latérale.",
+    "ui.commands": "Créer une règle, une skill ou un hook depuis la barre latérale, et faire ce que propose le menu du dossier.",
+    "ui.bars": "Ajouter au menu du dossier AGENTS ce qui synchronise, met en pause ou importe les fichiers de tes assistants.",
     "ui.open": "Ouvrir ce que tu viens de créer, la règle qui existait déjà, les versions précédentes d'un fichier, la page du dossier ou les réglages de tes assistants.",
     "ui.copy": "Copier le chemin d'un fichier, le lien vers un document ou le texte d'une règle pour le coller dans Cursor.",
     "events.hear event:docs": "Tenir la barre latérale à jour quand un document change.",
@@ -25,7 +26,24 @@
     "rule-new": "Nouvelle règle, sur tous tes ordinateurs",
     "skill-new": "Nouvelle skill",
     "skill-new-here": "Nouvelle skill pour cet ordinateur",
-    "hook-new": "Nouveau hook"
+    "hook-new": "Nouveau hook",
+    "skills-short": "Skills que Claude Code ne reçoit pas",
+    "skills-idle": "Skills non utilisées en 30 jours",
+    "tisty-own": "Skills et hooks de Tisty",
+    "import": "Importer un autre fichier",
+    "look-again": "Chercher à nouveau",
+    "sync-all": "Synchroniser",
+    "sync-stop": "Arrêter la synchronisation",
+    "agent-pause": "Mettre en pause la synchronisation avec un agent",
+    "agent-resume": "Reprendre la synchronisation avec un agent"
+  },
+  "bars": {
+    "sync-all": "Synchroniser",
+    "sync-stop": "Arrêter la synchronisation",
+    "look-again": "Chercher à nouveau",
+    "import": "Importer un autre fichier",
+    "agent-pause": "Mettre en pause la synchronisation avec {name}",
+    "agent-resume": "Reprendre la synchronisation avec {name}"
   },
   "trees": {
     "agents": {
@@ -35,7 +53,8 @@
         "rules": "Règles",
         "hooks": "Hooks",
         "rules-memory": "Règles et mémoire",
-        "memory": "Mémoire"
+        "memory": "Mémoire",
+        "tisty": "De Tisty"
       },
       "states": {
         "hook-on": "Enregistré partout où il s'exécute",
@@ -47,13 +66,19 @@
       "notes": {
         "all": "tous",
         "shared": "partagé",
-        "only": "seulement {name}"
+        "only": "seulement {name}",
+        "count": "{name}",
+        "memory-waiting": "mémoire non importée"
       },
       "actions": {
         "rule-new": "Nouvelle règle, sur tous tes ordinateurs",
         "skill-new": "Nouvelle skill",
         "skill-new-here": "Nouvelle skill",
-        "hook-new": "Nouveau hook"
+        "hook-new": "Nouveau hook",
+        "skills-short": "Skills que Claude Code ne reçoit pas",
+        "skills-idle": "Skills non utilisées en 30 jours",
+        "tisty-own": "Skills et hooks",
+        "import": "Importer un autre fichier"
       }
     }
   },

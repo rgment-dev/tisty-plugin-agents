@@ -73,6 +73,7 @@ export async function folderPage(
       "agents.resolveDraft": made,
       "agents.openImport": () => ({ answer: told.answer, brought: 1 }),
       "agents.moveSkill": done,
+      "agents.resolveShort": done,
       "agents.setSync": done,
       "agents.runSync": done,
       "ui.open": null,

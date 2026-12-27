@@ -1,6 +1,6 @@
 import type { AgentRow } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { type Asks, idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
+import { type Asks, IDLE, idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
 import type { FolderActions, FolderNow } from "./actions.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
@@ -8,6 +8,7 @@ import { type Folding, folding } from "../folding.ts";
 import { glyph } from "../icons.ts";
 import { button, unread } from "../parts.ts";
 import { shelves } from "./shelves.ts";
+import { reviewShort } from "./short.ts";
 import { syncing } from "./syncing.ts";
 import { waits } from "./waits.ts";
 
@@ -22,7 +23,7 @@ function heading({ act }: Tools) {
   title.append(named);
   const skill = button("action", () => act.ask("skill"), "plus");
   const hook = button("action", () => act.ask("hook"), "plus");
-  const again = button("action", () => act.runSync(), "refresh");
+  const again = button("action", () => act.lookAgain(), "refresh");
   const acts = made("div", { className: "actions" });
   const many = made("p");
   const one = made("header", {}, title, acts, many);
@@ -34,6 +35,7 @@ function heading({ act }: Tools) {
     const all = shelvesOf(read);
     const papers = all.reduce((sum, { papers: held }) => sum + held.length, 0);
     const shown = all.filter(({ name }) => name).length;
+    const fresh = read.filesNew > 0 ? perCount("agentsNewMany", read.filesNew) : "";
     say(named, t("agentsName"));
     title.className = stage === "syncs" ? "syncs" : "";
     say(
@@ -45,8 +47,8 @@ function heading({ act }: Tools) {
     place(acts, [
       rights.write && isBrought ? skill.draw({ label: t("skillNew"), disabled: busy }) : null,
       rights.hooks && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
-      rights.write && stage === "syncs"
-        ? again.draw({ label: t("agentsRescan"), disabled: busy })
+      rights.write && isBrought && (rights.bring || stage === "syncs")
+        ? again.draw({ label: t("agentsRescan"), count: fresh, disabled: busy })
         : null,
     ]);
     place(one, [title, acts, isBrought ? many : null]);
@@ -86,7 +88,7 @@ function idle({ act }: Tools) {
     },
   );
   const list = made("ul", { className: "idle" });
-  const one = made("section", { className: "shelf" }, title, list);
+  const one = made("section", { className: "shelf", id: IDLE }, title, list);
   return ({ read, words }: FolderNow): HTMLElement | null => {
     const all = idleSkills(read);
     if (all.length === 0) return null;
@@ -109,12 +111,13 @@ function windowOf(tools: Tools) {
   let shown: { readonly asks: Asks; draw(now: FolderNow): Drawn } | null = null;
   const makes = (asks: Asks, now: FolderNow) => {
     if (asks === "found") return foundHooks(tools);
+    if (asks === "short") return reviewShort(tools);
     return asks === "hook" ? newHook(tools, now) : newSkill(tools, asks === "skill");
   };
   return {
     one,
     draw(now: FolderNow): void {
-      if (!now.asks) {
+      if (!now.asks || (now.asks === "short" && now.read.short.length === 0)) {
         shown = null;
         if (one.open) one.close();
         return;

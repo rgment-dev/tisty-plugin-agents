@@ -29,7 +29,7 @@ import {
 const edited = () => ({ shown: doc({ places: [outside()] }), lines: changed });
 const has = async (frame: Parameters<typeof text>[0], part: string) =>
   (await text(frame)).includes(part);
-const copies = [{ copy: 1, bytes: 10, pinned: false }];
+const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
 const boxed = (frame: Parameters<typeof text>[0]) =>
   frame.evaluate(() => document.querySelector("dl")?.classList.contains("goes-on"));
 

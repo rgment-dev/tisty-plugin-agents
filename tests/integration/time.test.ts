@@ -40,7 +40,7 @@ const heightOf = (frame: Frame) =>
   );
 const taller = (frame: Frame) => frame.evaluate(() => document.body.classList.contains("taller"));
 const copiesOf = (many: number) =>
-  Array.from({ length: many }, (_, at) => ({ copy: at + 1, bytes: 10, pinned: false }));
+  Array.from({ length: many }, (_, at) => ({ copy: at + 1, bytes: 10, pinned: false, savedAt: null }));
 
 describe("the card as time goes by", () => {
   it("never puts a stale answer of an earlier turn over a newer one", async (t) => {

@@ -14,7 +14,8 @@
     "platform.wsl": "Mostrar tus hooks en los asistentes que usas dentro de WSL, y registrarlos, quitarlos o ejecutarlos allí cuando lo pides. Para eso enciende una distribución que estaba detenida.",
     "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills, hooks y memoria, y mostrar la página que ves al abrirla.",
     "ui.cards": "Mostrar sobre cada archivo a quién llega y qué puedes hacer con él.",
-    "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral.",
+    "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral, y hacer lo que ofrece el menú de la carpeta.",
+    "ui.bars": "Agregar al menú de la carpeta AGENTS lo que sincroniza, pausa o trae los archivos de tus asistentes.",
     "ui.open": "Abrir lo que acabas de crear, la regla que ya existía, las versiones anteriores de un archivo, la página de la carpeta o la configuración de tus asistentes.",
     "ui.copy": "Copiar la ruta de un archivo, el enlace a un documento o el texto de una regla para pegarlo en Cursor.",
     "events.hear event:docs": "Mantener al día la barra lateral cuando cambia un documento.",
@@ -25,7 +26,24 @@
     "rule-new": "Nueva regla, para todos tus equipos",
     "skill-new": "Skill nueva",
     "skill-new-here": "Skill nueva para este equipo",
-    "hook-new": "Nuevo hook"
+    "hook-new": "Nuevo hook",
+    "skills-short": "Skills que Claude Code no recibe",
+    "skills-idle": "Skills sin uso en 30 días",
+    "tisty-own": "Skills y hooks de Tisty",
+    "import": "Traer otro archivo",
+    "look-again": "Buscar de nuevo",
+    "sync-all": "Sincronizar",
+    "sync-stop": "Dejar de sincronizar",
+    "agent-pause": "Pausar la sincronización con un agente",
+    "agent-resume": "Reanudar la sincronización con un agente"
+  },
+  "bars": {
+    "sync-all": "Sincronizar",
+    "sync-stop": "Dejar de sincronizar",
+    "look-again": "Buscar de nuevo",
+    "import": "Traer otro archivo",
+    "agent-pause": "Pausar la sincronización con {name}",
+    "agent-resume": "Reanudar la sincronización con {name}"
   },
   "trees": {
     "agents": {
@@ -35,7 +53,8 @@
         "rules": "Reglas",
         "hooks": "Hooks",
         "rules-memory": "Reglas y memoria",
-        "memory": "Memoria"
+        "memory": "Memoria",
+        "tisty": "De Tisty"
       },
       "states": {
         "hook-on": "Registrado donde corre",
@@ -47,13 +66,19 @@
       "notes": {
         "all": "todos",
         "shared": "compartida",
-        "only": "solo {name}"
+        "only": "solo {name}",
+        "count": "{name}",
+        "memory-waiting": "memoria sin traer"
       },
       "actions": {
         "rule-new": "Nueva regla, para todos tus equipos",
         "skill-new": "Skill nueva",
         "skill-new-here": "Skill nueva",
-        "hook-new": "Nuevo hook"
+        "hook-new": "Nuevo hook",
+        "skills-short": "Skills que Claude Code no recibe",
+        "skills-idle": "Skills sin uso en 30 días",
+        "tisty-own": "Skills y hooks",
+        "import": "Traer otro archivo"
       }
     }
   },

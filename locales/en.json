@@ -5,6 +5,15 @@
     "rule-new": "New rule, for all your computers",
     "skill-new": "New skill",
     "skill-new-here": "New skill for this computer",
-    "hook-new": "New hook"
+    "hook-new": "New hook",
+    "skills-short": "Skills Claude Code does not get",
+    "skills-idle": "Skills not used in 30 days",
+    "tisty-own": "Tisty's skills and hooks",
+    "import": "Bring another file",
+    "look-again": "Look again",
+    "sync-all": "Sync",
+    "sync-stop": "Stop syncing",
+    "agent-pause": "Pause sync with an agent",
+    "agent-resume": "Resume sync with an agent"
   }
 }

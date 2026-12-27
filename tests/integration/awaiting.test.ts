@@ -109,7 +109,7 @@ describe("what an assistant asks to make", () => {
 });
 
 const files = (many: number) => ({
-  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), memories: [] },
+  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), fresh: 0, memories: [] },
 });
 
 describe("files that wait to be brought", () => {
@@ -150,8 +150,9 @@ describe("files that wait to be brought", () => {
   });
 });
 
+const falls = (id: string, left = false) => ({ id, name: id, left, readers: ["Codex", "Gemini"] });
 const short = {
-  "agents.getReaders": { readers: [], short: [{ id: "tidy", name: "tidy", readers: ["Codex", "Gemini"] }] },
+  "agents.getReaders": { readers: [], short: [falls("tidy")] },
 };
 
 const OUTSIDE = { kind: "outside", gone: false, mine: true } as const;
@@ -304,6 +305,51 @@ describe("skills some assistant does not get", () => {
     await says(frame, "Read today by Codex, Gemini.");
     await press("tidy");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "tidy" }]);
+  });
+
+  for (const [name, answer] of [
+    ["Give them to all", "give"],
+    ["Leave them as they are", "leave"],
+  ] as const) {
+    it(`are settled at once with «${name}», but for the ones already left`, async (t) => {
+      const all = { readers: [], short: [falls("tidy"), falls("old", true), falls("plan")] };
+      const { mine, press } = await folderPage(t, { "agents.getReaders": all });
+      await press(name);
+      assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy", "plan"], answer }]);
+    });
+
+    it(`say why «${name}» was denied`, async (t) => {
+      const { mine, frame, press } = await folderPage(t, { ...short, "agents.resolveShort": no });
+      await press(name);
+      assert.equal(called(mine, "agents.resolveShort")[0]?.refused, "denied");
+      await alerted(frame, "main");
+    });
+  }
+
+  it("are not said once all were left", async (t) => {
+    const all = { readers: [], short: [falls("tidy", true)] };
+    const { frame } = await folderPage(t, { "agents.getReaders": all });
+    assert.equal(await count(frame, ".waits"), 0);
+  });
+
+  it("are reviewed in a window of their own, which shuts once they are settled", async (t) => {
+    let left = false;
+    const { mine, frame, inside } = await folderPage(
+      t,
+      {
+        "agents.getReaders": () => ({ readers: [], short: [falls("tidy", left)] }),
+        "agents.resolveShort": () => {
+          left = true;
+          return { answer: "done" as const };
+        },
+      },
+      { open: "short" },
+    );
+    assert.equal(await count(frame, "dialog[open]"), 1);
+    await inside("Leave them as they are").click();
+    await quiet(mine);
+    assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy"], answer: "leave" }]);
+    assert.equal(await count(frame, "dialog[open]"), 0);
   });
 
   it("are given to all", async (t) => {

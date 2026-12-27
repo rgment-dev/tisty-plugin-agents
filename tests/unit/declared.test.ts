@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { TreeRow } from "tisty-api";
-import { ASKS } from "../../src/core/folder.ts";
+import { ASKS, IDLE } from "../../src/core/folder.ts";
 import { hookState, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, meter, row, state } from "../samples.ts";
 
@@ -42,6 +42,11 @@ const full = () =>
     home: "mine",
     makes: { rules: true, skills: true, hooks: true },
     forAll: "All your agents",
+    opens: true,
+    brings: true,
+    short: 2,
+    idle: [row("skill-claude-here", { kind: "skill", level: "claude", everyone: false })],
+    memories: ["claude"],
   });
 
 const every = (rows: readonly TreeRow[]): TreeRow[] =>
@@ -52,9 +57,9 @@ describe("what the manifest declares", () => {
     const rows = every(full());
     const sections = rows.flatMap((one) => (one.kind === "section" ? [one.id] : []));
     const actions = rows.flatMap((one) =>
-      one.kind === "section" && one.add ? [one.add.action] : [],
+      one.kind === "action" ? [one.id] : one.add ? [one.add.action] : [],
     );
-    const notes = rows.flatMap((one) => (one.kind === "doc" && one.note ? [one.note.id] : []));
+    const notes = rows.flatMap((one) => (one.note ? [one.note.id] : []));
     assert.deepStrictEqual([...new Set(sections)].sort(), ids(tree.sections).sort());
     assert.deepStrictEqual([...new Set(actions)].sort(), ids(tree.actions).sort());
     assert.deepStrictEqual([...new Set(notes)].sort(), ids(tree.notes).sort());
@@ -72,13 +77,16 @@ describe("what the manifest declares", () => {
 
   it("runs a command for each action, titled in each language", () => {
     const commands = ids(contributes.commands).sort();
-    const run = tree.actions.map((one: { command: string }) => one.command).sort();
-    assert.deepStrictEqual(run, commands);
+    const run = [...tree.actions, ...contributes.bars].map(
+      (one: { command: string }) => one.command,
+    );
+    assert.deepStrictEqual([...new Set(run)].sort(), commands);
     for (const tongue of ["en", "es", "fr"]) {
       const said = JSON.parse(read(`locales/${tongue}.json`));
       assert.deepStrictEqual(Object.keys(said.commands).sort(), commands, tongue);
-      if (tongue !== "en")
-        assert.deepStrictEqual(
+      if (tongue === "en") continue;
+      assert.deepStrictEqual(Object.keys(said.bars).sort(), ids(contributes.bars).sort(), tongue);
+      assert.deepStrictEqual(
           Object.keys(said.trees.agents.actions).sort(),
           ids(tree.actions).sort(),
           tongue,
@@ -87,7 +95,7 @@ describe("what the manifest declares", () => {
   });
 
   it("lets its commands open the page at every window it has", () => {
-    assert.deepStrictEqual([...tree.opens].sort(), [...ASKS].sort());
+    assert.deepStrictEqual([...tree.opens].sort(), [...ASKS, IDLE].sort());
   });
 
   it("leaves to the person whether locked documents are read", () => {

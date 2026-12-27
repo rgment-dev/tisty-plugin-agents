@@ -133,7 +133,7 @@ describe("what Tisty refuses on the card", () => {
   });
 
   it("says why a kept copy cannot be read", async (t) => {
-    const copies = [{ copy: 1, bytes: 1, pinned: false }];
+    const copies = [{ copy: 1, bytes: 1, pinned: false, savedAt: null }];
     const { mine, frame, press } = await card(
       t,
       { shown: doc({ places: [place({ copies })] }) },
@@ -244,7 +244,7 @@ describe("what was refused before", () => {
   });
 
   it("is no longer said once a kept copy is read", async (t) => {
-    const copies = [{ copy: 1, bytes: 1, pinned: false }];
+    const copies = [{ copy: 1, bytes: 1, pinned: false, savedAt: null }];
     const read = () => ({ body: { text: "the whole file", cut: false } });
     const { frame, press } = await card(
       t,

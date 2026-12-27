@@ -31,6 +31,16 @@ export interface Seen {
   /** This computer's folder, when Tisty says which one it is. */
   readonly home: string | null;
   readonly makes: Makes;
+  /** Whether a row may open a page of Tisty. */
+  readonly opens: boolean;
+  /** Whether a row may offer the files the assistants already have. */
+  readonly brings: boolean;
+  /** How many skills for all some assistant does not get, but for the ones left so. */
+  readonly short: number;
+  /** The skills nobody used in a month. */
+  readonly idle: readonly AgentRow[];
+  /** The folders whose memories have not been brought. */
+  readonly memories: readonly string[];
   /** What the group of the rules for every assistant is called. */
   readonly forAll: string;
 }
@@ -155,15 +165,21 @@ const hookRows = (hooks: readonly SeenHook[]): TreeRow[] =>
     .filter(({ hook }) => hook.state !== "elsewhere")
     .map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) }));
 
+const counted = (id: string, many: number): TreeRow[] =>
+  many > 0 ? [{ kind: "action", id, note: { id: "count", name: String(many) } }] : [];
+
 const everyones = (seen: Seen): TreeRow[] => {
-  const { rows, docs, hooks, makes, forAll } = seen;
+  const { rows, docs, hooks, makes, forAll, opens, short } = seen;
   const shared = rows.filter((one) => one.everyone);
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
   return [
     ...section(
       "skills",
-      skillRows(skills, docs),
+      [
+        ...skillRows(skills, docs),
+        ...(opens && skills.length > 0 ? counted("skills-short", short) : []),
+      ],
       makes.skills ? { action: "skill-new" } : undefined,
     ),
     ...section(
@@ -176,6 +192,7 @@ const everyones = (seen: Seen): TreeRow[] => {
       hookRows(hooks.filter(({ hook }) => hook.everyone)),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
+    ...section("tisty", opens ? [{ kind: "action", id: "tisty-own" }] : []),
   ];
 };
 
@@ -219,9 +236,13 @@ const folderRow = (id: string, seen: Seen, drawn: ReadonlySet<string>): TreeRow 
     seen.docs.filter((one) => one.folder === id && !drawn.has(one.id)),
     own,
   );
-  if (!kinds && kids.every(({ row }) => !row)) return null;
+  const waits: TreeRow[] =
+    seen.brings && seen.memories.includes(id)
+      ? [{ kind: "action", id: "import", note: { id: "memory-waiting" } }]
+      : [];
+  if (!kinds && waits.length === 0 && kids.every(({ row }) => !row)) return null;
   const under = kids.map((one): TreeRow => one.row ?? { kind: "folder", id: one.id, rows: [] });
-  return { kind: "folder", id, rows: [...under, ...(kinds ?? [])] };
+  return { kind: "folder", id, rows: [...waits, ...under, ...(kinds ?? [])] };
 };
 
 /** The folders of the other computers, and the ones of the person, by kind as the rest. */
@@ -234,7 +255,7 @@ const others = (seen: Seen, global: string | undefined): TreeRow[] => {
 };
 
 const homes = (seen: Seen): TreeRow[] => {
-  const { rows, hooks, folders, docs: all, home, makes } = seen;
+  const { rows, hooks, folders, docs: all, home, makes, opens, idle } = seen;
   if (!home) return [];
   const under = insideOf(folders, home);
   const mineDocs = all.filter((one) => one.folder && under.has(one.folder));
@@ -263,7 +284,10 @@ const homes = (seen: Seen): TreeRow[] => {
   const mine: TreeRow[] = [
     ...section(
       "skills",
-      skillRows(skills, all),
+      [
+        ...(opens ? counted("skills-idle", idle.filter(({ id }) => held.has(id)).length) : []),
+        ...skillRows(skills, all),
+      ],
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
     ...section("hooks", hookRows(hooks.filter(({ hook }) => !hook.everyone && held.has(hook.id)))),

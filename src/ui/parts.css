@@ -24,6 +24,10 @@
   background: var(--tisty-hover);
 }
 
+.action .count {
+  color: var(--tisty-accent);
+}
+
 :is(.link, .action):disabled {
   color: var(--tisty-faint);
 }

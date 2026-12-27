@@ -38,6 +38,9 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
             ],
             next: "d2",
           },
+    "agents.setSync": { answer: "done" },
+    "agents.runSync": { answer: "done" },
+    "agents.openImport": { answer: "done", brought: 0 },
     "agents.createRule": created,
     "agents.createSkill": created,
     "agents.createHook": created,
@@ -65,10 +68,11 @@ export async function sidebar(t: TestContext, { answers, without }: How = {}) {
     mine,
     page,
     held,
-    run: async (command: string, choice?: string | null) => {
+    run: async (command: string, choice?: string | null, agent?: string) => {
       const said = await mine.ask(page, "command.run", {
         command,
         choice: choice as string | undefined,
+        ...(agent && { agent }),
       });
       await quiet(mine);
       return said;

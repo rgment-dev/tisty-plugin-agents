@@ -12,6 +12,17 @@ each thing they would notice.
   a hook no longer says "Global", and the page names what is for all your computers as the
   sidebar does.
 - The card of a rule for all names the assistants that do not get it.
+- The skills that Claude Code does not get are given to all at once, or left as they are and
+  not said again. The ones you had left so in Tisty 1.60 stay so. The sidebar leads to them.
+- "Look again" says how many files of your assistants are new, and offers to bring them.
+- The menu of the AGENTS folder syncs, stops syncing and looks again. The one of an assistant
+  brings another file, and pauses or resumes its sync.
+- The sidebar leads again to Tisty's own skills and hooks, says how many skills nobody used in
+  30 days and which assistant has memory to bring, and lists the folders of your other
+  computers by rules, skills, hooks and memory.
+- Each copy kept of a file says when it was kept.
+- A hook can be tried though its interpreter is missing: it says which one it needs.
+- Asks for `ui.bars`, for the menu of the folder. `ui.commands` is also for what that menu runs.
 - Asks for the API 1.0.0 of Tisty, which now has all that 1.1.0 added.
 
 ## 0.5.12
