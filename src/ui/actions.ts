@@ -5,6 +5,7 @@ import type {
   HookEntry,
   HookLook,
   HookTried,
+  MeterPeriod,
 } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
@@ -42,6 +43,10 @@ export interface Actions {
   openSettings(): void;
   copyLink(): void;
   setHook(on: boolean, distro?: Distro): Promise<boolean>;
+  /** Counts its calls from then on in the card, or tells why it could not. */
+  countFrom(period: MeterPeriod): void;
+  /** Counts them from now on this computer, or all of them again. */
+  markMeter(on: boolean): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
   tryHook(ended: (tried: HookTried) => void, distro?: Distro): void;
   fileOf(path: string, copy?: number): Promise<string | null>;

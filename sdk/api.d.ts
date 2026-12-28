@@ -711,15 +711,23 @@ export interface HookMeter {
   readonly days: readonly MeterDay[];
   /** The id of its document. */
   readonly doc: string | null;
-  /** When the first call was. */
+  /** When the first call counted was. With none, from when they count. */
   readonly firstAt: string;
-  /** When the last one was. */
+  /**
+   * When the last one was. With none counted, the last one before, so it may be earlier than
+   * firstAt.
+   */
   readonly lastAt: string;
+  /** From when the person chose to count it, or null. No call before it is in any figure. */
+  readonly markedAt: string | null;
   /** Its name. */
   readonly name: string;
   /** How many ran. */
   readonly ran: number;
-  /** How good it is, or null when it has none. */
+  /**
+   * How good it is, or null when it has none. It is of the version that runs now, whatever the
+   * period.
+   */
   readonly score: MeterScore | null;
   /** Its calls in each WSL distribution. Empty without platform.wsl. */
   readonly seats: readonly MeterPart[];
@@ -926,6 +934,15 @@ export type MeterPartKind =
   | "fast"
   /** Whether it runs only where it is needed. */
   | "fits";
+
+/** Which calls of a hook count. */
+export type MeterPeriod =
+  /** The ones since it was last registered with a change, in the last month. */
+  | "change"
+  /** The ones of the last 7 days. */
+  | "week"
+  /** The ones of the last 30 days. */
+  | "month";
 
 /** The calls around the tools left out of the list. */
 export interface MeterRest {
@@ -1292,7 +1309,13 @@ export interface AgentsGetHookArgs {
   readonly distro?: string;
 }
 
-export type AgentsGetMetersArgs = Record<string, never>;
+export interface AgentsGetMetersArgs {
+  /**
+   * Which calls of each hook count. Left out, the ones of the last 30 days. The skills are always
+   * of those 30.
+   */
+  readonly period?: MeterPeriod;
+}
 
 export type AgentsGetReadersArgs = Record<string, never>;
 
@@ -1440,6 +1463,13 @@ export interface AgentsSetHookEntryArgs {
   readonly id: string;
   /** The file, as agents.getHook tells it. */
   readonly path: string;
+}
+
+export interface AgentsSetMeterMarkArgs {
+  /** The id of its document, as doc in HookMeter tells it. */
+  readonly id: string;
+  /** With true it counts from now on, and with false all its calls again. */
+  readonly on: boolean;
 }
 
 export interface AgentsSetSyncArgs {
@@ -3301,10 +3331,13 @@ export interface TistyMethods {
    */
   "agents.getHook": { args: AgentsGetHookArgs; value: HookLook };
   /**
-   * Tells how often each hook and each skill ran in the last month. Only of the ones whose document
-   * docs.read reaches. The WSL distributions of a hook come only with platform.wsl. Permission
-   * `agents.read` (medium) and `docs.read` (minimal). Part of it needs `platform.wsl` (critical)
-   * too. Since 1.0.
+   * Tells how often each hook and each skill ran in the last month, or in a part of it for the
+   * hooks. Only of the ones whose document docs.read reaches. The WSL distributions of a hook come
+   * only with platform.wsl. A hook called in the last month with no call counted comes with calls
+   * at 0. Nothing before the mark the person put with agents.setMeterMark counts, in any period.
+   * The grade, and how long it takes, are of the version that runs now, whatever the period.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Part of it needs `platform.wsl`
+   * (critical) too. Since 1.0.
    */
   "agents.getMeters": { args: AgentsGetMetersArgs; value: AgentsMeters };
   /**
@@ -3459,6 +3492,15 @@ export interface TistyMethods {
    * `docs.read` (minimal). Since 1.0.
    */
   "agents.setHookEntry": { args: AgentsSetHookEntryArgs; value: Answered };
+  /**
+   * Counts a hook from now on, or all its calls again. It asks for no confirmation. It is a mark of
+   * this computer: no call kept is deleted, and it says nothing once 30 days have gone by. Until it
+   * is taken away, agents.getMeters counts nothing before it, and neither does Tisty where it warns
+   * of a hook. On again, it moves to now. Once for a click or a key in the frame that asks, within
+   * a second, or while one of its commands runs. Permission `agents.hooks` (critical) and
+   * `docs.read` (minimal). Since 1.0.
+   */
+  "agents.setMeterMark": { args: AgentsSetMeterMarkArgs; value: Answered };
   /**
    * Pauses the sync with an assistant on this computer, or with all of them, and resumes it. It
    * asks for no confirmation. Pausing touches no file: they stay as they are. Resuming writes what

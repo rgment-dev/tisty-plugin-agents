@@ -1,9 +1,9 @@
-import type { AgentDoc } from "tisty-api";
+import type { AgentDoc, MeterPeriod } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import type { CardRead, Hooked } from "../core/card.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
-import { agentDoc, agentsState, changesOf, hookOf, meters } from "./agents.ts";
+import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
@@ -14,24 +14,25 @@ export const copyPath = (path: string) => call("card.copyPath", { kind: "agent-p
 export const openMenu = (path: string, x: number, y: number) =>
   call("card.openMenu", { kind: "agent-place", path, x, y });
 
-const metered = () => meters().catch(() => null);
-
 const useOf = async (doc: AgentDoc): Promise<Pick<CardRead, "meter">> => {
-  const all = await metered();
+  const all = await meters().catch(() => null);
   return { meter: all?.countsSkills ? meterFor(all.skills, folderOf(doc)) : undefined };
 };
 
-const hookedOf = async (id: string): Promise<Pick<CardRead, "hook" | "hookAgents">> => {
+const hookedOf = async (
+  id: string,
+  period: MeterPeriod,
+): Promise<Pick<CardRead, "hook" | "hookAgents">> => {
   const [look, all, known] = await Promise.all([
     hookOf(id),
-    metered(),
+    metersOf(period).catch(() => null),
     agentsState().then(
       ({ hookAgents }) => hookAgents,
       () => [],
     ),
   ]);
   const meter = all?.hooks.find((one) => one.doc === id);
-  const hook: Hooked = { look, meter, measured: all?.countsSkills ?? false };
+  const hook: Hooked = { look, meter, measured: all?.countsSkills ?? false, period };
   return { hook, hookAgents: known };
 };
 
@@ -39,10 +40,11 @@ const moreOf = async (
   doc: AgentDoc,
   id: string,
   seesHooks: boolean,
+  period: MeterPeriod,
 ): Promise<Partial<CardRead>> => {
   if (doc.kind === "skill") return useOf(doc);
   if (doc.kind !== "hook" || !seesHooks) return {};
-  return hookedOf(id).catch((why: unknown) => ({ hookFailed: why }));
+  return hookedOf(id, period).catch((why: unknown) => ({ hookFailed: why }));
 };
 
 const waitingOf = async (
@@ -60,7 +62,15 @@ const waitingOf = async (
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
 export async function readCard(
   id: string,
-  { seesHooks, seesWaiting }: { readonly seesHooks: boolean; readonly seesWaiting: boolean },
+  {
+    seesHooks,
+    seesWaiting,
+    period,
+  }: {
+    readonly seesHooks: boolean;
+    readonly seesWaiting: boolean;
+    readonly period: MeterPeriod;
+  },
 ): Promise<CardRead | null> {
   const doc = await agentDoc(id);
   if (!doc) return null;
@@ -70,7 +80,7 @@ export async function readCard(
   );
   const [read, more, waiting] = await Promise.all([
     words,
-    moreOf(doc, id, seesHooks),
+    moreOf(doc, id, seesHooks, period),
     waitingOf(doc, id, seesWaiting),
   ]);
   return { doc, ...read, ...more, ...waiting };

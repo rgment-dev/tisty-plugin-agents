@@ -2,7 +2,8 @@ import { made, place, say } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
 import { calendar, hasSpark } from "../core/hook-meter.ts";
 import type { Speech } from "../words/index.ts";
-import type { With } from "./actions.ts";
+import type { Now, With } from "./actions.ts";
+import { hookPeriod } from "./hook-period.ts";
 import { button, line, readOnly } from "./parts.ts";
 import {
   adviceSaid,
@@ -14,6 +15,7 @@ import {
   partSaid,
   restSaid,
   signalSaid,
+  sinceSaid,
   slowSaid,
   toolSaid,
   waitSaid,
@@ -128,12 +130,13 @@ function details(of: Measured, current: string | null): HTMLElement[] {
   ];
 }
 
-function gradeSaid({ meter, words }: Measured): HTMLElement[] {
+function gradeSaid(of: Measured): HTMLElement[] {
+  const { meter, words } = of;
   const grade = meter.score?.grade ?? null;
   const before = meter.score?.before ?? null;
   return [
     ...(grade === null
-      ? [made("span", {}, waitSaid(meter, words))]
+      ? [made("span", {}, waitSaid(of))]
       : [
           dots(grade),
           made("span", { className: "name" }, words.fill("hookScoreOf", String(grade))),
@@ -149,7 +152,8 @@ export function hookScore(tools: With) {
   const fold = tools.fold<true>(more.one);
   const label = made("dt");
   const [grade, weakest, notes, bars] = [made("span"), made("span"), made("span"), made("span")];
-  const [secret, ran] = [made("span"), made("span")];
+  const [secret, ran, facts] = [made("span"), made("span"), made("span")];
+  const period = hookPeriod(tools);
   grade.className = "grade";
   notes.className = "notes";
   bars.className = "bars";
@@ -159,8 +163,8 @@ export function hookScore(tools: With) {
   const all = made("dd", { className: "details" });
   const one = made("div", { className: "score" });
 
-  return (hook: Hooked, of: Measured): HTMLElement => {
-    const { meter, words } = of;
+  return (hook: Hooked, of: Measured, { rights, busy }: Now): HTMLElement => {
+    const { meter, words, isMonth } = of;
     const { score } = meter;
     const said = score?.grade == null ? null : weakestSaid(of);
     const hides =
@@ -170,8 +174,26 @@ export function hookScore(tools: With) {
     readOnly(grade, gradeSaid(of));
     say(weakest, said ?? "");
     readOnly(secret, hides ? [warns(signalSaid(hides, words))] : []);
-    say(ran, factsSaid(of).join(" · "));
-    readOnly(bars, hasSpark(meter) ? [sparkline(calendar(meter), words.t("hookSparkSaid"))] : []);
+    const since = sinceSaid(meter, words);
+    // A Tisty that counts no period tells no mark either.
+    const counts = "markedAt" in meter;
+    say(facts, [...factsSaid(of), counts ? "" : since].join(" · "));
+    place(ran, [
+      facts,
+      counts
+        ? period(
+            {
+              since,
+              period: hook.period,
+              isMarked: meter.markedAt !== null,
+              mayMark: rights.hooks,
+              busy,
+            },
+            words,
+          )
+        : null,
+    ]);
+    readOnly(bars, hasSpark(meter) ? [sparkline(calendar(meter), words.t(isMonth ? "hookSparkSaid" : "hookSparkDays"))] : []);
     place(open, [
       hasSpark(meter) ? bars : null,
       more.draw({ label: words.t(isOpen ? "hookScoreLess" : "hookScoreMore"), expanded: isOpen }),

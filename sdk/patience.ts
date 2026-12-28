@@ -24,6 +24,7 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "setHere",
     "setHook",
     "setHookEntry",
+    "setMeterMark",
     "setSync",
   ],
   block: [

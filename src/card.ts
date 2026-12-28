@@ -5,6 +5,7 @@ import type {
   Answer,
   CardChangedArgs,
   HookTried,
+  MeterPeriod,
 } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
@@ -22,6 +23,7 @@ import { wordsIn } from "./words/index.ts";
 
 const TALLEST = 2400;
 const PLAN = "plan";
+const PERIOD: MeterPeriod = "change";
 
 interface Page {
   told: CardChangedArgs | undefined;
@@ -34,6 +36,8 @@ interface Page {
   busy: boolean;
   /** Whom they are thinking of giving the skill to. */
   to: AgentWhom | null;
+  /** Which calls of a hook its figures count. */
+  period: MeterPeriod;
   /** How many times what that would change has been asked again after it could not be known. */
   tries: number;
 }
@@ -116,6 +120,7 @@ export async function start(into: HTMLElement): Promise<void> {
     unread: null,
     busy: false,
     to: null,
+    period: PERIOD,
     tries: 0,
   };
   const size = measuring(into);
@@ -166,7 +171,7 @@ export async function start(into: HTMLElement): Promise<void> {
       const { permissions } = await hello;
       const seesHooks = permissions.includes("agents.hooks");
       const seesWaiting = permissions.includes("agents.resolve");
-      return { id, card: await readCard(id, { seesHooks, seesWaiting }) };
+      return { id, card: await readCard(id, { seesHooks, seesWaiting, period: page.period }) };
     },
     (read) => {
       const was = page.read?.id === read.id ? page.read.card?.hook?.look.state : undefined;
@@ -200,6 +205,7 @@ export async function start(into: HTMLElement): Promise<void> {
     if (told.doc !== page.told?.doc) {
       page.refused = null;
       page.to = null;
+      page.period = PERIOD;
       compares.keep([]);
       plans.keep([]);
     }
@@ -294,6 +300,18 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
   const tell = (doing: Promise<unknown>) => {
     afresh(doing).catch((why: unknown) => refuse(said(why)));
   };
+  const counts = latest(
+    async (period: MeterPeriod) => {
+      await agents.metersOf(period);
+      return period;
+    },
+    (period) => {
+      if (page.told?.doc !== id) return;
+      page.period = period;
+      void reread();
+    },
+    (why) => refuse(said(why)),
+  );
   const docPrint = (): string => page.read?.card?.doc.print ?? "";
   const printOf = (what: AgentWaits): string | null => {
     const card = page.read?.card;
@@ -331,6 +349,8 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     openSettings: () => tell(openAgentsSettings()),
     copyLink: () => tell(copyLink(id)),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
+    countFrom: (period) => void afresh(counts(period)),
+    markMeter: (on) => done(agents.setMeterMark(id, on)),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
     tryHook(ended, distro) {
       const question = tried(id, page.read?.card?.hook?.look.needs ?? null, distro?.id);

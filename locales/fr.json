@@ -9,7 +9,7 @@
     "agents.read": "Montrer où en sont tes règles, skills, hooks et ta mémoire sur cet ordinateur, et combien servent tes skills et tes hooks.",
     "agents.resolve": "Comparer tes documents aux fichiers de tes assistants, te montrer leurs copies gardées et les changements qui attendent ton oui, et te laisser choisir lequel reste ou remettre une copie.",
     "agents.write": "Créer, copier, déplacer règles et skills, les écrire dans les fichiers de tes assistants, ou suspendre. Crée aussi ce qu'ils proposent et supprime ici les copies inchangées d'un skill (sauvegardées).",
-    "agents.hooks": "Créer des hooks, changer quand ils s'exécutent, les inscrire dans les fichiers de tes assistants et les retirer. En exécute aussi un ici à l'essai, et supprime ou remet l'entrée que tu avais écrite.",
+    "agents.hooks": "Créer des hooks, changer quand ils tournent, les inscrire dans les fichiers de tes assistants, les retirer et choisir depuis quand les compter. En exécute un à l'essai, supprime ou remet ton entrée.",
     "agents.import": "Te proposer d'apporter les fichiers que tes assistants ont déjà et qui ne sont pas encore dans le dossier AGENTS.",
     "platform.wsl": "Montrer tes hooks dans les assistants que tu utilises dans WSL, et les y inscrire, retirer ou exécuter quand tu le demandes. Pour cela, démarre une distribution arrêtée.",
     "ui.trees": "Ranger le dossier AGENTS de la barre latérale en règles, skills, hooks et mémoire, et afficher la page que tu vois en l'ouvrant.",

@@ -1,4 +1,5 @@
 import type { HookMeter, MeterDay, MeterPart, MeterScorePart } from "tisty-api";
+import type { Hooked } from "./card.ts";
 
 const SPARK_DAYS = 3;
 const WINDOW_DAYS = 30;
@@ -26,12 +27,22 @@ export function calendar({ days, score }: HookMeter, now = new Date()): Bar[] {
   return starts ? bars.map((one, n) => (n === at ? { ...one, starts } : one)) : bars;
 }
 
+/** Whether its figures are of the whole month, as they always are in a Tisty that counts no period. */
+export const isMonth = ({ meter, period }: Hooked): boolean =>
+  !meter?.markedAt && (period === "month" || (meter !== undefined && !("markedAt" in meter)));
+
+const versionOf = ({ versions, version }: HookMeter): MeterPart | undefined =>
+  versions.find((one) => one.name !== null && one.name === version);
+
 export const hasSpark = (meter: HookMeter): boolean =>
   meter.days.filter((one) => one.calls > 0).length >= SPARK_DAYS;
 
-/** How long the version of now takes, or all of them when it is not known. */
+/**
+ * How long the version of now takes, or all of them when it is not known. A Tisty that counts by periods says it in the meter
+ * itself, whatever the period: there the versions are only of the calls counted.
+ */
 export const timesOf = (meter: HookMeter): Omit<MeterPart, "name"> =>
-  meter.versions.find((one) => one.name !== null && one.name === meter.version) ?? meter;
+  ("markedAt" in meter ? undefined : versionOf(meter)) ?? meter;
 
 export const weakestOf = (parts: readonly MeterScorePart[]): MeterScorePart | null =>
   parts
