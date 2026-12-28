@@ -1,6 +1,6 @@
 import { hello, onAsked, onCommands } from "../sdk/bridge.ts";
 import { newHook, newRule, newSkill, newSkillHere } from "./handlers/create.ts";
-import { showTree } from "./handlers/show-tree.ts";
+import { showTree, turnIdle } from "./handlers/show-tree.ts";
 import * as tend from "./handlers/tend.ts";
 
 onCommands({
@@ -15,7 +15,7 @@ onCommands({
   "agent-resume": tend.resumeAgent,
   import: tend.bringFiles,
   "skills-short": tend.showShort,
-  "skills-idle": tend.showIdle,
+  "skills-idle": turnIdle,
   "tisty-own": tend.showOwn,
 });
 

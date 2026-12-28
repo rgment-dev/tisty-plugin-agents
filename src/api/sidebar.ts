@@ -25,7 +25,7 @@ const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => 
 /** All the sidebar says; the hooks only when the person lets it read them. */
 export async function readSidebar(
   readsHooks: boolean,
-): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll">> {
+): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
   const [state, rows, held, folders, all, waiting, readers] = await Promise.all([
     agentsState(),
     agentRows(),

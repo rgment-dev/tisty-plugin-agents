@@ -28,7 +28,7 @@
     "skill-new-here": "Nouvelle skill pour cet ordinateur",
     "hook-new": "Nouveau hook",
     "skills-short": "Skills que Claude Code ne reçoit pas",
-    "skills-idle": "Skills non utilisées en 30 jours",
+    "skills-idle": "Skills non utilisées en 30 jours : en tête ou à leur place",
     "tisty-own": "Skills et hooks de Tisty",
     "import": "Importer un autre fichier",
     "look-again": "Chercher à nouveau",
@@ -54,7 +54,8 @@
         "hooks": "Hooks",
         "rules-memory": "Règles et mémoire",
         "memory": "Mémoire",
-        "tisty": "De Tisty"
+        "tisty": "De Tisty",
+        "skills-idle": "Non utilisées en 30 jours"
       },
       "states": {
         "hook-on": "Enregistré partout où il s'exécute",
@@ -71,6 +72,7 @@
         "shared": "partagé",
         "only": "seulement {name}",
         "count": "{name}",
+        "count-first": "{name} ↑",
         "memory-waiting": "mémoire non importée"
       },
       "actions": {

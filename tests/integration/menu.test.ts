@@ -136,12 +136,12 @@ describe("the rows that lead somewhere", () => {
 
   it("offer nothing that could not be opened or brought", async (t) => {
     const { mine } = await sidebar(t, { answers: waits, without: ["ui.open", "agents.import"] });
-    assert.ok(!JSON.stringify(told(mine).at(-1)).includes('"kind":"action"'));
+    const rows = JSON.stringify(told(mine).at(-1)).match(/"kind":"action","id":"[^"]+"/g);
+    assert.deepEqual(rows, ['"kind":"action","id":"skills-idle"']);
   });
 
   for (const [command, at] of [
     ["skills-short", { kind: "page", id: "short" }],
-    ["skills-idle", { kind: "page", id: "idle" }],
     ["tisty-own", { kind: "settings", section: "agents" }],
   ] as const) {
     it(`open where ${command} goes`, async (t) => {
@@ -155,4 +155,59 @@ describe("the rows that lead somewhere", () => {
       assert.equal((await run(command)).refused?.message, "failed");
     });
   }
+});
+
+describe("the row of the skills nobody used", () => {
+  const FIRST = '{"kind":"section","id":"skills-idle","rows":[{"kind":"doc","id":"first"';
+  const isFirst = (mine: Parameters<typeof told>[0]) => {
+    const said = JSON.stringify(told(mine).at(-1));
+    const says = said.includes('"id":"count-first"');
+    assert.equal(said.includes(FIRST), says, said);
+    return says;
+  };
+
+  it("puts them first at a click, stays so when the rows are told again, and puts them back at another", async (t) => {
+    const { mine, run, changed } = await sidebar(t, { answers: waits });
+    assert.equal(isFirst(mine), false);
+    assert.equal((await run("skills-idle")).ok, true);
+    assert.equal(isFirst(mine), true);
+    await changed("docs");
+    assert.equal(isFirst(mine), true);
+    assert.equal((await run("skills-idle")).ok, true);
+    assert.equal(isFirst(mine), false);
+    assert.deepEqual(sent(mine, "ui.open"), []);
+  });
+
+  it("goes back by itself once none is left, and finds a new one in its place", async (t) => {
+    let uses = 0;
+    const meters = () => ({
+      hooks: [],
+      skills: [skillMeter({ name: "plan", uses })],
+      countsSkills: true,
+    });
+    const { mine, run, changed } = await sidebar(t, {
+      answers: { ...waits, "agents.getMeters": meters },
+    });
+    await run("skills-idle");
+    assert.equal(isFirst(mine), true);
+    uses = 3;
+    await changed("docs");
+    assert.ok(!JSON.stringify(told(mine).at(-1)).includes("skills-idle"));
+    assert.equal((await run("skills-idle")).ok, true);
+    uses = 0;
+    await changed("docs");
+    assert.equal(isFirst(mine), false);
+  });
+
+  it("stays as it was when Tisty does not take the rows", async (t) => {
+    let isDenied = false;
+    const { mine, run, changed } = await sidebar(t, {
+      answers: { ...waits, "tree.show": () => (isDenied ? refuses("denied")() : null) },
+    });
+    isDenied = true;
+    assert.equal((await run("skills-idle")).refused?.message, "denied");
+    isDenied = false;
+    await changed("docs");
+    assert.equal(isFirst(mine), false);
+  });
 });
