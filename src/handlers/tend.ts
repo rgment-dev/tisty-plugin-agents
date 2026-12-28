@@ -3,7 +3,6 @@ import { hello } from "../../sdk/bridge.ts";
 import * as agents from "../api/agents.ts";
 import { openAgentsSettings, openPage } from "../api/docs.ts";
 import { hideOption } from "../api/sidebar.ts";
-import { IDLE } from "../core/folder.ts";
 import { showTree } from "./show-tree.ts";
 
 /** Takes from the menu what the person did not allow. */
@@ -39,5 +38,4 @@ const opens = async (asked: Promise<unknown>): Promise<void> => {
   await asked;
 };
 export const showShort = () => opens(openPage("short"));
-export const showIdle = () => opens(openPage(IDLE));
 export const showOwn = () => opens(openAgentsSettings());

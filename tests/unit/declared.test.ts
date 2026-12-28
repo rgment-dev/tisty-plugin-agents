@@ -19,7 +19,7 @@ const THEIRS = [
   row("their-memory", { everyone: false, kind: "memory" }),
 ];
 const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
-const full = (own: AgentsState["own"] = "on") =>
+const full = (own: AgentsState["own"] = "on", idleFirst = false) =>
   treeOf({
     state: state({ home: "mine", folder: "root", own }),
     rows: [
@@ -46,6 +46,7 @@ const full = (own: AgentsState["own"] = "on") =>
     brings: true,
     short: 2,
     idle: [row("skill-claude-here", { kind: "skill", level: "claude", everyone: false })],
+    idleFirst,
     memories: ["claude"],
   });
 
@@ -54,7 +55,7 @@ const every = (rows: readonly TreeRow[]): TreeRow[] =>
 
 describe("what the manifest declares", () => {
   it("covers every section, action, state and note a row may name", () => {
-    const rows = every(full());
+    const rows = [...every(full()), ...every(full("on", true))];
     const sections = rows.flatMap((one) => (one.kind === "section" ? [one.id] : []));
     const actions = rows.flatMap((one) =>
       one.kind === "action" ? [one.id] : one.add ? [one.add.action] : [],

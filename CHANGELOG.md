@@ -21,7 +21,8 @@ each thing they would notice.
   brings another file, and pauses or resumes its sync.
 - The sidebar leads again to Tisty's own skills and hooks, says which assistant has memory to
   bring, and lists the folders of your other computers by rules, skills, hooks and memory. It
-  also says how many skills of this computer nobody used in 30 days, the same ones the page lists.
+  also says how many skills of this computer nobody used in 30 days, the same ones the page lists:
+  a click puts them first, apart from the rest, and another one puts them back.
 - A skill of several files says in the sidebar whom it reaches, as the ones of a single file do.
 - Each copy kept of a file says when it was kept.
 - A hook can be tried though its interpreter is missing: it says which one it needs.

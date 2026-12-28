@@ -21,6 +21,7 @@ const tree = (over: Partial<Seen> = {}) =>
     brings: false,
     short: 0,
     idle: [],
+    idleFirst: false,
     memories: [],
     ...over,
   });
@@ -459,6 +460,35 @@ describe("the rows that lead somewhere", () => {
       { kind: "action", id: "skills-idle", note: { id: "count", name: "1" } },
       { kind: "doc", id: "here" },
     ]);
+  });
+
+  it("puts the skills nobody used first and whole, apart from the rest, when asked", () => {
+    const own = (id: string, name: string) => skill(id, name, { everyone: false });
+    const rows = [
+      own("busy", "busy/SKILL.md"),
+      own("part", "plan/list.md"),
+      own("plan", "plan/SKILL.md"),
+      own("tidy", "tidy/SKILL.md"),
+    ];
+    const skills = (idleFirst: boolean, idle = [rows[2], rows[3]]) => {
+      const docs = rows.map(({ id }) => docCard(id, "mine"));
+      const all = tree({ ...home, rows, docs, idle, idleFirst });
+      const at = all.find((one) => one.kind === "folder" && one.id === "mine");
+      return sectionIn(at?.rows ?? [], "skills")?.rows ?? [];
+    };
+    const whole = { kind: "group", rows: [{ id: "plan" }, { id: "part" }] };
+    like(skills(true), [
+      { kind: "action", id: "skills-idle", note: { id: "count-first", name: "2" } },
+      { kind: "section", id: "skills-idle", rows: [whole, { kind: "doc", id: "tidy" }] },
+      { kind: "doc", id: "busy" },
+    ]);
+    like(skills(false), [
+      { kind: "action", id: "skills-idle", note: { id: "count", name: "2" } },
+      { kind: "doc", id: "busy" },
+      whole,
+      { kind: "doc", id: "tidy" },
+    ]);
+    assert.ok(!JSON.stringify(skills(true, [])).includes("skills-idle"));
   });
 
   it("goes in the folder of the assistant whose memory waits, first and though it is empty", () => {

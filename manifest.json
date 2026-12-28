@@ -130,7 +130,7 @@
       },
       {
         "id": "skills-idle",
-        "title": "Skills not used in 30 days"
+        "title": "Skills not used in 30 days: first, or in their place"
       },
       {
         "id": "tisty-own",
@@ -265,6 +265,11 @@
             "id": "tisty",
             "title": "From Tisty",
             "icon": "bolt"
+          },
+          {
+            "id": "skills-idle",
+            "title": "Not used in 30 days",
+            "icon": "clock"
           }
         ],
         "states": [
@@ -325,6 +330,10 @@
           {
             "id": "count",
             "title": "{name}"
+          },
+          {
+            "id": "count-first",
+            "title": "{name} ↑"
           },
           {
             "id": "memory-waiting",

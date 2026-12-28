@@ -39,6 +39,8 @@ export interface Seen {
   readonly short: number;
   /** The skills nobody used in a month. */
   readonly idle: readonly AgentRow[];
+  /** Whether those go first, apart from the rest. */
+  readonly idleFirst: boolean;
   /** The folders whose memories have not been brought. */
   readonly memories: readonly string[];
   /** What the group of the rules for every assistant is called. */
@@ -81,7 +83,12 @@ const noteOf = (level: string) => {
   return level === "shared" ? { id: "shared" } : { id: "only", name: assistantNamed(level) };
 };
 
-const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow[] => {
+interface SkillGroup {
+  readonly name: string;
+  readonly docs: readonly AgentRow[];
+}
+
+const skillGroups = (rows: readonly AgentRow[], docs: readonly DocCard[]): SkillGroup[] => {
   const folders = new Map(docs.map((one) => [one.id, one.folder]));
   const skills = skillsIn(rows);
   const groups = new Map<string, { name: string; docs: AgentRow[] }>();
@@ -96,17 +103,22 @@ const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow
     } else group.docs.push(row);
     groups.set(key, group);
   }
-  return [...groups.values()].map(({ name, docs }): TreeRow => {
-    if (docs.length === 1)
-      return { kind: "doc", id: docs[0].id, icon: "puzzle", note: noteOf(docs[0].level) };
-    return {
-      kind: "group",
-      name: lined(name),
-      note: noteOf(docs[0].level),
-      rows: docs.map((row) => ({ kind: "doc", id: row.id })),
-    };
-  });
+  return [...groups.values()];
 };
+
+const skillRow = ({ name, docs }: SkillGroup): TreeRow => {
+  if (docs.length === 1)
+    return { kind: "doc", id: docs[0].id, icon: "puzzle", note: noteOf(docs[0].level) };
+  return {
+    kind: "group",
+    name: lined(name),
+    note: noteOf(docs[0].level),
+    rows: docs.map((row) => ({ kind: "doc", id: row.id })),
+  };
+};
+
+const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow[] =>
+  skillGroups(rows, docs).map(skillRow);
 
 const ruleRows = (rows: readonly AgentRow[], forAll: string): TreeRow[] => {
   const levels = [...new Set(rows.map((one) => one.level))].sort(byRank);
@@ -171,8 +183,20 @@ const hookRows = (hooks: readonly SeenHook[]): TreeRow[] =>
 
 const OWN = { on: "own-on", asks: "own-asks", off: "own-off" } as const;
 
-const counted = (id: string, many: number): TreeRow[] =>
-  many > 0 ? [{ kind: "action", id, note: { id: "count", name: String(many) } }] : [];
+const counted = (id: string, many: number, note = "count"): TreeRow[] =>
+  many > 0 ? [{ kind: "action", id, note: { id: note, name: String(many) } }] : [];
+
+/** The skills of this computer, under how many nobody used. */
+const ownSkills = ({ docs, idle, idleFirst }: Seen, skills: readonly AgentRow[]): TreeRow[] => {
+  const unused = new Set(idle.map((one) => one.id));
+  const groups = skillGroups(skills, docs);
+  const isIdle = (one: SkillGroup) => idleFirst && one.docs.some(({ id }) => unused.has(id));
+  return [
+    ...counted("skills-idle", idle.length, idleFirst ? "count-first" : "count"),
+    ...(idleFirst ? section("skills-idle", groups.filter(isIdle).map(skillRow)) : []),
+    ...groups.filter((one) => !isIdle(one)).map(skillRow),
+  ];
+};
 
 const everyones = (seen: Seen): TreeRow[] => {
   const { rows, docs, hooks, makes, forAll, opens, short } = seen;
@@ -280,7 +304,7 @@ const others = (seen: Seen, global: string | undefined): TreeRow[] => {
 };
 
 const homes = (seen: Seen): TreeRow[] => {
-  const { rows, hooks, folders, docs: all, home, makes, opens, idle } = seen;
+  const { rows, hooks, folders, docs: all, home, makes } = seen;
   if (!home) return [];
   const under = insideOf(folders, home);
   const shared = forEveryone(rows);
@@ -313,10 +337,7 @@ const homes = (seen: Seen): TreeRow[] => {
   const mine: TreeRow[] = [
     ...section(
       "skills",
-      [
-        ...(opens ? counted("skills-idle", idle.length) : []),
-        ...skillRows(skills, all),
-      ],
+      ownSkills(seen, skills),
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
     ...section("hooks", hookRows(hooks.filter(({ hook }) => !hook.everyone && held.has(hook.id)))),
