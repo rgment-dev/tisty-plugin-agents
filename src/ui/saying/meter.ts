@@ -5,6 +5,7 @@ import type {
   HookMeter as Meter,
   MeterOutcome as Outcome,
   MeterPartKind as PartKind,
+  MeterPeriod,
   MeterRest as Rest,
   MeterScorePart as ScorePart,
   MeterSignal as Signal,
@@ -51,6 +52,7 @@ export interface Measured {
   readonly meter: Meter;
   /** Whether it counts the whole month, and not a part of it. */
   readonly isMonth: boolean;
+  readonly period: MeterPeriod;
   readonly event: HookEvent;
   readonly words: Speech;
 }
@@ -126,10 +128,25 @@ export function gradeOf({ score }: Meter, version: string | null, { t, fill }: S
     : fill("hookScoreOf", String(graded.grade));
 }
 
-function effectSaid({ name, count = 0, share = 0 }: ScorePart, { event, words }: Measured): string {
+const dayAndMonth = ({ locale }: Speech, iso: string): string =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso));
+
+/** From when the grade counts, where the figures beside it count from another day: it is always of the version of now. */
+function gradeSince({ meter, period, words }: Measured): string {
+  if (period === "change" || !("markedAt" in meter)) return "";
+  if (meter.markedAt === null) return ` ${words.t("hookSinceChange")}`;
+  const since = meter.score?.sinceAt;
+  return since ? ` ${words.fill("hookFactSince", dayAndMonth(words, since))}` : "";
+}
+
+function effectSaid({ name, count = 0, share = 0 }: ScorePart, of: Measured): string {
+  const { event, words } = of;
+  const since = gradeSince(of);
   const on = name
-    ? words.perCount("hookEffectOn", count, { name })
-    : words.perCount(event === "stop" ? "hookEffectHandedBack" : "hookEffectStopped", count);
+    ? words.perCount("hookEffectOn", count, { name, since })
+    : words.perCount(event === "stop" ? "hookEffectHandedBack" : "hookEffectStopped", count, {
+        since,
+      });
   return share >= LEAST_SHARE
     ? `${on} ${words.fill("hookEffectSpread", percent(words, share))}`
     : on;
@@ -148,21 +165,25 @@ function speedSaid({ meter, words }: Measured, whole: boolean): string | null {
 export function partSaid(part: ScorePart, of: Measured, whole = false): string | null {
   const { t, fill, perCount } = of.words;
   const { count = 0, name = "" } = part;
+  const since = gradeSince(of);
   switch (part.why) {
     case "all":
-      return t(part.kind === "fits" ? "hookFitsAll" : "hookReliableAll");
+      return part.kind === "fits" ? t("hookFitsAll") : fill("hookReliableAll", since);
     case "some":
-      return perCount("hookReliableSome", count, { name: numbered(of.words, part.of ?? 0) });
+      return perCount("hookReliableSome", count, {
+        name: numbered(of.words, part.of ?? 0),
+        since,
+      });
     case "published":
-      return perCount("hookReliablePublished", count);
+      return perCount("hookReliablePublished", count, { since });
     case "on":
       return effectSaid(part, of);
     case "spread":
-      return fill("hookEffectSpread", percent(of.words, part.share ?? 0));
+      return fill("hookEffectSpread", percent(of.words, part.share ?? 0), since);
     case "never":
-      return perCount("hookEffectNever", count);
+      return perCount("hookEffectNever", count, { since });
     case "early":
-      return t("hookEffectEarly");
+      return fill("hookEffectEarly", since);
     case "unseen":
       return t("hookEffectUnseen");
     case "said":
@@ -174,9 +195,9 @@ export function partSaid(part: ScorePart, of: Measured, whole = false): string |
     case "unasked":
       return fill("hookFitsUnasked", hookAgentNamed(name));
     case "deaf":
-      return perCount("hookFitsDeaf", count);
+      return perCount("hookFitsDeaf", count, { since });
     case "mute":
-      return perCount("hookFitsMute", count);
+      return perCount("hookFitsMute", count, { since });
     case "speaks":
       return t("agentHookFoundSpeaks");
     case "beside":
@@ -220,9 +241,6 @@ function lasted(words: Speech, ms: number): string {
     return minutes > 0 ? `${unit(hours, "hour")} ${unit(minutes, "minute")}` : unit(hours, "hour");
   return rest > 0 ? `${unit(minutes, "minute")} ${unit(rest, "second")}` : unit(minutes, "minute");
 }
-
-const dayAndMonth = ({ locale }: Speech, iso: string): string =>
-  new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso));
 
 const stoppedSaid = (count: number, { event, words }: Measured): string =>
   words.perCount(event === "stop" ? "hookFactHandedBack" : "hookFactStopped", count);

@@ -18,6 +18,7 @@ import {
   sent,
   text,
 } from "../agents.ts";
+import { fullMeter } from "../samples.ts";
 import { sidebar } from "../sidebar.ts";
 
 type Asked = TistyMethods["agents.getMeters"]["args"];
@@ -81,6 +82,17 @@ describe("from when the figures of a hook count", () => {
       await frame.locator(OPENER).click();
       assert.deepEqual(await checked(frame), [name]);
     });
+
+  it("says from when the grade counts only beside the figures of other days", async (t) => {
+    const { score } = fullMeter();
+    const shown = await opened(t, {
+      answers: { "agents.getMeters": () => figures(meter({ ran: 12, score })) },
+    });
+    await says(shown.frame, "calls went through unchecked");
+    assert.doesNotMatch(await text(shown.frame), /calls since the last change/);
+    await pick(shown, "7 days");
+    await says(shown.frame, "calls since the last change went through unchecked");
+  });
 
   it("goes back to the last change in another document", async (t) => {
     const shown = await opened(t);

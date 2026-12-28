@@ -150,7 +150,8 @@ function ranRows(tools: With) {
     return ([hook, now]) => {
       const meter = hook.meter as NonNullable<Hooked["meter"]>;
       const { event } = hook.look;
-      return draw(hook, { meter, isMonth: isMonth(hook), event, words: now.words }, now);
+      const { period } = hook;
+      return draw(hook, { meter, isMonth: isMonth(hook), period, event, words: now.words }, now);
     };
   });
   return (hook: Hooked, now: Now): HTMLElement | null => {

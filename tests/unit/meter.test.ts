@@ -19,7 +19,13 @@ import { wordsIn } from "../../src/words/index.ts";
 import { dayKey, daysAgo, fullMeter, meter } from "../samples.ts";
 
 const words = wordsIn("en");
-const of: Measured = { meter: fullMeter(), isMonth: true, event: "before-tool", words };
+const of: Measured = {
+  meter: fullMeter(),
+  isMonth: true,
+  period: "change",
+  event: "before-tool",
+  words,
+};
 const part = (why: MeterScorePart["why"], more: Partial<MeterScorePart> = {}): MeterScorePart => ({
   kind: "effect",
   grade: 3,
@@ -96,6 +102,55 @@ describe("why a part has its grade", () => {
   ];
   for (const [given, said] of cases)
     it(`says ${given.why} of ${given.kind}`, () => assert.equal(partSaid(given, of), said));
+
+  const week: Measured = { ...of, isMonth: false, period: "week" };
+  const since: readonly (readonly [MeterScorePart, string])[] = [
+    [part("all", { kind: "reliable" }), "Every call since the last change was checked."],
+    [part("some", { count: 2, of: 12 }), "2 of 12 calls since the last change went through unchecked."],
+    [
+      part("published", { count: 1 }),
+      "1 unchecked call published to a remote since the last change.",
+    ],
+    [part("on", { count: 9, name: "Bash" }), "It stopped 9 calls since the last change, all on Bash."],
+    [
+      part("on", { count: 2, share: 0.5 }),
+      "It stopped 2 calls since the last change. 50% of its calls are on tools where it never acted.",
+    ],
+    [
+      part("spread", { share: 0.5 }),
+      "50% of its calls since the last change are on tools where it never acted.",
+    ],
+    [part("never", { count: 7 }), "It ran 7 times since the last change and never changed anything."],
+    [part("early"), "It has not stopped anything yet since the last change: too soon to tell."],
+    [
+      part("deaf", { count: 1 }),
+      "It ended with 2 in 1 call since the last change, which changes nothing at this moment.",
+    ],
+    [part("mute", { count: 2 }), "2 of its stops since the last change gave the agent no reason."],
+  ];
+  for (const [given, said] of since)
+    it(`says from when it counts ${given.why} of ${given.kind} beside the figures of 7 days`, () =>
+      assert.equal(partSaid(given, week), said));
+
+  it("says the day instead when they count it from one of their own, or the version began later", () => {
+    const { score } = fullMeter();
+    assert.ok(score);
+    const markedAt = "2026-06-02T12:00:00Z";
+    const marked = fullMeter({ markedAt, score: { ...score, sinceAt: "2026-06-10T12:00:00Z" } });
+    const stopped = part("on", { count: 9, name: "Bash" });
+    assert.equal(
+      partSaid(stopped, { ...week, meter: marked }),
+      "It stopped 9 calls since Jun 10, all on Bash.",
+    );
+    const unknown = fullMeter({ markedAt, score: null });
+    assert.equal(partSaid(stopped, { ...week, meter: unknown }), "It stopped 9 calls, all on Bash.");
+  });
+
+  it("says nothing of when in a Tisty that counts no period", () => {
+    const { markedAt: _, ...older } = fullMeter();
+    const month: Measured = { ...week, period: "month", meter: older as HookMeter };
+    assert.equal(partSaid(part("on", { count: 9 }), month), "It stopped 9 calls.");
+  });
 
   it("says the speed, and the deadline only when asked for all", () => {
     const speed = part("said", { kind: "fast" });

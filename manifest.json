@@ -46,7 +46,7 @@
     {
       "id": "agents.hooks",
       "required": true,
-      "why": "Make hooks, change when they run, register them in your assistants' files and take them out. It also runs one here when you try it, and deletes or puts back the entry you had written yourself."
+      "why": "Make hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
     },
     {
       "id": "agents.import",
