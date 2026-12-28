@@ -6,6 +6,7 @@ import type {
   HookAgent,
   HookLook,
   HookMeter,
+  MeterPeriod,
   SkillFolder,
   SkillMeter,
 } from "tisty-api";
@@ -14,6 +15,8 @@ export interface Hooked {
   readonly look: HookLook;
   readonly meter?: HookMeter;
   readonly measured: boolean;
+  /** Which of its calls the meter counts. */
+  readonly period: MeterPeriod;
 }
 
 export interface CardRead {

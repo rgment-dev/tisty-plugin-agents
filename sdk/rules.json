@@ -274,6 +274,9 @@
     "agents.setHookEntry": [
       "agents.hooks"
     ],
+    "agents.setMeterMark": [
+      "agents.hooks"
+    ],
     "agents.setSync": [
       "agents.write"
     ],
@@ -576,6 +579,9 @@
       "docs.read"
     ],
     "agents.setHookEntry": [
+      "docs.read"
+    ],
+    "agents.setMeterMark": [
       "docs.read"
     ],
     "agents.setSync": [
@@ -914,7 +920,8 @@
         "timeoutMs": 10000
       },
       "refusals": [
-        "denied"
+        "denied",
+        "invalid"
       ]
     },
     "agents.getReaders": {
@@ -1248,6 +1255,20 @@
         "invalid",
         "missing",
         "unfit"
+      ]
+    },
+    "agents.setMeterMark": {
+      "limits": {},
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
       ]
     },
     "agents.setSync": {

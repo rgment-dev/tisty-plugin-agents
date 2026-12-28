@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MeterScorePart } from "tisty-api";
+import type { HookMeter, MeterScorePart } from "tisty-api";
 import { calendar, hasSpark, timesOf, weakestOf } from "../../src/core/hook-meter.ts";
 import {
   adviceSaid,
@@ -8,6 +8,7 @@ import {
   gradeOf,
   type Measured,
   partSaid,
+  sinceSaid,
   slowSaid,
   toolSaid,
   waitSaid,
@@ -18,7 +19,7 @@ import { wordsIn } from "../../src/words/index.ts";
 import { dayKey, daysAgo, fullMeter, meter } from "../samples.ts";
 
 const words = wordsIn("en");
-const of: Measured = { meter: fullMeter(), event: "before-tool", words };
+const of: Measured = { meter: fullMeter(), isMonth: true, event: "before-tool", words };
 const part = (why: MeterScorePart["why"], more: Partial<MeterScorePart> = {}): MeterScorePart => ({
   kind: "effect",
   grade: 3,
@@ -47,9 +48,15 @@ describe("the days of a hook", () => {
     assert.equal(hasSpark(meter()), false);
   });
 
-  it("take the times of the version of now, or of all of them", () => {
-    assert.equal(timesOf(fullMeter()).calls, 140);
-    assert.equal(timesOf(meter()).calls, 40);
+  it("take the times from the meter, whose versions are only of the calls counted", () => {
+    const all = fullMeter();
+    assert.equal(timesOf(all), all);
+  });
+
+  it("take the times of the version of now, or of all of them, in a Tisty that counts no period", () => {
+    const { markedAt: _, ...older } = fullMeter();
+    assert.equal(timesOf(older as HookMeter).calls, 140);
+    assert.equal(timesOf({ ...older, version: null } as HookMeter).calls, 40);
   });
 
   it("name the lowest of the parts that have a grade", () => {
@@ -127,6 +134,11 @@ describe("a grade and its figures", () => {
     assert.deepEqual(warningsSaid(meter(), words), []);
   });
 
+  it("names no days for what went through unchecked when it counts from less than a week ago", () => {
+    const [, unchecked] = warningsSaid(fullMeter({ firstAt: daysAgo(2).toISOString() }), words);
+    assert.match(unchecked ?? "", /^3 calls went through unchecked, mostly/);
+  });
+
   it("says why there is no grade yet", () => {
     const { score } = meter();
     assert.ok(score);
@@ -135,12 +147,17 @@ describe("a grade and its figures", () => {
       grade: null,
       wait: { hours: 2, ofHours: 10, calls: 30, ofCalls: 20 },
     };
-    assert.equal(waitSaid(meter({ ran: 3 }), words), "Hardly used: 3 calls in 30 days");
-    assert.equal(waitSaid(meter(), words), "No rating yet");
+    assert.equal(waitSaid({ ...of, meter: meter({ ran: 3 }) }), "Hardly used: 3 calls in 30 days");
+    assert.equal(waitSaid({ ...of, meter: meter() }), "No rating yet");
     assert.equal(
-      waitSaid(meter({ score: waiting }), words),
+      waitSaid({ ...of, meter: meter({ score: waiting }) }),
       "No rating yet · 2 of 10 hours of use",
     );
+  });
+
+  it("never says it is hardly used of a part of the month", () => {
+    const few = { ...of, meter: meter({ ran: 3 }), isMonth: false };
+    assert.equal(waitSaid(few), "No rating yet");
   });
 
   it("names the signal that caps it, or else its weakest part", () => {
@@ -175,8 +192,8 @@ describe("a grade and its figures", () => {
       "328 calls",
       "2 stopped",
       "1 hr 2 min added to your agents",
-      "since Jun 1",
     ]);
+    assert.equal(sinceSaid(fullMeter(), words), "since Jun 1");
     const [slowest] = fullMeter().slowest;
     assert.ok(slowest);
     assert.match(slowSaid(slowest, of), /^12 s · No tool · .+ · stopped it$/);

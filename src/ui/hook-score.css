@@ -79,8 +79,75 @@
   font-size: 11.5px;
 }
 
+.counts-since {
+  white-space: nowrap;
+}
+
+.since {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  color: inherit;
+  font: inherit;
+}
+
+.since:not(:disabled):hover {
+  background: none;
+  color: var(--tisty-ink);
+}
+
+.since .glyph,
+.tick {
+  color: var(--tisty-faint);
+}
+
+.periods {
+  position: fixed;
+  z-index: 1;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: var(--radius);
+  background: var(--tisty-rail);
+  box-shadow: var(--tisty-lift);
+}
+
+.periods button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--tisty-ink);
+  font-family: var(--small);
+  font-size: 12px;
+  text-align: left;
+}
+
+.periods button:hover {
+  background: none;
+}
+
+.periods button:focus {
+  background: var(--tisty-hover);
+}
+
+.periods [role="separator"] {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--tisty-hair);
+}
+
+.tick {
+  flex-shrink: 0;
+  width: 12px;
+}
+
+/* As tall with the bars as without them, so another period moves nothing. */
 .open {
   display: flex;
+  min-height: 23px;
   gap: 12px;
   align-items: center;
 }

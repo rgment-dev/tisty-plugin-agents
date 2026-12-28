@@ -1,6 +1,7 @@
 import type { HookEntry, HookLook, HookPlace } from "tisty-api";
 import { each, made, place } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
+import { isMonth } from "../core/hook-meter.ts";
 import { asks, type Distro, missedBy, registrable, runs } from "../core/hook-rules.ts";
 import { latest } from "../core/latest.ts";
 import { stamped } from "../words/format.ts";
@@ -146,12 +147,11 @@ function ranRows(tools: With) {
   const noted = made("div", { className: "score" }, label, notes);
   const score = sometimes<[Hooked, Now], HTMLElement>(() => {
     const draw = hookScore(tools);
-    return ([hook, { words }]) =>
-      draw(hook, {
-        meter: hook.meter as NonNullable<Hooked["meter"]>,
-        event: hook.look.event,
-        words,
-      });
+    return ([hook, now]) => {
+      const meter = hook.meter as NonNullable<Hooked["meter"]>;
+      const { event } = hook.look;
+      return draw(hook, { meter, isMonth: isMonth(hook), event, words: now.words }, now);
+    };
   });
   return (hook: Hooked, now: Now): HTMLElement | null => {
     const { t } = now.words;

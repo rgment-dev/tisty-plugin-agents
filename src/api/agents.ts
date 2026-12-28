@@ -5,10 +5,11 @@ import type {
   AgentWaits,
   AgentWhom,
   HookEntry,
+  MeterPeriod,
   ShortAnswer,
   TistyMethods,
 } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
+import { call, Refused } from "../../sdk/bridge.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
 import type { Trigger } from "../core/trigger.ts";
@@ -20,6 +21,12 @@ export const agentsState = () => call("agents.check", {});
 export const agentRows = async () => (await call("agents.list", {})).items;
 export const agentDoc = (id: string) => call("agents.get", { id });
 export const meters = () => call("agents.getMeters", {});
+/** The figures of that period. A Tisty that knows of none refuses to be asked for one, and tells its month. */
+export const metersOf = (period: MeterPeriod) =>
+  call("agents.getMeters", { period }).catch((why: unknown) => {
+    if (why instanceof Refused && why.why === "invalid") return meters();
+    throw why;
+  });
 export const diffOf = (id: string, path: string) => call("agents.getDiff", { id, path });
 export const planOf = async (name: string, to: AgentWhom, from: AgentWhom) =>
   (await call("agents.planSkill", { name, from, to })).items;
@@ -45,6 +52,7 @@ export const putBack = (id: string, path: string, copy: number) =>
   call("agents.keep", { id, path, keep: "copy", copy });
 export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
+export const setMeterMark = (id: string, on: boolean) => call("agents.setMeterMark", { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
 /** What waits for the person's yes in a document, beside what it was before. */

@@ -3,7 +3,7 @@ import { call } from "../../sdk/bridge.ts";
 import { idleSkills, stillShort } from "../core/folder.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
-import { agentRows, agentsState, hookOf, hooksHeld, meters } from "./agents.ts";
+import { agentRows, agentsState, hookOf, hooksHeld, metersOf } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 
 const TREE = "agents";
@@ -31,7 +31,7 @@ export async function readSidebar(
     agentRows(),
     readsHooks ? hooksHeld() : [],
     foldersHeld(),
-    meters().catch(() => null),
+    metersOf("change").catch(() => null),
     call("agents.getWaiting", {}).catch(() => null),
     call("agents.getReaders", {}).catch(() => null),
   ]);

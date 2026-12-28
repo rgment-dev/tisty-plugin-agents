@@ -149,6 +149,7 @@ export const meter = (over: Partial<Meter> = {}): Meter => ({
   versions: [],
   version: null,
   lastAt: "2026-06-09T10:00:00Z",
+  markedAt: null,
   warning: null,
   score: {
     grade: 4,
@@ -276,6 +277,9 @@ export const fullMeter = (over: Partial<Meter> = {}): Meter => {
   const base = meter();
   assert.ok(base.score);
   return meter({
+    typicalMs: FIGURES.typicalMs,
+    slowMs: FIGURES.slowMs,
+    timeoutSeconds: 3,
     unchecked: 3,
     counts: { ...base.counts, timedOut: 2, failed: 1 },
     ran: 328,

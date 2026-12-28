@@ -14,11 +14,12 @@ import type {
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
 import { timesOf, weakestOf } from "../../core/hook-meter.ts";
-import { numbered, stamped } from "../../words/format.ts";
+import { daysFrom, numbered, stamped } from "../../words/format.ts";
 import type { Counted, Speech, Word } from "../../words/index.ts";
 import { toolsNamed } from "./hooks.ts";
 
 const LITTLE_USE = 20;
+const WEEK_DAYS = 7;
 const LEAST_SHARE = 0.005;
 
 const COUNTED: readonly (readonly [keyof Counts, Counted])[] = [
@@ -48,6 +49,8 @@ const REASON: Partial<Record<Outcome, Word>> = {
 
 export interface Measured {
   readonly meter: Meter;
+  /** Whether it counts the whole month, and not a part of it. */
+  readonly isMonth: boolean;
   readonly event: HookEvent;
   readonly words: Speech;
 }
@@ -61,14 +64,22 @@ const percent = ({ locale }: Speech, share: number): string =>
 export const countsSaid = (counts: Counts, { perCount }: Speech): string[] =>
   COUNTED.filter(([key]) => counts[key] > 0).map(([key, word]) => perCount(word, counts[key]));
 
-export function warningsSaid({ warning, slowShare }: Meter, words: Speech): string[] {
+export function warningsSaid(
+  { warning, slowShare, firstAt }: Meter,
+  words: Speech,
+  now = new Date(),
+): string[] {
   if (!warning) return [];
   const said: string[] = [];
   if (warning.slow && slowShare !== null)
     said.push(words.fill("hookMeterSlow", percent(words, slowShare)));
   if (warning.unchecked > 0) {
     const reason = warning.most ? REASON[warning.most] : undefined;
-    const count = words.perCount("hookMeterUnchecked", warning.unchecked);
+    const count = words.perCount(
+      // Counted from less than a week ago, they are not those of the whole week.
+      daysFrom(firstAt, now) > -WEEK_DAYS ? "hookMeterUncheckedSince" : "hookMeterUnchecked",
+      warning.unchecked,
+    );
     said.push(reason ? words.fill("hookMeterMostly", count, words.t(reason)) : count);
   }
   return said;
@@ -186,8 +197,8 @@ export function weakestSaid(of: Measured): string | null {
   return weakest && partSaid(weakest, of);
 }
 
-export function waitSaid({ ran, score }: Meter, words: Speech): string {
-  if (ran < LITTLE_USE) return words.perCount("hookScoreLittle", ran);
+export function waitSaid({ meter: { ran, score }, isMonth, words }: Measured): string {
+  if (isMonth && ran < LITTLE_USE) return words.perCount("hookScoreLittle", ran);
   const none = words.t("hookScoreNone");
   const wait = score?.wait;
   if (!wait || wait.hours >= wait.ofHours) return none;
@@ -222,9 +233,11 @@ export function factsSaid(of: Measured): string[] {
     words.perCount("hookFactRan", meter.ran),
     ...(meter.acted > 0 ? [stoppedSaid(meter.acted, of)] : []),
     ...(meter.totalMs > 0 ? [words.fill("hookFactAdded", lasted(words, meter.totalMs))] : []),
-    words.fill("hookFactSince", dayAndMonth(words, meter.firstAt)),
   ];
 }
+
+export const sinceSaid = ({ firstAt }: Meter, words: Speech): string =>
+  words.fill("hookFactSince", dayAndMonth(words, firstAt));
 
 export const toolSaid = ({ name, ran, totalMs, acted }: Tool, of: Measured): string =>
   [

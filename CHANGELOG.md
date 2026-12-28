@@ -3,6 +3,15 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.5.14
+
+- The figures of a hook start at its last change, so what an earlier version of it did no longer
+  counts. The end of their line, as in "since Dec 8", opens a menu to count the last 7 or 30
+  days instead.
+- That menu also counts a hook from now on, on this computer. No call is deleted: the same menu
+  counts them all again.
+- The dot of a hook in the sidebar warns only of what it did since its last change.
+
 ## 0.5.13
 
 - The page of the AGENTS folder names all that waits for you: the files that changed outside
