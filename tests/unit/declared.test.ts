@@ -13,6 +13,41 @@ const { contributes, permissions } = JSON.parse(read("manifest.json"));
 const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
+const GIVEN = [
+  "agents.hooks",
+  "agents.import",
+  "agents.read",
+  "agents.resolve",
+  "agents.write",
+  "docs.locked",
+  "docs.read",
+  "events.hear",
+  "mcp.guide",
+  "platform.wsl",
+  "ui.bars",
+  "ui.cards",
+  "ui.commands",
+  "ui.copy",
+  "ui.open",
+  "ui.trees",
+];
+// What Tisty takes as given by whoever had given those: it asks for any other, and the plugin stays closed until then.
+const CARRIED = [
+  "activity.read",
+  "docs.add",
+  "docs.organize",
+  "files.read",
+  "history.read",
+  "history.restore",
+  "mirror.in",
+  "mirror.obeyed",
+  "mirror.out",
+  "mirror.runnable",
+  "processes.keep",
+  "reviews.read",
+  "store.own",
+];
+
 const KINDS = ["rule", "skill", "hook"] as const;
 const THEIRS = [
   row("their-rule", { everyone: false }),
@@ -105,6 +140,11 @@ describe("what the manifest declares", () => {
   it("tells as much as Tisty takes at once, and no more", () => {
     const { tree_rows, tree_bytes, tree_levels } = JSON.parse(read("sdk/rules.json")).limits;
     assert.deepEqual([MOST_ROWS, MOST_BYTES, MOST_LEVELS], [tree_rows, tree_bytes, tree_levels]);
+  });
+
+  it("asks for nothing that would have the person answer again as it is updated", () => {
+    const answered = new Set([...GIVEN, ...CARRIED]);
+    assert.deepStrictEqual(ids(permissions).filter((id) => !answered.has(id)), []);
   });
 
   it("leaves to the person whether locked documents are read", () => {
