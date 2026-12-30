@@ -91,6 +91,50 @@ describe("what an assistant proposes", () => {
         assert.deepEqual(sent(mine, "agents.resolveChange"), []);
       });
 
+    const runs = {
+      cut: false,
+      endings: false,
+      veiled: 0,
+      next: null,
+      items: [
+        { change: "same" as const, text: "one\n", was: 1, now: 1 },
+        { change: "removed" as const, text: "two", was: 3, now: null },
+        { change: "added" as const, text: "three\nfour", was: null, now: 3 },
+      ],
+    };
+    const compared = (over: Partial<typeof runs> = {}) => ({
+      ...listing(review()),
+      "history.compare": { ...runs, ...over },
+    });
+
+    it("is told with the lines that change from what the document says now", async (t) => {
+      const { mine, frame } = await answered(t, asks(), compared());
+      assert.deepEqual(sent(mine, "history.compare"), [
+        { was: { doc: DOC }, now: { review: "agent-change:1" } },
+      ]);
+      assert.deepEqual(await lines(frame), ["  one", "  ", "− two", "+ three", "+ four"]);
+      assert.deepEqual(await warned(frame), []);
+      assert.deepEqual(sent(mine, "agents.getChanges"), []);
+    });
+
+    it("says that there are more lines than fit", async (t) => {
+      const { frame } = await answered(t, asks(), compared({ cut: true }));
+      assert.equal((await warned(frame)).length, 1);
+    });
+
+    it("is told in the words of before where Tisty does not compare it", async (t) => {
+      const { mine, frame } = await answered(t, asks(), { ...compared(), "history.compare": no });
+      assert.equal(called(mine, "history.compare")[0]?.refused, "denied");
+      assert.deepEqual(sent(mine, "agents.getChanges"), [{ id: DOC }]);
+      assert.deepEqual(await lines(frame), ["  one", "− two", "+ three"]);
+    });
+
+    it("asks as before for the words the person has not approved, which wait beside it", async (t) => {
+      const { mine } = await answered(t, asks({}, { here: "not-agreed" }), compared());
+      assert.deepEqual(sent(mine, "history.compare"), []);
+      assert.deepEqual(sent(mine, "agents.getChanges"), [{ id: DOC }]);
+    });
+
     it("says why when it cannot be opened", async (t) => {
       const { mine, frame, press } = await answered(t, asks(), { ...listing(review()), "reviews.open": no });
       await press(APPROVE);

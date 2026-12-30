@@ -5,7 +5,7 @@ import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
-import { reviewOf } from "./reviews.ts";
+import { reviewOf, wordsOf } from "./reviews.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
 export const resize = (height: number) => call("card.resize", { height });
@@ -52,8 +52,16 @@ const waitingOf = async (
   doc: AgentDoc,
   id: string,
   sees: boolean,
+  reviewed: Promise<Pick<CardRead, "review">>,
 ): Promise<Pick<CardRead, "changes" | "changesFailed">> => {
-  if (!sees || (!doc.proposal && doc.here !== "not-agreed")) return {};
+  if (!doc.proposal && doc.here !== "not-agreed") return {};
+  const { review } = await reviewed;
+  // Only today's call tells the words the person has not approved.
+  if (review && doc.here !== "not-agreed") {
+    const proposal = await wordsOf(id, review).catch(() => null);
+    if (proposal) return { changes: { proposal, unagreed: null } };
+  }
+  if (!sees) return {};
   return changesOf(id).then(
     (changes) => ({ changes }),
     (why: unknown) => ({ changesFailed: why }),
@@ -91,11 +99,12 @@ export async function readCard(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
   );
-  const [read, more, waiting, reviewed] = await Promise.all([
+  const reviewed = reviewedOf(doc, id, seesReviews);
+  const [read, more, waiting, review] = await Promise.all([
     words,
     moreOf(doc, id, seesHooks, period),
-    waitingOf(doc, id, seesWaiting),
-    reviewedOf(doc, id, seesReviews),
+    waitingOf(doc, id, seesWaiting, reviewed),
+    reviewed,
   ]);
-  return { doc, ...read, ...more, ...waiting, ...reviewed };
+  return { doc, ...read, ...more, ...waiting, ...review };
 }

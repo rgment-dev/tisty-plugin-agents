@@ -1,4 +1,12 @@
-import type { AgentLeaning, AgentProposal, Answer, ReviewCard, ReviewLeaning } from "tisty-api";
+import type {
+  AgentLeaning,
+  AgentProposal,
+  AgentWords,
+  Answer,
+  ReviewCard,
+  ReviewLeaning,
+} from "tisty-api";
+import { linesOf } from "../core/compared.ts";
 import { call } from "../../sdk/bridge.ts";
 
 const LEANS: Record<AgentLeaning, ReviewLeaning> = { approve: "take", discard: "leave" };
@@ -7,6 +15,12 @@ const LEANS: Record<AgentLeaning, ReviewLeaning> = { approve: "take", discard: "
 export async function reviewOf(doc: string, { print }: AgentProposal): Promise<ReviewCard | undefined> {
   const { items } = await call("reviews.list", { of: { doc }, kinds: ["change"] });
   return items.find((one) => one.by.kind === "agent" && one.print === print);
+}
+
+/** What it would change, beside what the document says now. */
+export async function wordsOf(doc: string, { review, print }: ReviewCard): Promise<AgentWords> {
+  const { items, cut, next } = await call("history.compare", { was: { doc }, now: { review } });
+  return { print, lines: linesOf(items), more: cut || next !== null, against: null, signals: [] };
 }
 
 /** Nothing here says what they chose: only that the window opened, or that Tisty no longer opens it. */
