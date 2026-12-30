@@ -24,7 +24,7 @@ const AGENTS = ["claude", "codex", "dsh", "antigravity"].map((id) => ({ id, name
 describe("what the mirrors keep", () => {
   it("is nothing with no mirror, and untold while Tisty does not tell the pauses", () => {
     assert.deepEqual(keptIn([]), NOT_KEPT);
-    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null, unplaced: [] });
+    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null, unplaced: [], files: [] });
   });
 
   it("tells each pause once, however many cards repeat it", () => {

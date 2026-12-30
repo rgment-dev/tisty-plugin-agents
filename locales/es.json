@@ -9,6 +9,8 @@
     "agents.read": "Mostrar cómo están tus reglas, skills, hooks y memoria en este equipo, y cuánto se usan tus skills y hooks.",
     "agents.resolve": "Comparar tus documentos con los archivos de tus asistentes, mostrarte sus copias guardadas y los cambios que esperan tu sí, y dejarte elegir cuál queda o reponer una copia.",
     "reviews.read": "Abrir la ventana donde decides sobre un cambio que un asistente propone en una regla o una skill.",
+    "history.read": "Mostrar las copias guardadas de los archivos de tus reglas y skills cada vez que se escribió sobre ellos.",
+    "history.restore": "Reponer una de esas copias en su archivo, cuando ves qué cambia y dices que sí.",
     "mirror.out": "Escribir tus reglas y skills en los archivos de tus asistentes y mantenerlos al día, cuando dices que sí a cada lugar.",
     "mirror.obeyed": "Escribir en los archivos que tus asistentes leen y obedecen, como CLAUDE.md o AGENTS.md.",
     "mirror.in": "Traer a tus documentos lo que cambia en los archivos de tus asistentes, cuando dices que sí.",

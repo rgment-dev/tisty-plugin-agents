@@ -15,6 +15,14 @@ export interface Pause {
   readonly place: string | null;
 }
 
+/** A file outside that keeps a document. */
+export interface MirroredFile {
+  readonly mirror: string;
+  readonly doc: string;
+  readonly place: string;
+  readonly file: string;
+}
+
 /** What the mirrors of the plugin keep. */
 export interface Mirrored {
   /** Whether they are what keeps the files of the assistants: until Tisty goes over to them there is none. */
@@ -23,16 +31,22 @@ export interface Mirrored {
   readonly pauses: readonly Pause[] | null;
   /** The places the person took away, or has yet to choose here: nothing is written there, paused or not. */
   readonly unplaced: readonly Omit<Pause, "doc">[];
+  readonly files: readonly MirroredFile[];
 }
 
-export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [] };
+export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [] };
 
 export function keptIn(cards: readonly Told[]): Mirrored {
   if (cards.length === 0) return NOT_KEPT;
   const unplaced = cards.flatMap(({ mirror, ends }) =>
     ends.flatMap(({ state, to }) => (state === "unplaced" && to.place ? [{ mirror, place: to.place }] : [])),
   );
-  if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced };
+  const files = cards.flatMap(({ mirror, of, ends }) =>
+    ends.flatMap(({ to: { place, file } }) =>
+      of?.doc && place && file ? [{ mirror, doc: of.doc, place, file }] : [],
+    ),
+  );
+  if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced, files };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {
     for (const { of, place } of paused) {
@@ -40,7 +54,7 @@ export function keptIn(cards: readonly Told[]): Mirrored {
       if (!of || of.doc) all.set(JSON.stringify(pause), pause);
     }
   }
-  return { isKept: true, pauses: [...all.values()], unplaced };
+  return { isKept: true, pauses: [...all.values()], unplaced, files };
 }
 
 const SHARED = "agents";
@@ -78,7 +92,7 @@ export const partsOf = (agent: string): readonly Part[] => [
   ...(IN_SHARED[agent] ?? []).map((mirror) => ({ mirror, place: SHARED })),
 ];
 
-const isIn = (agent: string, { mirror, place }: Omit<Pause, "doc">): boolean =>
+export const isIn = (agent: string, { mirror, place }: Omit<Pause, "doc">): boolean =>
   partsOf(agent).some((one) => one.place === place && (one.mirror ?? mirror) === mirror);
 
 const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);

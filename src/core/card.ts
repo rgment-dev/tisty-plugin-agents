@@ -11,6 +11,7 @@ import type {
   SkillFolder,
   SkillMeter,
 } from "tisty-api";
+import type { FileCopies } from "./copies.ts";
 import type { Mirrored } from "./mirrors.ts";
 
 export interface Hooked {
@@ -36,6 +37,8 @@ export interface CardRead {
   readonly review?: ReviewCard;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
+  /** The copies of its files that any file has. One that is not here is asked for as one of the assistants. */
+  readonly copies: FileCopies;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];
 }

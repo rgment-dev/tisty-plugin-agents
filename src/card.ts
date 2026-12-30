@@ -10,6 +10,7 @@ import type {
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
+import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
@@ -340,6 +341,10 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       throw why;
     }
   };
+  const copyAt = (path: string, copy: number) => page.read?.card?.copies.get(path)?.get(copy);
+  // Going back to one as any file does takes the yes to write there too.
+  const mayGoBack = () =>
+    allows.has("history.restore") && (allows.has("mirror.out") || allows.has("mirror.obeyed"));
   const setHere = (here: boolean) =>
     withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
@@ -354,7 +359,11 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       await ask(overwriteAll(paths, back));
       return back;
     },
-    putBack: (path, copy) => done(agents.putBack(id, path, copy)),
+    putBack(path, copy) {
+      const one = copyAt(path, copy);
+      if (!one) return done(agents.putBack(id, path, copy));
+      return done(one.was === null || mayGoBack() ? goBackTo(one) : agents.putBack(id, path, one.was));
+    },
     copyRule: (to) => done(allows.using("agents.write", () => agents.copyRule(id, to))),
     moveSkill: (to) => done(allows.using("agents.write", () => agents.moveSkill(id, to))),
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
@@ -383,7 +392,10 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       question.then((one) => one.answer === "done" && ended(one)).catch(() => undefined);
       void ask(question);
     },
-    fileOf: (path, copy) => shown(agents.fileOf(id, path, copy)),
+    fileOf(path, copy) {
+      const one = copy === undefined ? undefined : copyAt(path, copy);
+      return shown(one ? wordsOfCopy(one) : agents.fileOf(id, path, copy));
+    },
     async hookIn(distro) {
       try {
         return await afresh(agents.hookOf(id, distro.id));

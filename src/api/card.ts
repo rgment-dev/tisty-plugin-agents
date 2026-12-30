@@ -4,6 +4,7 @@ import type { CardRead, Hooked } from "../core/card.ts";
 import { docPausedIn, NOT_KEPT } from "../core/mirrors.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
+import { copiesOf } from "./copies.ts";
 import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
 import { keptByMirrors } from "./mirrors.ts";
@@ -99,7 +100,8 @@ export async function readCard(
 ): Promise<CardRead | null> {
   const [told, kept] = await Promise.all([agentDoc(id), keptByMirrors(has).catch(() => null)]);
   if (!told) return null;
-  const doc = docPausedIn(id, told, kept ?? NOT_KEPT);
+  const paused = docPausedIn(id, told, kept ?? NOT_KEPT);
+  const { doc, copies } = await copiesOf(id, paused, (has("history.read") && kept) || NOT_KEPT);
   const words = textOf(id).then(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
@@ -111,5 +113,5 @@ export async function readCard(
     waitingOf(doc, id, seesWaiting, reviewed),
     reviewed,
   ]);
-  return { doc, kept, ...read, ...more, ...waiting, ...review };
+  return { doc, kept, copies, ...read, ...more, ...waiting, ...review };
 }
