@@ -105,7 +105,7 @@ export const answersOf = (world: World): Answers => {
 export const nap = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 // A person takes at least this long to read a question and turn it down.
-const READ_MS = 450;
+export const READ_MS = 450;
 export const turnedDown = async () => {
   await nap(READ_MS);
   return { answer: "declined" as const };

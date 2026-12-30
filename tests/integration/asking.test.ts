@@ -11,11 +11,14 @@ import {
   DOC,
   doc,
   hookDoc,
+  nap,
   offered,
   outside,
+  READ_MS,
   sent,
   skillDoc,
   text,
+  turnedDown,
 } from "../agents.ts";
 import { folderPage } from "../folder.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
@@ -182,6 +185,21 @@ describe("a permission nobody asked for yet", () => {
     await wantsClick(frame);
     await press("Copy link");
     assert.equal(called(mine, "ui.copy")[0]?.refused, "denied");
+    assert.equal(await count(frame, "[role=alert]"), 0);
+    assert.equal(await offered(frame, "Copy link"), true);
+  });
+
+  it("leaves the button there while they give it in Settings", async (t) => {
+    const answers = {
+      "permissions.ask": async ({ method }: { method: string }) => {
+        await turnedDown();
+        return lacksOf(method, "now");
+      },
+    };
+    const { mine, frame, press } = await card(t, { shown: skillDoc() }, how(true, answers));
+    await press("Copy link");
+    await nap(READ_MS);
+    assert.deepEqual(called(mine, "ui.copy"), []);
     assert.equal(await count(frame, "[role=alert]"), 0);
     assert.equal(await offered(frame, "Copy link"), true);
   });

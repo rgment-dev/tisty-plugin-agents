@@ -1,4 +1,5 @@
 import { call, hello, Refused } from "../../sdk/bridge.ts";
+import { isUnseen } from "../core/unasked.ts";
 import { USED, USED_BY, type Used } from "../core/used.ts";
 
 /** It was not done and there is nothing to tell: the person was asked and said no, or said yes and has to press it again. */
@@ -65,9 +66,14 @@ export function allowed(changed: () => void): Allowed {
       if (given.has(needs)) return doing();
       await looked;
       if (!waiting.has(needs)) return doing();
+      const since = performance.now();
       const { lacks } = await call("permissions.ask", { method: USED_BY[needs] });
-      // Tisty brings up only so many questions. The call goes on without one, and its refusal says why.
-      if (lacks?.permission === needs && lacks.ask === "now") return doing();
+      if (lacks?.permission === needs && lacks.ask === "now") {
+        // Tisty brings up only so many questions. The call goes on without one, and its refusal says why.
+        if (isUnseen(since)) return doing();
+        // They went on to Settings, where it is given a while later.
+        throw new NotGiven();
+      }
       waiting.delete(needs);
       if (lacks?.permission !== needs) given.add(needs);
       changed();
