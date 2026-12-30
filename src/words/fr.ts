@@ -300,6 +300,8 @@ export const fr: Words = {
   agentOnlyEndings: "Les lignes disent la même chose : seules les fins de ligne changent.",
   agentChoiceShut:
     "Ce document est verrouillé ou archivé. Déverrouille-le ou récupère-le pour approuver ou écarter.",
+  agentAllowSee: "Voir les changements et les copies",
+  agentAllowHooks: "Voir où il s'exécute",
   agentChoiceDenied:
     "Agents n'a pas l'autorisation de comparer les fichiers ni de décider. Donne-la dans Réglages › Extensions.",
   agentApproveAlso:

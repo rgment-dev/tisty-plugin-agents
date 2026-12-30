@@ -11,6 +11,7 @@ import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
+import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
@@ -28,7 +29,6 @@ const PERIOD: MeterPeriod = "change";
 
 interface Page {
   told: CardChangedArgs | undefined;
-  granted: readonly string[];
   /** How many times Tisty has said the document changed. */
   turn: number;
   read: { readonly id: string; readonly card: CardRead | null } | null;
@@ -116,7 +116,6 @@ function measuring(into: Element) {
 export async function start(into: HTMLElement): Promise<void> {
   const page: Page = {
     told: undefined,
-    granted: [],
     turn: 0,
     read: null,
     refused: null,
@@ -126,19 +125,20 @@ export async function start(into: HTMLElement): Promise<void> {
     period: PERIOD,
     tries: 0,
   };
+  const allows = allowed(() => draw());
   const size = measuring(into);
   const now = () => (page.read?.id === page.told?.doc ? page.read : null);
   const trouble = () => page.refused ?? page.unread;
   const drawn = () => {
     if (now() || trouble()) size.measure();
   };
-  const act = (id: string) => actionsOf(id, page, { draw, reread, retry, choose });
+  const act = (id: string) => actionsOf(id, page, allows, { draw, reread, retry, choose });
   const show = openCard(into, act, () => void retry(), drawn);
   const draw = () => {
-    const { told, granted, busy } = page;
+    const { told, busy } = page;
     if (!told) return;
     const read = now()?.card ?? null;
-    const rights = rightsOf(told, granted);
+    const rights = rightsOf(told, allows);
     const plan = plans.of(PLAN);
     const compared = compares.of;
     const why = { trouble: trouble(), partUnread: read && partUnread(read) };
@@ -153,7 +153,7 @@ export async function start(into: HTMLElement): Promise<void> {
     const read = now();
     if (!read?.card || !page.told) return;
     const { doc } = read.card;
-    const differ = rightsOf(page.told, page.granted).see ? doc.places.filter(touched) : [];
+    const differ = rightsOf(page.told, allows).see ? doc.places.filter(touched) : [];
     compares.keep(differ.map(({ path }) => path));
     for (const place of differ) {
       const { path, state, changedAt } = place;
@@ -171,9 +171,9 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const reads = latest(
     async (id: string) => {
-      const { permissions } = await hello;
-      const seesHooks = permissions.includes("agents.hooks");
-      const seesWaiting = permissions.includes("agents.resolve");
+      await allows.ready;
+      const seesHooks = allows.has("agents.hooks");
+      const seesWaiting = allows.has("agents.resolve");
       return { id, card: await readCard(id, { seesHooks, seesWaiting, period: page.period }) };
     },
     (read) => {
@@ -224,8 +224,8 @@ export async function start(into: HTMLElement): Promise<void> {
     size.forget();
     look(told);
   });
-  const { permissions, card } = await hello;
-  page.granted = permissions;
+  const { card } = await hello;
+  await allows.ready;
   if (page.told) {
     further = lookFurther();
     draw();
@@ -239,9 +239,9 @@ interface Drawing {
   choose(to: AgentWhom | null): void;
 }
 
-function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Drawing): Actions {
-  const refuse = (why: string) => {
-    page.refused = why;
+function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retry, choose }: Drawing): Actions {
+  const refuse = (why: unknown, refusedSaid = said) => {
+    page.refused = why instanceof NotGiven ? null : refusedSaid(why);
     draw();
   };
   // What was refused before says nothing of what they ask now.
@@ -266,7 +266,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       showTree();
       return answered.answer === "done" ? answered : null;
     } catch (why) {
-      page.refused = refusedSaid(why);
+      refuse(why, refusedSaid);
       return null;
     } finally {
       page.busy = false;
@@ -295,13 +295,13 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     try {
       return await afresh(reading);
     } catch (why) {
-      refuse(unreadSaid(why));
+      refuse(why, unreadSaid);
       return null;
     }
   };
 
   const tell = (doing: Promise<unknown>) => {
-    afresh(doing).catch((why: unknown) => refuse(said(why)));
+    afresh(doing).catch((why: unknown) => refuse(why));
   };
   const counts = latest(
     async (period: MeterPeriod) => {
@@ -313,7 +313,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       page.period = period;
       void reread();
     },
-    (why) => refuse(said(why)),
+    (why) => refuse(why),
   );
   const docPrint = (): string => page.read?.card?.doc.print ?? "";
   const printOf = (what: AgentWaits): string | null => {
@@ -325,8 +325,9 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
 
   return {
     choose,
+    allow: (what) => void ask(allows.using(what, async () => ({ answer: "done" }))),
     retry: () => void retry(),
-    addLead: () => done(agents.addLead()),
+    addLead: () => done(allows.using("agents.write", () => agents.addLead())),
     bringIn: (path) => done(agents.keep(id, path, "file"), outsideSaid),
     async overwrite(paths) {
       const back: string[] = [];
@@ -334,23 +335,23 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       return back;
     },
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
-    copyRule: (to) => done(agents.copyRule(id, to)),
-    moveSkill: (to) => done(agents.moveSkill(id, to)),
-    applyHere: () => done(agents.setHere(id, true)),
-    takeOutHere: () => done(agents.setHere(id, false)),
+    copyRule: (to) => done(allows.using("agents.write", () => agents.copyRule(id, to))),
+    moveSkill: (to) => done(allows.using("agents.write", () => agents.moveSkill(id, to))),
+    applyHere: () => done(allows.using("agents.write", () => agents.setHere(id, true))),
+    takeOutHere: () => done(allows.using("agents.write", () => agents.setHere(id, false))),
     resolve(what, leaning) {
       const print = printOf(what);
       return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },
     keepTheirs: (path) => done(agents.keep(id, path, "theirs")),
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
-    setHeader: (header) => done(agents.setHeader(id, docPrint(), header)),
-    setTrigger: (trigger) => done(agents.setTrigger(id, docPrint(), trigger)),
-    setSync: (on, agent) => done(agents.setSync(on, agent)),
+    setHeader: (header) => done(allows.using("agents.write", () => agents.setHeader(id, docPrint(), header))),
+    setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
+    setSync: (on, agent) => done(allows.using("agents.write", () => agents.setSync(on, agent))),
     edit: (on) => tell(setEditing(on)),
-    openHistory: () => tell(openHistory(id)),
-    openSettings: () => tell(openAgentsSettings()),
-    copyLink: () => tell(copyLink(id)),
+    openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),
+    openSettings: () => tell(allows.using("ui.open", openAgentsSettings)),
+    copyLink: () => tell(allows.using("ui.copy", () => copyLink(id))),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     countFrom: (period) => void afresh(counts(period)),
     markMeter: (on) => done(agents.setMeterMark(id, on)),
@@ -365,20 +366,20 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       try {
         return await afresh(agents.hookOf(id, distro.id));
       } catch (why) {
-        refuse(said(why));
+        refuse(why);
         return null;
       }
     },
     async copyText(text) {
       try {
-        await afresh(copyText(text));
+        await afresh(allows.using("ui.copy", () => copyText(text)));
         return true;
       } catch (why) {
-        refuse(said(why));
+        refuse(why);
         return false;
       }
     },
-    copyPath: (path) => tell(copyPath(path)),
+    copyPath: (path) => tell(allows.using("ui.copy", () => copyPath(path))),
     openMenu: (path, x, y) => tell(openMenu(path, x, y)),
   };
 }

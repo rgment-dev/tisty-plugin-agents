@@ -297,6 +297,8 @@ export const es: Words = {
   agentOnlyEndings: "Las líneas dicen lo mismo: solo cambian los finales de línea.",
   agentChoiceShut:
     "Este documento está bloqueado o archivado. Desbloquéalo o recupéralo para aprobar o descartar.",
+  agentAllowSee: "Ver cambios y copias",
+  agentAllowHooks: "Ver dónde corre",
   agentChoiceDenied:
     "Agentes no tiene permiso para comparar archivos ni para decidir. Dáselo en Configuración › Complementos.",
   agentApproveAlso:

@@ -10,6 +10,7 @@ import type {
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
+import { shutSaid } from "./allowing.ts";
 import { type Aside, type Change, notice, type Told } from "./notice.ts";
 
 const SIGNAL: Record<MeterSignalKind, Word> = {
@@ -50,9 +51,6 @@ const alone = (
   discard: null,
   ...change,
 });
-
-const shutOf = ({ rights, words }: Now): string[] =>
-  rights.choose ? [] : [words.t(rights.see ? "agentChoiceShut" : "agentChoiceDenied")];
 
 /** Why the lines are not there, or that there are more than fit. */
 const cutOf = (waiting: AgentWords | null | undefined, { unseen, words }: Now): string[] => [
@@ -98,7 +96,7 @@ export function proposal({ act, fold }: With) {
     const told: Told = {
       title: one.via ? fill("agentProposalBy", one.via) : t("agentProposalSomeone"),
       at: stamped(words, one.at),
-      warnings: shutOf(now),
+      warnings: shutSaid(now),
       lead: "",
       changes: [
         alone({
@@ -139,7 +137,7 @@ export function unagreed({ act, fold }: With) {
     return drawn({
       title: t("agentHereNotAgreed"),
       at: null,
-      warnings: shutOf(now),
+      warnings: shutSaid(now),
       lead: "",
       changes: [
         alone({

@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { Frame } from "playwright-core";
+import type { Lacks } from "tisty-api";
+import type { Answers, Mine } from "../../sdk/simulated.mjs";
+import {
+  asked,
+  called,
+  card,
+  count,
+  DOC,
+  doc,
+  hookDoc,
+  offered,
+  outside,
+  sent,
+  skillDoc,
+  text,
+} from "../agents.ts";
+import { folderPage } from "../folder.ts";
+import { shown, sidebar, told } from "../sidebar.ts";
+
+/** What opens the way to each, as Tisty tells it by the call that needs it. */
+const OPENS: Readonly<Record<string, string>> = {
+  "agents.setHere": "agents.write",
+  "agents.getHook": "agents.hooks",
+  "agents.getDiff": "agents.resolve",
+  "agents.openImport": "agents.import",
+  "ui.open": "ui.open",
+  "ui.copy": "ui.copy",
+};
+const NOTHING_GIVEN = [
+  ...Object.values(OPENS),
+  "docs.locked",
+  "platform.wsl",
+  "events.hear",
+  "mcp.guide",
+];
+
+const lacksOf = (method: string, ask: Lacks["ask"]) => ({
+  lacks: { by: "person", permission: OPENS[method], ask } as const,
+});
+
+/** A Tisty that has not asked the person for any of them yet, and what they say once it does. */
+const unasked = (yes: boolean): Answers => ({
+  "permissions.check": ({ method }: { method: string }) => lacksOf(method, "now"),
+  "permissions.ask": ({ method }: { method: string }) =>
+    yes ? { lacks: null } : lacksOf(method, "settings"),
+});
+const how = (yes: boolean, answers: Answers = {}) => ({
+  without: NOTHING_GIVEN,
+  answers: { ...unasked(yes), ...answers },
+});
+
+/** Has what is denied lack a click, as Tisty says once the permission is given. */
+const wantsClick = (frame: Frame) =>
+  frame.evaluate(() => {
+    const parse = JSON.parse;
+    JSON.parse = (one: string) => {
+      const read = parse(one);
+      const lacks = read?.error?.data?.lacks;
+      if (lacks) Object.assign(lacks, { permission: "gesture", ask: "now" });
+      return read;
+    };
+  });
+
+const questions = (mine: Mine) =>
+  sent(mine, "permissions.ask").map((one) => (one as { method: string }).method);
+const refused = (mine: Mine) => mine.calls.filter((one) => one.refused !== null);
+
+describe("with nothing given but what draws it and what everything is read with", () => {
+  it("draws the sidebar whole and asks nothing", async (t) => {
+    const { mine } = await sidebar(t, how(true));
+    assert.deepEqual(questions(mine), []);
+    assert.deepEqual(refused(mine), []);
+    assert.deepEqual(sent(mine, "ui.setItems"), []);
+    assert.ok(shown(mine) > 0);
+    const given = await sidebar(t);
+    const heads = (one: Mine) => told(one).at(-1)?.rows.map(({ id, add }) => [id, add]);
+    assert.deepEqual(heads(mine), heads(given.mine));
+  });
+
+  it("draws the page of the folder and asks nothing", async (t) => {
+    const { mine, frame } = await folderPage(t, unasked(true), { without: NOTHING_GIVEN });
+    assert.deepEqual(questions(mine), []);
+    assert.deepEqual(refused(mine), []);
+    assert.equal(await count(frame, "[role=alert]"), 0);
+    for (const name of ["New skill", "New hook", "Look again"])
+      assert.equal(await offered(frame, name), true, name);
+  });
+
+  for (const [kind, one] of [
+    ["rule", doc],
+    ["skill", skillDoc],
+    ["hook", hookDoc],
+  ] as const)
+    it(`draws the card of a ${kind} and asks nothing`, async (t) => {
+      const { mine, frame } = await card(t, { shown: one() }, how(true));
+      assert.deepEqual(questions(mine), []);
+      assert.deepEqual(refused(mine), []);
+      assert.ok((await count(frame, "dl")) > 0);
+    });
+});
+
+describe("a permission nobody asked for yet", () => {
+  for (const [name, shownDoc, asks, does] of [
+    ["Apply here", skillDoc({ here: "waiting" }), "agents.setHere", "agents.setHere"],
+    ["Copy link", skillDoc(), "ui.copy", "ui.copy"],
+    ["History", skillDoc(), "ui.open", "ui.open"],
+  ] as const) {
+    it(`is asked for once they press «${name}», which then goes on`, async (t) => {
+      const { mine, press } = await card(t, { shown: shownDoc }, how(true));
+      await press(name);
+      assert.deepEqual(questions(mine), [asks]);
+      assert.equal(called(mine, does).length, 1);
+      const order = mine.calls.map((one) => one.method);
+      assert.ok(order.indexOf("permissions.ask") < order.indexOf(does));
+      await press(name);
+      assert.deepEqual(questions(mine), [asks], "it is not asked for twice");
+    });
+
+    it(`does nothing when they say no to it at «${name}», and is offered no more`, async (t) => {
+      const { mine, frame, press } = await card(t, { shown: shownDoc }, how(false));
+      await press(name);
+      assert.deepEqual(questions(mine), [asks]);
+      assert.equal(called(mine, does).length, 0);
+      assert.equal(await count(frame, "[role=alert]"), 0);
+      assert.equal(await offered(frame, name), false);
+    });
+  }
+
+  const differs = () => skillDoc({ here: "applied", places: [outside()] });
+
+  it("to compare is asked for before anything is shown to choose", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: differs() }, how(true));
+    assert.deepEqual(called(mine, "agents.getDiff"), []);
+    assert.equal(await offered(frame, "Approve the change"), false);
+    assert.ok(!(await text(frame)).includes("Agents has no permission"));
+    await press("See changes and copies");
+    assert.deepEqual(questions(mine), ["agents.getDiff"]);
+    assert.equal(called(mine, "agents.getDiff").length, 1);
+    assert.equal(await offered(frame, "See changes and copies"), false);
+  });
+
+  it("to compare says where to give it once they said no", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: differs() }, how(false));
+    await press("See changes and copies");
+    assert.deepEqual(asked(mine), []);
+    assert.ok((await text(frame)).includes("Agents has no permission"));
+    assert.equal(await offered(frame, "See changes and copies"), false);
+  });
+
+  it("to see how a hook runs is asked for from its card", async (t) => {
+    const { mine, press } = await card(t, { shown: hookDoc() }, how(true));
+    assert.deepEqual(called(mine, "agents.getHook"), []);
+    await press("See where it runs");
+    assert.deepEqual(questions(mine), ["agents.getHook"]);
+    assert.deepEqual(sent(mine, "agents.getHook"), [{ id: DOC }]);
+  });
+
+  it("is asked for before they write a new skill, and not after", async (t) => {
+    const { mine, frame, press } = await folderPage(t, unasked(true), { without: NOTHING_GIVEN });
+    await press("New skill");
+    assert.deepEqual(questions(mine), ["agents.setHere"]);
+    assert.equal(await count(frame, "dialog[open]"), 1);
+  });
+
+  it("is asked for to open what they just made", async (t) => {
+    const without = ["ui.open"];
+    const { mine, frame, press } = await folderPage(t, unasked(true), { without });
+    await press("New skill");
+    const said = frame.locator("dialog input[type=text]");
+    await said.nth(0).fill("sweep");
+    await said.nth(1).fill("Sweeps up");
+    await press("Create skill");
+    assert.deepEqual(questions(mine), ["ui.open"]);
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
+  });
+
+  it("leaves the button to be pressed again when Tisty wants a click of its own after the yes", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: skillDoc() }, how(true));
+    await wantsClick(frame);
+    await press("Copy link");
+    assert.equal(called(mine, "ui.copy")[0]?.refused, "denied");
+    assert.equal(await count(frame, "[role=alert]"), 0);
+    assert.equal(await offered(frame, "Copy link"), true);
+  });
+
+  it("goes on to be refused, and says why, when Tisty brings up no more questions", async (t) => {
+    const answers = { "permissions.ask": ({ method }: { method: string }) => lacksOf(method, "now") };
+    const { mine, frame, press } = await card(t, { shown: skillDoc() }, how(true, answers));
+    await press("Copy link");
+    assert.equal(called(mine, "ui.copy")[0]?.refused, "denied");
+    assert.equal(await count(frame, "p[role=alert]"), 1);
+    assert.equal(await offered(frame, "Copy link"), true);
+  });
+
+  it("opens no window to write in when they say no", async (t) => {
+    const { mine, frame, press } = await folderPage(t, unasked(false), { without: NOTHING_GIVEN });
+    await press("New hook");
+    assert.deepEqual(questions(mine), ["agents.getHook"]);
+    assert.equal(await count(frame, "dialog[open]"), 0);
+    assert.equal(await count(frame, "[role=alert]"), 0);
+    assert.equal(await offered(frame, "New hook"), false);
+  });
+
+  for (const [command, asks, does] of [
+    ["rule-new", ["agents.setHere"], "agents.createRule"],
+    ["skill-new", ["agents.setHere", "ui.open"], "ui.open"],
+    ["hook-new", ["agents.getHook", "ui.open"], "ui.open"],
+    ["sync-all", ["agents.setHere"], "agents.setSync"],
+    ["import", ["agents.openImport"], "agents.openImport"],
+    ["look-again", ["agents.openImport"], "agents.openImport"],
+    ["tisty-own", ["ui.open"], "ui.open"],
+  ] as const) {
+    it(`is asked for by ${command}, which then goes on`, async (t) => {
+      const { mine, run } = await sidebar(t, how(true));
+      await run(command);
+      assert.deepEqual(questions(mine), asks);
+      assert.equal(called(mine, does).length, 1);
+    });
+
+    it(`leaves ${command} doing nothing, and not as failed, when they say no`, async (t) => {
+      const { mine, run } = await sidebar(t, how(false));
+      assert.equal((await run(command)).refused, null);
+      assert.deepEqual(questions(mine), asks.slice(0, 1));
+      assert.equal(called(mine, does).length, 0);
+    });
+  }
+});

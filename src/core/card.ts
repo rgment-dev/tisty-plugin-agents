@@ -64,18 +64,28 @@ export interface Rights {
   readonly see: boolean;
   readonly copy: boolean;
   readonly open: boolean;
+  /** What the person was never asked for, and the card shows only with it. */
+  readonly unasked: { readonly see: boolean; readonly hooks: boolean };
+}
+
+/** What is given, and what is offered since the person is asked for it as they use it. */
+interface Permitted {
+  has(permission: string): boolean;
+  asks(permission: string): boolean;
+  may(permission: string): boolean;
 }
 
 export const rightsOf = (
   { locked }: Pick<CardChangedArgs, "locked">,
-  granted: readonly string[],
+  { has, asks, may }: Permitted,
 ): Rights => ({
   isLocked: locked,
-  write: !locked && granted.includes("agents.write"),
-  spread: granted.includes("agents.write"),
-  hooks: granted.includes("agents.hooks"),
-  choose: !locked && granted.includes("agents.resolve"),
-  see: granted.includes("agents.resolve"),
-  copy: granted.includes("ui.copy"),
-  open: granted.includes("ui.open"),
+  write: !locked && may("agents.write"),
+  spread: may("agents.write"),
+  hooks: has("agents.hooks"),
+  choose: !locked && has("agents.resolve"),
+  see: has("agents.resolve"),
+  copy: may("ui.copy"),
+  open: may("ui.open"),
+  unasked: { see: asks("agents.resolve"), hooks: asks("agents.hooks") },
 });

@@ -1,10 +1,13 @@
-import { hello } from "../../sdk/bridge.ts";
 import { oneAtATime } from "../../sdk/line.ts";
+import { allowed } from "../api/permissions.ts";
 import { drawTree, readSidebar } from "../api/sidebar.ts";
 import type { Seen } from "../core/tree.ts";
 import { wordsIn } from "../words/index.ts";
 
 const BETWEEN_MS = 300;
+
+/** What the person gave the plugin, for its sidebar and its commands. */
+export const allows = allowed(() => showTree());
 
 let last: Omit<Seen, "idleFirst"> | null = null;
 let idleFirst = false;
@@ -17,18 +20,17 @@ const draw = async (seen: Omit<Seen, "idleFirst">): Promise<void> => {
 };
 
 async function show(): Promise<void> {
-  const { permissions } = await hello;
-  if (!permissions.includes("ui.trees")) return;
-  const makesHooks = permissions.includes("agents.hooks");
-  const runs = permissions.includes("ui.commands");
-  const writes = runs && permissions.includes("agents.write");
-  const opens = permissions.includes("ui.open");
-  const read = await readSidebar(makesHooks);
+  await allows.ready;
+  if (!allows.has("ui.trees")) return;
+  const runs = allows.has("ui.commands");
+  const writes = runs && allows.may("agents.write");
+  const opens = allows.may("ui.open");
+  const read = await readSidebar(allows.has("agents.hooks"));
   await draw({
     ...read,
     opens: runs && opens,
-    brings: runs && permissions.includes("agents.import"),
-    makes: { rules: writes, skills: writes && opens, hooks: runs && makesHooks && opens },
+    brings: runs && allows.may("agents.import"),
+    makes: { rules: writes, skills: writes && opens, hooks: runs && allows.may("agents.hooks") && opens },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });
 }

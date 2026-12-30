@@ -296,6 +296,8 @@ export const en = {
   agentOnlyEndings: "The lines say the same: only the line endings change.",
   agentChoiceShut:
     "This document is locked or in the archive. Unlock it or bring it back to approve or discard.",
+  agentAllowSee: "See changes and copies",
+  agentAllowHooks: "See where it runs",
   agentChoiceDenied:
     "Agents has no permission to compare files or to decide. Give it in Settings › Plugins.",
   agentApproveAlso:
