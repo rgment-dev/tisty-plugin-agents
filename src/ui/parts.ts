@@ -54,6 +54,17 @@ export function button(kind: "action" | "link" | "quiet", onclick: () => void, i
   };
 }
 
+/** Something by its name: a link to it, or only the name where the person does not let it be opened. */
+export function linked(open: () => void) {
+  const link = button("link", open);
+  const plain = made("span");
+  return (label: string, opens: boolean): HTMLElement => {
+    if (opens) return link.draw({ label });
+    say(plain, label);
+    return plain;
+  };
+}
+
 export function unread(className: string, retry: () => void) {
   const [what, why] = [made("p"), made("p")];
   const again = button("action", retry, "refresh");

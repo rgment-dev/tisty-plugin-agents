@@ -183,7 +183,7 @@ function skillRows(tools: With) {
       ask(picked && [picked, now]),
       listed(missed, "agentMissed", doc.missed, { tone: "amber" }),
       listed(unasked, "agentUnasked", doc.unasked, {
-        more: settings.draw({ label: words.t("agentUnaskedGo") }),
+        more: rights.open ? settings.draw({ label: words.t("agentUnaskedGo") }) : null,
       }),
       listed(absent, "agentAbsent", doc.absent),
       ...folders(doc.places, now),

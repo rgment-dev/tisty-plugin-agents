@@ -21,10 +21,14 @@ export function paperRow(open: (id: string) => void) {
     const label = made("span", { className: "named" });
     const within = made("small");
     const when = made("time");
-    const row = made("button", { type: "button", onclick: () => open(id) });
-    row.append(glyph(kind ? ICON[kind] : "page", 14), label, within, when);
-    const one = made("li", {}, row);
-    return (now: Paper, { words }: FolderNow): HTMLElement => {
+    const link = made("button", { type: "button", onclick: () => open(id) });
+    const plain = made("div");
+    const said = [glyph(kind ? ICON[kind] : "page", 14), label, within, when];
+    const one = made("li");
+    return (now: Paper, { rights, words }: FolderNow): HTMLElement => {
+      const row = rights.open ? link : plain;
+      place(row, said);
+      place(one, [row]);
       say(label, now.label || words.t("untitledDoc"));
       say(within, now.within && words.fill("agentsInFolder", now.within));
       say(when, now.changedAt ? stamped(words, now.changedAt) : "");

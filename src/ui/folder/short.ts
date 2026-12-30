@@ -1,6 +1,6 @@
 import type { ShortAnswer, SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { button } from "../parts.ts";
+import { button, linked } from "../parts.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Drawn } from "./dialogs.ts";
 
@@ -15,14 +15,14 @@ function falling({ act }: FolderWith) {
   const rows = each(
     ({ id }: SkillShort) => id,
     ({ id }) => {
-      const open = button("link", () => act.openDoc(id));
+      const open = linked(() => act.openDoc(id));
       const readers = made("small");
       const give = button("action", () => act.giveAll(id));
       const one = made("li");
       return ({ name, readers: all }: SkillShort, { rights, busy, words }: FolderNow) => {
         say(readers, all.length > 0 ? words.fill("skillsShortReads", all.join(", ")) : "");
         place(one, [
-          open.draw({ label: name }),
+          open(name, rights.open),
           readers,
           rights.write
             ? give.draw({ label: words.t("skillGiveAll"), disabled: busy })
