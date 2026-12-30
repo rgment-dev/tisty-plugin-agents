@@ -2,14 +2,27 @@ import type { CommandRunArgs } from "tisty-api";
 import { hello } from "../../sdk/bridge.ts";
 import * as agents from "../api/agents.ts";
 import { openAgentsSettings, openPage } from "../api/docs.ts";
-import { hideOption } from "../api/sidebar.ts";
+import { hideOptions } from "../api/sidebar.ts";
 import { showTree } from "./show-tree.ts";
+
+/** Each option of the menu, by the permissions that make it work: any of them is enough. */
+const NEEDS: readonly (readonly [string, readonly string[]])[] = [
+  ["import", ["agents.import"]],
+  ["look-again", ["agents.import", "agents.write"]],
+  ["sync-all", ["agents.write"]],
+  ["sync-stop", ["agents.write"]],
+  ["agent-pause", ["agents.write"]],
+  ["agent-resume", ["agents.write"]],
+];
 
 /** Takes from the menu what the person did not allow. */
 export async function trimMenu(): Promise<void> {
   const { permissions } = await hello;
-  if (permissions.includes("agents.import") || !permissions.includes("ui.bars")) return;
-  await hideOption("import");
+  const has = (id: string) => permissions.includes(id);
+  // Without either of these Tisty draws none of them.
+  if (!has("ui.bars") || !has("ui.commands")) return;
+  const shut = NEEDS.filter(([, any]) => !any.some(has)).map(([id]) => id);
+  if (shut.length > 0) await hideOptions(shut);
 }
 
 const thenShown = async (asked: Promise<unknown>): Promise<void> => {

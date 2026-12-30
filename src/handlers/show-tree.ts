@@ -18,6 +18,7 @@ const draw = async (seen: Omit<Seen, "idleFirst">): Promise<void> => {
 
 async function show(): Promise<void> {
   const { permissions } = await hello;
+  if (!permissions.includes("ui.trees")) return;
   const makesHooks = permissions.includes("agents.hooks");
   const runs = permissions.includes("ui.commands");
   const writes = runs && permissions.includes("agents.write");

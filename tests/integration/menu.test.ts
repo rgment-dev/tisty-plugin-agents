@@ -45,6 +45,23 @@ describe("the menu of the folder", () => {
     assert.deepEqual(called(mine, "ui.setItems"), []);
   });
 
+  it("hides what syncs and pauses without agents.write, and looking again once it could do nothing", async (t) => {
+    const hidden = async (without: readonly string[]) => {
+      const { mine } = await sidebar(t, { without });
+      return sent(mine, "ui.setItems").flatMap((one) =>
+        (one as { items: readonly { id: string }[] }).items.map(({ id }) => id),
+      );
+    };
+    const syncs = ["sync-all", "sync-stop", "agent-pause", "agent-resume"];
+    assert.deepEqual(await hidden(["agents.write"]), syncs);
+    assert.deepEqual(await hidden(["agents.write", "agents.import"]), [
+      "import",
+      "look-again",
+      ...syncs,
+    ]);
+    assert.deepEqual(await hidden(["agents.write", "ui.commands"]), []);
+  });
+
   it("says why it could not look again where it may not bring any", async (t) => {
     const { mine, run } = await sidebar(t, {
       without: ["agents.import"],

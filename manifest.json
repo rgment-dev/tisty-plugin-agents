@@ -35,17 +35,17 @@
     },
     {
       "id": "agents.resolve",
-      "required": true,
+      "required": false,
       "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
     },
     {
       "id": "agents.write",
-      "required": true,
+      "required": false,
       "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",
-      "required": true,
+      "required": false,
       "why": "Make hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
     },
     {
@@ -60,49 +60,49 @@
     },
     {
       "id": "ui.trees",
-      "required": true,
+      "required": false,
       "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory, and the page you see when you open it."
     },
     {
       "id": "ui.cards",
-      "required": true,
+      "required": false,
       "why": "Show over each file whom it reaches and what you can do with it."
     },
     {
       "id": "ui.commands",
-      "required": true,
+      "required": false,
       "why": "Make a new rule, skill or hook from the sidebar, and run what the menu of the folder offers."
     },
     {
       "id": "ui.bars",
-      "required": true,
+      "required": false,
       "why": "Add to the menu of the AGENTS folder what syncs, pauses or brings the files of your assistants."
     },
     {
       "id": "ui.open",
-      "required": true,
+      "required": false,
       "why": "Open what you just made, the rule that was already there, the earlier versions of a file, the page of the folder or the settings of your assistants."
     },
     {
       "id": "ui.copy",
-      "required": true,
+      "required": false,
       "why": "Copy the path of a file, the link to a document, or a rule's words to paste them in Cursor."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "docs",
       "why": "Keep the sidebar up to date when a document changes."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "sync",
       "why": "Keep the sidebar up to date when something comes from another computer."
     },
     {
       "id": "mcp.guide",
-      "required": true,
+      "required": false,
       "why": "Explain to assistants how the AGENTS folder works."
     }
   ],

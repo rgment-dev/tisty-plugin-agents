@@ -49,7 +49,7 @@ export async function readSidebar(
   };
 }
 
-/** Takes an option of the plugin out of the menu of the folder. */
-export const hideOption = (id: string) =>
-  call("ui.setItems", { items: [{ kind: "bar", id, hidden: true }] });
+/** Takes options of the plugin out of the menu of the folder. */
+export const hideOptions = (ids: readonly string[]) =>
+  call("ui.setItems", { items: ids.map((id) => ({ kind: "bar", id, hidden: true })) });
 export const drawTree = (all: Seen) => call("tree.show", { tree: TREE, rows: treeOf(all) });
