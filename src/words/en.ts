@@ -397,6 +397,7 @@ export const en = {
   anAssistant: "an agent",
   whyLate: "Tisty took too long to answer. Look before you do it again",
   whyLost: "It could not be done, and nothing changed",
+  roundLeft: "Some files wait for you to decide. Open their documents and choose which side stays.",
   whyUnasked:
     "You already said no to this, so Tisty did not ask you again. To have it ask, choose «Look again» in the menu of the AGENTS folder, or close Tisty and open it again",
   agentOriginalScript:

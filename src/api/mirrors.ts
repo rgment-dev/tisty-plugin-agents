@@ -14,8 +14,13 @@ export async function hasMirrors(has: (permission: string) => boolean): Promise<
   }
 }
 
-/** Brings them up to date. What is left for the person to decide is no failure: the page tells it once it is read again. */
-export async function runMirrors(): Promise<{ readonly answer: Answer }> {
+export interface Round {
+  readonly answer: Answer;
+  /** Whether something was left for the person to decide, which Tisty asks of nobody by itself. */
+  readonly leaves?: boolean;
+}
+
+export async function runMirrors(): Promise<Round> {
   const { answer } = await call("mirror.run", {});
-  return { answer: answer === "declined" ? answer : "done" };
+  return answer === "waiting" ? { answer: "done", leaves: true } : { answer };
 }

@@ -41,6 +41,7 @@ interface Page {
 interface Made {
   readonly answer: Answer;
   readonly id?: string | null;
+  readonly leaves?: boolean;
 }
 
 const words = () => wordsIn(document.documentElement.lang);
@@ -136,6 +137,7 @@ export async function start(into: HTMLElement): Promise<void> {
       if (isDone) page.asks = null;
       await reads();
       showTree();
+      if (made.leaves) page.refused = words().t("roundLeft");
       const { id } = made;
       if (isDone && id) await allows.using("ui.open", () => openDoc(id)).catch(() => undefined);
       return isDone;

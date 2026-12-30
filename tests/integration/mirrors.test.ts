@@ -27,13 +27,16 @@ const how = { without: ["agents.import"] };
 const checked = { "agents.check": { ...CHECKED, folder: null, consented: false } };
 
 describe("the round, once the mirrors keep the files of the assistants", () => {
-  for (const answer of ["done", "waiting"] as const)
-    it(`is asked of them from the page, and ${answer} is no failure`, async (t) => {
+  for (const [answer, told] of [
+    ["done", []],
+    ["waiting", ["Some files wait for you to decide. Open their documents and choose which side stays."]],
+  ] as const)
+    it(`is asked of them from the page, which tells what is left when it answers ${answer}`, async (t) => {
       const { mine, frame, press } = await folderPage(t, { ...checked, ...mirrored(answer) }, how);
       await press("Bring");
       assert.deepEqual(sent(mine, "mirror.run"), [{}]);
       assert.deepEqual(called(mine, "agents.runSync"), []);
-      assert.equal(await frame.locator("[role=alert]").count(), 0);
+      assert.deepEqual(await frame.locator("[role=alert]").allTextContents(), told);
     });
 
   it("says why on the page when it is denied", async (t) => {

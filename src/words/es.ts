@@ -399,6 +399,7 @@ export const es: Words = {
   anAssistant: "un agente",
   whyLate: "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   whyLost: "No se pudo hacer, y no cambió nada",
+  roundLeft: "Hay archivos que esperan tu decisión. Abre sus documentos y elige qué lado queda.",
   whyUnasked:
     "Ya dijiste que no a esto, así que Tisty no te volvió a preguntar. Para que lo haga, elige «Buscar de nuevo» en el menú de la carpeta AGENTS, o cierra Tisty y ábrelo otra vez",
   agentOriginalScript:
