@@ -2012,21 +2012,21 @@ export interface Hello {
 export interface HistoryCompareArgs {
   /** What it is, any of the same. */
   readonly now: Thing;
-  /** What it was: a version, a document, a file, own data or loose words. */
+  /** What it was: a document, a version of one or loose words. */
   readonly was: Thing;
   /** What next said, for the part that follows. */
   readonly after?: string;
 }
 
 export interface HistoryGetArgs {
-  /** The thing, with the version. */
+  /** The document, with the version. */
   readonly of: Thing;
   /** What next said, for the part that follows. */
   readonly after?: string;
 }
 
 export interface HistoryKeepArgs {
-  /** What to keep a version of: a document, a file or own data. */
+  /** The document to keep a version of, or one of its versions to give it a name. */
   readonly of: Thing;
   /** What to call it, for the person to find it later. Only for now. */
   readonly name?: string;
@@ -2035,14 +2035,14 @@ export interface HistoryKeepArgs {
 }
 
 export interface HistoryListArgs {
-  /** What to list the versions of. */
+  /** The document to list the versions of. */
   readonly of: Thing;
   /** What next said, for the page that follows. */
   readonly after?: string;
 }
 
 export interface HistoryRestoreArgs {
-  /** The thing, with the version to go back to. */
+  /** The document, with the version to go back to. */
   readonly of: Thing;
 }
 
@@ -2343,7 +2343,7 @@ export interface ReviewsListArgs {
   readonly after?: string;
   /** Only these. Left out, all. */
   readonly kinds?: readonly ReviewKind[];
-  /** What it is about, or a folder for all in it. Left out, all. */
+  /** The document it is about, or a folder for all in it. Left out, all. */
   readonly of?: Thing;
 }
 
@@ -2363,8 +2363,8 @@ export interface ReviewsProposeArgs {
   /** What it is to say, whole, in Markdown. */
   readonly text: string;
   /**
-   * What it is about: a document or an entry to change, or the folder for a new document. Left out,
-   * a new document with no folder.
+   * What it is about: a document to change, or the folder for a new document. Left out, a new
+   * document with no folder.
    */
   readonly of?: Thing;
   /**
@@ -3818,6 +3818,7 @@ export interface RefusalData {
   readonly behind: SaidData;
   readonly busy: LaterData | SaidData;
   readonly changed: (ChangedData & SaidData) | SaidData;
+  readonly declined: SaidData;
   readonly denied: LacksData & SaidData;
   readonly failed: SaidData;
   readonly full: FullData | SaidData;
@@ -4202,8 +4203,11 @@ export interface TistyMethods {
    * frame that asks, within a second, or once for a command the person ran while it runs. Tisty
    * reads where the link leads from the document, so the plugin never chooses the address. It opens
    * as it does from the page: a document or a task in Tisty, a file in its program, and an address
-   * in the browser. Permission `docs.read` (minimal) or `docs.private` (risky), and also `ui.open`
-   * (minimal). Part of it needs `docs.locked` (medium) too. Since 1.0.
+   * in the browser. Tisty shows the person the whole address first, unless they wrote it or said to
+   * always open that site, and the answer says nothing of what they decide. Of a plugin that may
+   * talk with an agent, or ever did, they see each one that is not theirs. Permission `docs.read`
+   * (minimal) or `docs.private` (risky), and also `ui.open` (minimal). Part of it needs
+   * `docs.locked` (medium) too. Since 1.0.
    */
   "docs.openLink": { args: DocsOpenLinkArgs; value: null };
   /**
@@ -4385,8 +4389,10 @@ export interface TistyMethods {
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
    * itself. A redirect is followed only to another approved host, and with a secret only to its
    * own: to any other, the answer is the redirect itself, with its location. One that fails may
-   * have reached the host all the same, so think before sending it again. Permission
-   * `network.fetch` (risky). Since 1.0.
+   * have reached the host all the same, so think before sending it again. Once a plugin has talked
+   * with an agent, the person sees each request whole and lets it out, and so with each place it is
+   * sent on to, however long they take. A no to one of those leaves the redirect as the answer,
+   * since the request before it did go. Permission `network.fetch` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -4580,9 +4586,10 @@ export interface TistyMethods {
   "activity.get": { args: ActivityGetArgs; value: Activity };
   /**
    * Asks Tisty to wake the plugin at a time, once or again and again, or to stop. The person sees
-   * it in Settings and may turn it off there: from then on it is declined, under that name. All the
-   * alarms of a plugin wake it a limited number of times a day, and what does not fit comes once
-   * the next day. Permission `clock.own` (minimal). Since 1.1.
+   * it in Settings and may turn it off there: from then on it is declined, under that name. Only an
+   * open page sets the first one, so a plugin whose page nothing else opens says awake in its
+   * manifest. All the alarms of a plugin wake it a limited number of times a day, and what does not
+   * fit comes once the next day. Permission `clock.own` (minimal). Since 1.1.
    */
   "clock.set": { args: ClockSetArgs; value: Opened };
   /**
@@ -4678,35 +4685,33 @@ export interface TistyMethods {
    */
   "docs.createFolder": { args: DocsCreateFolderArgs; value: Settled };
   /**
-   * Keeps a version of a document, a file or own data. The person sees what is kept in Settings,
-   * and may delete it there. That of a file stays on this computer. Permission `history.keep`
-   * (minimal). Since 1.1.
+   * Keeps a version of a document. The person sees what is kept in Settings, and may delete it
+   * there. Permission `history.keep` (minimal). Since 1.1.
    */
   "history.keep": { args: HistoryKeepArgs; value: Settled };
   /**
-   * Lists the versions there are of something, the latest first. It needs what reading the thing
-   * needs. Of a document of a type kept apart, as the diary, only with docs.private for it.
+   * Lists the versions there are of a document, the latest first. It needs what reading the
+   * document needs. Of one of a type kept apart, as the diary, only with docs.private for it.
    * Permission `history.read` (risky). Since 1.1.
    */
   "history.list": { args: HistoryListArgs; value: ListOfVersionCard };
   /**
-   * Reads what something said in one of its versions. It needs what reading the thing needs.
-   * Passwords and keys come covered when it was a file outside Tisty. Permission `history.read`
-   * (risky). Part of it needs `secrets.pass` (critical) too. Since 1.1.
+   * Reads what a document said in one of its versions. It needs what reading the document needs.
+   * Passwords and keys come covered. Permission `history.read` (risky). Part of it needs
+   * `secrets.pass` (critical) too. Since 1.1.
    */
   "history.get": { args: HistoryGetArgs; value: ThingRead };
   /**
-   * Tells how two things differ, line by line. Versions, documents, files, own data or loose words,
-   * in any mix. It needs what reading each of them needs. No permission. Part of it needs
-   * `history.read` (risky) and `docs.read` (minimal) and `files.read` (risky) and
-   * `files.attached-content` (risky) and `store.own` (minimal) and `secrets.pass` (critical) too.
-   * Since 1.1.
+   * Tells how two documents, versions or texts differ, line by line. Documents, versions of them or
+   * loose words, in any mix. It needs what reading each of them needs. No permission. Part of it
+   * needs `history.read` (risky) and `docs.read` (minimal) and `secrets.pass` (critical) too. Since
+   * 1.1.
    */
   "history.compare": { args: HistoryCompareArgs; value: Compared };
   /**
-   * Proposes to go back to a version. It needs what reading the thing needs. Tisty shows the person
-   * how they differ, and they decide. What it says now is kept as one more version. Permission
-   * `history.restore` (medium). Since 1.1.
+   * Proposes to go back to a version of a document. It needs what reading the document needs. Tisty
+   * shows the person how they differ, and they decide. What it says now is kept as one more
+   * version. Permission `history.restore` (medium). Since 1.1.
    */
   "history.restore": { args: HistoryRestoreArgs; value: Settled };
   /**
@@ -4730,18 +4735,21 @@ export interface TistyMethods {
    * no document. When a field or the title changes, the document goes to its new file and the old
    * one is taken away, with a copy kept. Inwards it needs mirror.in, outwards mirror.out,
    * mirror.obeyed too for texts another program reads and obeys, and mirror.runnable for what it
-   * runs and its settings. Permission `mirror.in` (risky) or `mirror.out` (critical) or
-   * `mirror.obeyed` (critical) or `mirror.runnable` (critical). Part of it needs `secrets.pass`
-   * (critical) and `files.read` (risky) too. Since 1.1.
+   * runs and its settings. Tisty tells those by where each file ends up, every time it writes. It
+   * cannot know them all, so the question always shows the files. Permission `mirror.in` (risky) or
+   * `mirror.out` (critical) or `mirror.obeyed` (critical) or `mirror.runnable` (critical). Part of
+   * it needs `secrets.pass` (critical) and `files.read` (risky) too. Since 1.1.
    */
   "mirror.set": { args: MirrorSetArgs; value: MirrorsSet };
   /**
    * Lists what the plugin's mirrors keep in step, and how each thing stands. Each comes with the
-   * worst of its files, why, and what can be done, in the person's language. A mirror with nothing
-   * to keep is told too, on its own. When two documents go to one file, neither is written until
-   * the person chooses, with reviews.open, and their choice is kept on that computer. Permission
-   * `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed` (critical) or
-   * `mirror.runnable` (critical). Part of it needs `files.read` (risky) too. Since 1.1.
+   * worst of its files, why, and what can be done, in the person's language. How a file stands,
+   * when it changed and what was left behind are told only where the plugin has mirror.in or
+   * files.read. A mirror with nothing to keep is told too, on its own. When two documents go to one
+   * file, neither is written until the person chooses, with reviews.open, and their choice is kept
+   * on that computer. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
+   * (critical) or `mirror.runnable` (critical). Part of it needs `files.read` (risky) too. Since
+   * 1.1.
    */
   "mirror.list": { args: MirrorListArgs; value: ListOfMirrorCard };
   /**
@@ -6030,7 +6038,7 @@ export interface CommandDone {
   readonly back?: boolean | null;
 }
 
-/** How two things differ. */
+/** How the two differ. */
 export interface Compared {
   /** Whether what changed is longer than the lines told of it. */
   readonly cut: boolean;
@@ -7105,7 +7113,9 @@ export type MirrorDoes =
 export interface MirrorEnd {
   /** What else holds that piece, or null. */
   readonly against: PartAgainst | null;
-  /** When the file last changed, in UTC, or null when there is none. */
+  /**
+   * When the file last changed, in UTC. Null when there is none, or when the plugin may not know.
+   */
   readonly changedAt: string | null;
   /** The piece of it, or null when it is all of it. */
   readonly part: FilePart | null;
@@ -7170,7 +7180,10 @@ export type MirrorState =
   | "in-step"
   /** The person paused it. */
   | "paused"
-  /** Tisty has not written it yet. */
+  /**
+   * Tisty has not written it yet, or the plugin may not know: with neither mirror.in nor files.read
+   * in that place, it is told this whatever the file says.
+   */
   | "to-write"
   /** It waits for the person's yes. */
   | "waiting"
@@ -7413,7 +7426,7 @@ export type PlaceState =
   | "ready"
   /** It was chosen, and it is not there now. */
   | "missing"
-  /** It was chosen on another computer, and nobody said where it goes on this one. */
+  /** Where it goes on this computer is not known, as when its Linux distribution is gone. */
   | "unset"
   /** The person said it does not go on this computer. */
   | "not-here"
@@ -7536,7 +7549,9 @@ export type Refusal =
   /** What it names is not running, and Tisty does not start it only to read it. */
   | "not-running"
   /** The person turned off in Settings what this call needs. */
-  | "off";
+  | "off"
+  /** The person said no, so nothing was done. Do not ask again by yourself. */
+  | "declined";
 
 /** One thing that waits for the person to decide. */
 export interface ReviewCard {
@@ -7572,15 +7587,11 @@ export type ReviewKind =
   /** Somebody proposes a change. */
   | "change"
   /** Somebody proposes something new. */
-  | "new"
-  /** Both sides of a mirror changed. */
-  | "clash"
-  /** Something is about to leave Tisty. */
-  | "leaving";
+  | "new";
 
 /** What the window marks for the person to begin with. They decide. */
 export type ReviewLeaning =
-  /** Take what is proposed, or what came from outside. */
+  /** Take what is proposed. */
   | "take"
   /** Leave it as it is in Tisty. */
   | "leave"
@@ -7673,8 +7684,8 @@ export interface Settled {
   /** How it ended. */
   readonly answer: Outcome;
   /**
-   * Names what the one thing it wrote says now, to send with the next write. Null when there is
-   * none, or several.
+   * Names what the one thing it wrote said once it was written, to send with the next write. Null
+   * when there is none, or several.
    */
   readonly print: string | null;
   /** What reviews.open takes to show it, while it waits. Null otherwise. */
@@ -7857,8 +7868,8 @@ export interface Theme {
 
 /**
  * One thing of the person's or of the plugin's. Every call of 1.1 takes and gives things this same
- * way. Naming one gives no right over it: a call never hands over what the plugin could not read by
- * itself.
+ * way, and says which ones it takes. Naming one gives no right over it: a call never hands over
+ * what the plugin could not read by itself.
  */
 export type Thing =
   /** A document, or one entry of it. */
@@ -8010,7 +8021,7 @@ export type Thing =
       readonly to?: never;
       readonly text?: never;
     }
-  /** What waits for the person to decide: what is proposed, or the side from outside of a clash. */
+  /** What waits for the person to decide: what is proposed. */
   | {
       /** Which one, as reviews.list names it. */
       readonly review: string;
@@ -8323,7 +8334,7 @@ export interface VersionCard {
   readonly bytes: number;
   /** What it was called, or null. */
   readonly name: string | null;
-  /** The thing with that version, to name it in the other calls. */
+  /** The document with that version, to name it in the other calls. */
   readonly of: Thing;
 }
 

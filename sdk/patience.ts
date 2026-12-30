@@ -77,6 +77,7 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   ],
   network: [
     "askSite",
+    "fetch",
     "signIn",
   ],
   permissions: [

@@ -952,9 +952,6 @@
     "history.compare": [
       "history.read",
       "docs.read",
-      "files.read",
-      "files.attached-content",
-      "store.own",
       "secrets.pass"
     ],
     "history.get": [
@@ -2080,7 +2077,6 @@
         "invalid",
         "locked",
         "missing",
-        "off",
         "unfit"
       ]
     },
@@ -2250,7 +2246,6 @@
         "invalid",
         "locked",
         "missing",
-        "off",
         "unfit"
       ]
     },
@@ -2355,12 +2350,13 @@
       },
       "refusals": [
         "behind",
+        "busy",
         "changed",
         "denied",
         "invalid",
         "locked",
         "missing",
-        "off",
+        "too-big",
         "unfit"
       ]
     },
@@ -2519,12 +2515,14 @@
         }
       },
       "refusals": [
+        "behind",
         "denied",
         "full",
         "invalid",
         "locked",
         "missing",
-        "too-big"
+        "too-big",
+        "unfit"
       ]
     },
     "drafts.save": {
@@ -2539,10 +2537,14 @@
       },
       "refusals": [
         "behind",
+        "busy",
+        "changed",
         "denied",
         "invalid",
         "locked",
-        "missing"
+        "missing",
+        "too-big",
+        "unfit"
       ]
     },
     "events.changed": {
@@ -2923,12 +2925,13 @@
         }
       },
       "refusals": [
-        "barred",
+        "behind",
+        "busy",
         "denied",
         "full",
         "invalid",
-        "locked",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "history.list": {
@@ -2981,7 +2984,8 @@
         "behind",
         "denied",
         "invalid",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "history.restore": {
@@ -3032,7 +3036,8 @@
         "denied",
         "invalid",
         "locked",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "linked.ask": {
@@ -3244,6 +3249,7 @@
         "full",
         "invalid",
         "missing",
+        "too-big",
         "unfit"
       ]
     },
@@ -3581,8 +3587,7 @@
         "headers": 32,
         "requests": 2,
         "runningAtOnce": 4,
-        "sentBytes": 500000,
-        "timeoutMs": 10000
+        "sentBytes": 500000
       },
       "arguments": {
         "secret.setting": {
@@ -3600,6 +3605,7 @@
       },
       "refusals": [
         "busy",
+        "declined",
         "denied",
         "failed",
         "invalid",
@@ -3847,7 +3853,7 @@
           "minLength": 1
         },
         "kinds": {
-          "maxItems": 4
+          "maxItems": 2
         },
         "of.doc": {
           "maxLength": 200,
@@ -3888,7 +3894,8 @@
       "refusals": [
         "denied",
         "invalid",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "reviews.open": {
@@ -4366,10 +4373,10 @@
       },
       "refusals": [
         "behind",
+        "busy",
         "denied",
         "invalid",
         "missing",
-        "off",
         "unfit"
       ]
     },
@@ -4524,11 +4531,11 @@
       },
       "refusals": [
         "behind",
+        "busy",
         "denied",
         "invalid",
         "locked",
         "missing",
-        "off",
         "unfit"
       ]
     },
@@ -6227,6 +6234,7 @@
     "behind": 13,
     "busy": 2,
     "changed": 11,
+    "declined": 18,
     "denied": 1,
     "failed": -32603,
     "full": 6,
