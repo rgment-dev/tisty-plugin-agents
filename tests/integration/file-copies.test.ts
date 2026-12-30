@@ -4,7 +4,7 @@ import type { TestContext } from "node:test";
 import type { MirrorEnd, VersionCard } from "tisty-api";
 import type { Told } from "../../src/core/mirrors.ts";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
-import { called, DOC, doc, place, sent } from "../agents.ts";
+import { becomes, called, DOC, doc, place, sent } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const FILE = { place: "claude", file: "CLAUDE.md" };
@@ -95,14 +95,33 @@ describe("the copies of a file the mirrors keep", () => {
     await alerted(one.frame);
   });
 
-  it("go back with the call of before while nothing lets it write there", async (t) => {
-    const one = await shown(t, {}, ["mirror.out", "mirror.obeyed"]);
+  for (const [what, over, without, times] of [
+    ["one of the two writes is not given", {}, ["mirror.obeyed"], 0],
+    ["nobody gave that place to be written", { "history.restore": refuses("unapproved") }, [], 1],
+  ] as const)
+    it(`go back with the call of before when ${what}`, async (t) => {
+      const one = await shown(t, over, without);
+      await rows(one);
+      const back = one.frame.locator("li").last().getByRole("button", { name: "Put back in the file" });
+      await back.click();
+      await becomes(() => sent(one.mine, "agents.keep"), [
+        { id: DOC, path: PATH, keep: "copy", copy: 1 },
+      ]);
+      assert.equal(called(one.mine, "history.restore").length, times);
+      assert.equal(await one.frame.locator("[role=alert]").count(), 0);
+    });
+
+  it("close when their number goes to another copy", async (t) => {
+    let items = versions;
+    const one = await shown(t, { "history.list": () => ({ items, next: null }) });
     await rows(one);
-    const first = one.frame.locator("li").last();
-    await first.getByRole("button", { name: "Put back in the file", exact: true }).click();
-    await one.frame.locator("li").first().waitFor();
-    assert.deepEqual(sent(one.mine, "agents.keep"), [{ id: DOC, path: PATH, keep: "copy", copy: 1 }]);
-    assert.deepEqual(called(one.mine, "history.restore"), []);
+    const row = one.frame.locator("li").first();
+    await row.getByRole("button", { name: "See", exact: true }).click();
+    await row.locator("pre").waitFor();
+    items = [{ ...versions[0], of: { ...FILE, version: "8" }, at: "2026-06-03T09:05:00Z" }, versions[0]];
+    await one.tell();
+    await one.frame.locator("li", { hasText: "Jun 3" }).waitFor();
+    assert.equal(await one.frame.locator("li pre").count(), 0);
   });
 
   for (const [what, over, without] of [

@@ -17,6 +17,7 @@ import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { openReview } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
+import type { FileCopy } from "./core/copies.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
@@ -29,6 +30,7 @@ import { wordsIn } from "./words/index.ts";
 
 const TALLEST = 2400;
 const PLAN = "plan";
+const LACKS_PLACE: readonly string[] = ["unapproved", "denied"];
 const PERIOD: MeterPeriod = "change";
 
 interface Page {
@@ -342,9 +344,20 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     }
   };
   const copyAt = (path: string, copy: number) => page.read?.card?.copies.get(path)?.get(copy);
-  // Going back to one as any file does takes the yes to write there too.
-  const mayGoBack = () =>
-    allows.has("history.restore") && (allows.has("mirror.out") || allows.has("mirror.obeyed"));
+  // Tisty asks for the one that fits the file, and only it knows which.
+  const mayGoBack = () => ["history.restore", "mirror.out", "mirror.obeyed"].every(allows.has);
+  const goBack = async (path: string, one: FileCopy) => {
+    const { was } = one;
+    if (was === null) return goBackTo(one);
+    if (!mayGoBack()) return agents.putBack(id, path, was);
+    try {
+      return await goBackTo(one);
+    } catch (why) {
+      // Nobody gave that place to be written yet, and the call of before asks about the file alone.
+      if (why instanceof Refused && LACKS_PLACE.includes(why.why)) return agents.putBack(id, path, was);
+      throw why;
+    }
+  };
   const setHere = (here: boolean) =>
     withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
@@ -361,8 +374,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     },
     putBack(path, copy) {
       const one = copyAt(path, copy);
-      if (!one) return done(agents.putBack(id, path, copy));
-      return done(one.was === null || mayGoBack() ? goBackTo(one) : agents.putBack(id, path, one.was));
+      return done(one ? goBack(path, one) : agents.putBack(id, path, copy));
     },
     copyRule: (to) => done(allows.using("agents.write", () => agents.copyRule(id, to))),
     moveSkill: (to) => done(allows.using("agents.write", () => agents.moveSkill(id, to))),
