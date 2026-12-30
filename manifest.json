@@ -2,7 +2,7 @@
   "id": "agents",
   "name": "Agents",
   "version": "0.5.14",
-  "api": "1.0.0",
+  "api": "1.1.0",
   "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
   "icon": "robot",
   "categories": ["agents", "developers"],
@@ -14,7 +14,7 @@
   },
   "repository": "https://github.com/rgment-dev/tisty-plugin-agents",
   "license": "MIT AND LicenseRef-ART-1.0",
-  "tisty": ">=1.61.0",
+  "tisty": ">=1.62.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {

@@ -42,13 +42,14 @@ const NOTHING_GIVEN = [
 
 const lacksOf = (method: string, ask: Lacks["ask"]) => ({
   lacks: { by: "person", permission: OPENS[method], ask } as const,
+  assistants: null,
 });
 
 /** A Tisty that has not asked the person for any of them yet, and what they say once it does. */
 const unasked = (yes: boolean): Answers => ({
   "permissions.check": ({ method }: { method: string }) => lacksOf(method, "now"),
   "permissions.ask": ({ method }: { method: string }) =>
-    yes ? { lacks: null } : lacksOf(method, "settings"),
+    yes ? { lacks: null, assistants: null } : lacksOf(method, "settings"),
 });
 const how = (yes: boolean, answers: Answers = {}) => ({
   without: NOTHING_GIVEN,

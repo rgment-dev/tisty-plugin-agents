@@ -68,6 +68,8 @@ export const readOf = (text: string): DocRead => ({
   body: { text, cut: false },
   next: null,
   ideasFlagged: [],
+  fields: {},
+  wordsFields: null,
 });
 
 export const answersOf = (world: World): Answers => {
