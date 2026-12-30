@@ -208,6 +208,28 @@ export function tooEarly({ api, tisty }, since = RULES.since) {
   return [`manifest.json says "${tisty}" as its tisty, and the first that has the API ${api} is ${first}: an older one would install the plugin and lack its calls, so say ">=${first}"`];
 }
 
+const isOlder = (api, since) => {
+  const [asked, first] = [api, since].map((one) => String(one).split(".").map(Number));
+  return asked[0] < first[0] || (asked[0] === first[0] && asked[1] < first[1]);
+};
+
+/// What it uses of a later API than the one it asks for: an older Tisty would take the plugin, and lack that.
+export function behind({ api, permissions = [], uses = [], contributes = {} }, calls = []) {
+  const came = new Map(RULES.permissions.map((one) => [one.id, one.came]));
+  const draws = (fence) => added(contributes, "blocks").some(({ language }) => language === fence);
+  const isChosen = (kind) => added(contributes, kind).some(({ root }) => root === "chosen");
+  const used = [
+    ...permissions.map(({ id }) => [id, came.get(id)]),
+    ...(added(contributes, "trees").length > 1 ? [["a second tree", "1.1"]] : []),
+    ...["trees", "cards"].filter(isChosen).map((kind) => [`${kind} over the folders the person chooses`, "1.1"]),
+    ...uses.flatMap((one) => (RULES.lent?.[one] && !draws(RULES.lent[one].draws) ? [[`${one} and draws none of its blocks`, RULES.lent[one].since]] : [])),
+    ...[...calls].map((name) => [name, RULES.came?.[name]]),
+  ];
+  return used
+    .filter(([, since]) => since && isOlder(api, since))
+    .map(([what, since]) => `the plugin uses ${what}, which came with the API ${since}, and manifest.json asks for ${api}: say "api": "${since}.0" and "tisty": ">=${RULES.since[since]}"`);
+}
+
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -233,10 +255,10 @@ export function read(built) {
   for (const { id, required } of said.permissions) {
     if (required && known.get(id)?.optional_only) refused.push(`${id} is one the person may always refuse: ask for it with "required": false`);
   }
-  refused.push(...misfit(said));
+  refused.push(...misfit(said), ...behind(said));
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || asks.has("clock.own") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
     ...added(contributes, "cards").map((one) => one.entry),

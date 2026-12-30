@@ -30,26 +30,69 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   block: [
     "update",
   ],
+  clock: [
+    "set",
+  ],
+  device: [
+    "record",
+  ],
   docs: [
     "addEntry",
     "append",
     "create",
+    "createFolder",
     "deleteEntry",
+    "move",
     "moveEntry",
+    "setFields",
     "unflag",
     "update",
     "updateEntry",
+  ],
+  drafts: [
+    "drop",
+    "hold",
+    "save",
+  ],
+  files: [
+    "add",
+    "read",
+  ],
+  history: [
+    "compare",
+    "get",
+    "keep",
+    "restore",
   ],
   linked: [
     "ask",
     "propose",
     "resolve",
   ],
+  mirror: [
+    "drop",
+    "pause",
+    "run",
+    "set",
+  ],
+  network: [
+    "askSite",
+    "signIn",
+  ],
   permissions: [
     "ask",
   ],
+  places: [
+    "ask",
+  ],
   processes: [
+    "keep",
     "run",
+  ],
+  reviews: [
+    "drop",
+    "open",
+    "propose",
   ],
   store: [
     "delete",
@@ -57,7 +100,9 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   ],
   tasks: [
     "addNote",
+    "close",
     "create",
+    "update",
   ],
   ui: [
     "save",

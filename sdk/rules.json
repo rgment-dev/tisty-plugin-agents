@@ -1,7 +1,8 @@
 {
-  "api": "1.0.0",
+  "api": "1.1.0",
   "since": {
-    "1.0": "1.61.0"
+    "1.0": "1.61.0",
+    "1.1": "1.62.0"
   },
   "permissions": [
     {
@@ -178,9 +179,158 @@
     {
       "id": "platform.wsl",
       "class": "critical"
+    },
+    {
+      "id": "activity.read",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "clock.own",
+      "class": "minimal",
+      "came": "1.1"
+    },
+    {
+      "id": "device.record",
+      "class": "risky",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "files.pick",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "files.read",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "files.attached",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "files.attached-content",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "files.add",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "docs.add",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "docs.organize",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "history.read",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "history.keep",
+      "class": "minimal",
+      "came": "1.1"
+    },
+    {
+      "id": "history.restore",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "mirror.in",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "mirror.out",
+      "class": "critical",
+      "came": "1.1"
+    },
+    {
+      "id": "mirror.obeyed",
+      "class": "critical",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "mirror.runnable",
+      "class": "critical",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "network.site",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "network.local",
+      "class": "risky",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "network.signIn",
+      "class": "risky",
+      "came": "1.1"
+    },
+    {
+      "id": "reviews.read",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "reviews.propose",
+      "class": "minimal",
+      "came": "1.1"
+    },
+    {
+      "id": "processes.keep",
+      "class": "critical",
+      "came": "1.1"
+    },
+    {
+      "id": "secrets.pass",
+      "class": "critical",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "sends.confirmed",
+      "class": "critical",
+      "optional_only": true,
+      "came": "1.1"
+    },
+    {
+      "id": "store.synced",
+      "class": "minimal",
+      "came": "1.1"
+    },
+    {
+      "id": "tasks.change",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
+      "id": "tasks.close",
+      "class": "medium",
+      "came": "1.1"
     }
   ],
   "methods": {
+    "activity.get": [
+      "activity.read"
+    ],
     "agents.addLead": [
       "agents.write"
     ],
@@ -313,6 +463,15 @@
     "card.setEditing": [
       "ui.cards"
     ],
+    "clock.list": [
+      "clock.own"
+    ],
+    "clock.set": [
+      "clock.own"
+    ],
+    "device.record": [
+      "device.record"
+    ],
     "docs.addEntry": [
       "docs.write"
     ],
@@ -321,6 +480,9 @@
     ],
     "docs.create": [
       "docs.write"
+    ],
+    "docs.createFolder": [
+      "docs.organize"
     ],
     "docs.deleteEntry": [
       "docs.write"
@@ -349,6 +511,9 @@
       "docs.read",
       "docs.private"
     ],
+    "docs.move": [
+      "docs.organize"
+    ],
     "docs.moveEntry": [
       "docs.write"
     ],
@@ -360,6 +525,9 @@
       "docs.read",
       "docs.private"
     ],
+    "docs.setFields": [
+      "docs.organize"
+    ],
     "docs.unflag": [
       "docs.write"
     ],
@@ -368,6 +536,52 @@
     ],
     "docs.updateEntry": [
       "docs.write"
+    ],
+    "drafts.drop": [
+      "docs.add",
+      "docs.write",
+      "blocks.write"
+    ],
+    "drafts.get": [
+      "docs.add",
+      "docs.write",
+      "blocks.write"
+    ],
+    "drafts.hold": [
+      "docs.add",
+      "docs.write",
+      "blocks.write"
+    ],
+    "drafts.save": [
+      "docs.add",
+      "docs.write",
+      "blocks.write"
+    ],
+    "files.add": [
+      "files.add"
+    ],
+    "files.list": [
+      "files.attached",
+      "files.read"
+    ],
+    "files.read": [
+      "files.pick",
+      "files.attached",
+      "files.read",
+      "files.attached-content"
+    ],
+    "history.compare": [],
+    "history.get": [
+      "history.read"
+    ],
+    "history.keep": [
+      "history.keep"
+    ],
+    "history.list": [
+      "history.read"
+    ],
+    "history.restore": [
+      "history.restore"
     ],
     "linked.ask": [
       "linked.status",
@@ -405,19 +619,82 @@
     "links.getPreview": [
       "links.read"
     ],
+    "live.drop": [],
+    "live.watch": [],
+    "mirror.drop": [
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "mirror.list": [
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "mirror.pause": [
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "mirror.run": [
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "mirror.set": [
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "network.askSite": [
+      "network.site",
+      "network.local"
+    ],
     "network.fetch": [
       "network.fetch"
+    ],
+    "network.signIn": [
+      "network.signIn"
     ],
     "notices.show": [
       "notices.show"
     ],
     "permissions.ask": [],
     "permissions.check": [],
+    "places.ask": [
+      "files.pick",
+      "files.read",
+      "mirror.in",
+      "mirror.out",
+      "mirror.obeyed",
+      "mirror.runnable"
+    ],
+    "places.list": [],
     "platform.listWsl": [
       "platform.wsl"
     ],
+    "processes.keep": [
+      "processes.keep"
+    ],
     "processes.run": [
       "processes.run"
+    ],
+    "reviews.drop": [
+      "reviews.propose"
+    ],
+    "reviews.list": [
+      "reviews.read"
+    ],
+    "reviews.open": [
+      "reviews.read"
+    ],
+    "reviews.propose": [
+      "reviews.propose"
     ],
     "settings.get": [
       "settings.own"
@@ -427,16 +704,24 @@
       "ui.sheets-others"
     ],
     "store.delete": [
-      "store.own"
+      "store.own",
+      "store.synced"
     ],
     "store.get": [
-      "store.own"
+      "store.own",
+      "store.synced"
+    ],
+    "store.getAll": [
+      "store.own",
+      "store.synced"
     ],
     "store.list": [
-      "store.own"
+      "store.own",
+      "store.synced"
     ],
     "store.set": [
-      "store.own"
+      "store.own",
+      "store.synced"
     ],
     "sync.check": [
       "sync.read"
@@ -446,6 +731,9 @@
     ],
     "tasks.addNote": [
       "tasks.write"
+    ],
+    "tasks.close": [
+      "tasks.close"
     ],
     "tasks.create": [
       "tasks.write"
@@ -467,6 +755,9 @@
     ],
     "tasks.search": [
       "tasks.read"
+    ],
+    "tasks.update": [
+      "tasks.change"
     ],
     "tree.show": [
       "ui.trees"
@@ -655,6 +946,20 @@
     "docs.search": [
       "docs.locked"
     ],
+    "files.read": [
+      "secrets.pass"
+    ],
+    "history.compare": [
+      "history.read",
+      "docs.read",
+      "files.read",
+      "files.attached-content",
+      "store.own",
+      "secrets.pass"
+    ],
+    "history.get": [
+      "secrets.pass"
+    ],
     "linked.propose": [
       "docs.read"
     ],
@@ -662,9 +967,19 @@
       "docs.read",
       "docs.write"
     ],
+    "mirror.list": [
+      "files.read"
+    ],
+    "mirror.set": [
+      "secrets.pass",
+      "files.read"
+    ],
     "notices.show": [
       "ui.open",
       "ui.views"
+    ],
+    "places.ask": [
+      "platform.wsl"
     ],
     "share.create": [
       "network.fetch"
@@ -684,12 +999,138 @@
     "tree.show": [
       "ui.commands"
     ],
+    "ui.open": [
+      "ui.views"
+    ],
     "ui.setItems": [
       "ui.blocks",
       "ui.commands"
     ]
   },
+  "came": {
+    "activity.get": "1.1",
+    "clock.list": "1.1",
+    "clock.rang": "1.1",
+    "clock.set": "1.1",
+    "device.record": "1.1",
+    "docs.createFolder": "1.1",
+    "docs.move": "1.1",
+    "docs.setFields": "1.1",
+    "drafts.drop": "1.1",
+    "drafts.get": "1.1",
+    "drafts.hold": "1.1",
+    "drafts.save": "1.1",
+    "files.add": "1.1",
+    "files.list": "1.1",
+    "files.read": "1.1",
+    "history.compare": "1.1",
+    "history.get": "1.1",
+    "history.keep": "1.1",
+    "history.list": "1.1",
+    "history.restore": "1.1",
+    "live.changed": "1.1",
+    "live.drop": "1.1",
+    "live.watch": "1.1",
+    "mirror.drop": "1.1",
+    "mirror.list": "1.1",
+    "mirror.pause": "1.1",
+    "mirror.run": "1.1",
+    "mirror.set": "1.1",
+    "mirror.shape": "1.1",
+    "network.askSite": "1.1",
+    "network.signIn": "1.1",
+    "places.ask": "1.1",
+    "places.list": "1.1",
+    "processes.keep": "1.1",
+    "reviews.drop": "1.1",
+    "reviews.list": "1.1",
+    "reviews.open": "1.1",
+    "reviews.propose": "1.1",
+    "store.getAll": "1.1",
+    "tasks.close": "1.1",
+    "tasks.update": "1.1",
+    "view.changed": "1.1"
+  },
+  "watched": [
+    "docs.list",
+    "docs.get",
+    "docs.listEntries",
+    "docs.draw",
+    "docs.listFolders",
+    "docs.search",
+    "docs.listBlocks",
+    "links.getNetwork",
+    "links.getCard",
+    "settings.get",
+    "store.get",
+    "store.list",
+    "sync.check",
+    "tasks.list",
+    "tasks.get",
+    "tasks.listLists",
+    "tasks.listNotes",
+    "tasks.listRecords",
+    "tasks.search",
+    "activity.get",
+    "clock.list",
+    "drafts.get",
+    "places.list",
+    "files.list",
+    "history.list",
+    "mirror.list",
+    "reviews.list",
+    "store.getAll"
+  ],
   "calls": {
+    "activity.get": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "too-big"
+      ]
+    },
     "agents.addLead": {
       "limits": {},
       "refusals": [
@@ -1430,6 +1871,10 @@
         "path": {
           "maxLength": 1024,
           "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
         }
       },
       "refusals": [
@@ -1475,12 +1920,67 @@
         "locked"
       ]
     },
+    "clock.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "clock.rang": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": []
+    },
+    "clock.set": {
+      "limits": {
+        "alarmsMost": 20,
+        "minutesApart": 15,
+        "ringsADay": 100,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "alarm": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "unfit"
+      ]
+    },
     "command.run": {
       "limits": {
         "timeoutMs": 10000
       },
       "refusals": [
         "failed"
+      ]
+    },
+    "device.record": {
+      "limits": {
+        "runningAtOnce": 4,
+        "secondsMost": 3600
+      },
+      "arguments": {
+        "seconds": {
+          "maximum": 3600,
+          "minimum": 1
+        }
+      },
+      "refusals": [
+        "absent",
+        "barred",
+        "denied",
+        "full",
+        "invalid"
       ]
     },
     "docs.addEntry": {
@@ -1553,6 +2053,34 @@
         "locked",
         "missing",
         "too-big",
+        "unfit"
+      ]
+    },
+    "docs.createFolder": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "hue": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "icon": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "off",
         "unfit"
       ]
     },
@@ -1698,6 +2226,34 @@
         "denied"
       ]
     },
+    "docs.move": {
+      "limits": {
+        "itemsAtOnce": 50,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "before": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "ids": {
+          "maxItems": 50
+        },
+        "ids[]": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "off",
+        "unfit"
+      ]
+    },
     "docs.moveEntry": {
       "limits": {
         "runningAtOnce": 4
@@ -1769,6 +2325,45 @@
         "invalid"
       ]
     },
+    "docs.setFields": {
+      "limits": {
+        "itemsAtOnce": 50,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "items": {
+          "maxItems": 50
+        },
+        "items[].addTags": {
+          "maxItems": 50
+        },
+        "items[].addTags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "items[].id": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "items[].removeTags": {
+          "maxItems": 50
+        },
+        "items[].removeTags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "off",
+        "unfit"
+      ]
+    },
     "docs.unflag": {
       "limits": {
         "runningAtOnce": 4
@@ -1826,9 +2421,6 @@
         "id": {
           "maxLength": 200,
           "minLength": 1
-        },
-        "text": {
-          "minLength": 1
         }
       },
       "refusals": [
@@ -1843,17 +2435,605 @@
         "unfit"
       ]
     },
+    "drafts.drop": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "draft": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "drafts.get": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "drafts.hold": {
+      "limits": {
+        "runningAtOnce": 4,
+        "textCharacters": 200000
+      },
+      "arguments": {
+        "draft": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "to.kind": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "to.title": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big"
+      ]
+    },
+    "drafts.save": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "draft": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing"
+      ]
+    },
     "events.changed": {
       "limits": {
         "timeoutMs": 10000
       },
       "refusals": []
     },
+    "files.add": {
+      "limits": {
+        "bytesCharacters": 900000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "bytes": {
+          "maxLength": 900000,
+          "minLength": 1
+        },
+        "from.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "from.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "from.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "from.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "from.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "from.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "from.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "from.text": {
+          "maxLength": 200000
+        },
+        "from.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "full",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "files.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "endings": {
+          "maxItems": 20
+        },
+        "endings[]": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "files.read": {
+      "limits": {
+        "bytesCharacters": 900000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
     "folder.changed": {
       "limits": {
         "timeoutMs": 2000
       },
       "refusals": []
+    },
+    "history.compare": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "now.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "now.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "now.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "now.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "now.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "now.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "now.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "now.text": {
+          "maxLength": 200000
+        },
+        "now.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "was.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "was.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "was.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "was.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "was.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "was.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "was.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "was.text": {
+          "maxLength": 200000
+        },
+        "was.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "behind",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "history.get": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "history.keep": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "name": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "full",
+        "invalid",
+        "locked",
+        "missing"
+      ]
+    },
+    "history.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "history.restore": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "behind",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing"
+      ]
     },
     "linked.ask": {
       "limits": {
@@ -2029,11 +3209,371 @@
         "missing"
       ]
     },
+    "live.changed": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": []
+    },
+    "live.drop": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "watch": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "invalid"
+      ]
+    },
+    "live.watch": {
+      "limits": {
+        "timeoutMs": 30000
+      },
+      "arguments": {
+        "method": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
     "look.changed": {
       "limits": {
         "timeoutMs": 2000
       },
       "refusals": []
+    },
+    "mirror.drop": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "changed",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "mirror.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "mirror.pause": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "mirror.run": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "behind",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "mirror.set": {
+      "limits": {
+        "mirrors": 50,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "mirrors": {
+          "maxItems": 50
+        },
+        "mirrors[].mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "mirrors[].to": {
+          "maxItems": 20
+        },
+        "mirrors[].to[].head": {
+          "maxLength": 4000
+        },
+        "mirrors[].to[].place": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "changed",
+        "denied",
+        "full",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "mirror.shape": {
+      "limits": {
+        "textCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "unfit"
+      ]
+    },
+    "network.askSite": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "address": {
+          "maxLength": 2000,
+          "minLength": 1
+        },
+        "why": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "unfit"
+      ]
     },
     "network.fetch": {
       "limits": {
@@ -2064,6 +3604,40 @@
         "failed",
         "invalid",
         "too-big",
+        "unfit"
+      ]
+    },
+    "network.signIn": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "client": {
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "keyFrom": {
+          "maxLength": 2000,
+          "minLength": 1
+        },
+        "scopes": {
+          "maxItems": 20
+        },
+        "scopes[]": {
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "signInAt": {
+          "maxLength": 2000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "full",
+        "invalid",
+        "timeout",
         "unfit"
       ]
     },
@@ -2139,6 +3713,59 @@
       },
       "refusals": []
     },
+    "places.ask": {
+      "limits": {
+        "runningAtOnce": 4,
+        "suggestedMost": 32
+      },
+      "arguments": {
+        "endings": {
+          "maxItems": 20
+        },
+        "endings[]": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "suggest": {
+          "maxItems": 32
+        },
+        "suggest[].at": {
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "suggest[].place": {
+          "maxLength": 32,
+          "minLength": 1
+        },
+        "suggest[].title": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "uses": {
+          "maxItems": 5
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "places.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "invalid"
+      ]
+    },
     "platform.listWsl": {
       "limits": {
         "runningAtOnce": 4,
@@ -2147,6 +3774,31 @@
       "refusals": [
         "absent",
         "denied"
+      ]
+    },
+    "processes.keep": {
+      "limits": {
+        "runningAtOnce": 4,
+        "scriptBytes": 65536
+      },
+      "arguments": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "full",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
       ]
     },
     "processes.run": {
@@ -2163,6 +3815,154 @@
       "refusals": [
         "denied",
         "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "reviews.drop": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "review": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "reviews.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "kinds": {
+          "maxItems": 4
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "reviews.open": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "review": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "changed",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "reviews.propose": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "text": {
+          "maxLength": 200000
+        },
+        "why": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "changed",
+        "denied",
+        "full",
+        "invalid",
+        "locked",
         "missing",
         "too-big",
         "unfit"
@@ -2291,11 +4091,47 @@
         "key": {
           "maxLength": 128,
           "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
         }
       },
       "refusals": [
         "denied",
-        "invalid"
+        "invalid",
+        "missing"
       ]
     },
     "store.get": {
@@ -2304,6 +4140,63 @@
         "timeoutMs": 10000
       },
       "arguments": {
+        "key": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "store.getAll": {
+      "limits": {
+        "itemsAtOnce": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 600,
+          "minLength": 1
+        },
         "key": {
           "maxLength": 128,
           "minLength": 1
@@ -2319,20 +4212,99 @@
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
+      "arguments": {
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        }
+      },
       "refusals": [
-        "denied"
+        "denied",
+        "invalid",
+        "missing"
       ]
     },
     "store.set": {
       "limits": {
+        "hungKeysMost": 10000,
         "keys": 1000,
         "runningAtOnce": 4,
         "storeBytes": 1048576,
+        "syncedDayBytes": 4194304,
+        "syncedKeysMost": 10000,
+        "syncedStoreBytes": 1048576,
+        "syncedValueBytes": 16384,
         "valueBytes": 65536
       },
       "arguments": {
         "key": {
           "maxLength": 128,
+          "minLength": 1
+        },
+        "of.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of.text": {
+          "maxLength": 200000
+        },
+        "of.version": {
+          "maxLength": 100,
           "minLength": 1
         }
       },
@@ -2340,6 +4312,7 @@
         "denied",
         "full",
         "invalid",
+        "missing",
         "too-big"
       ]
     },
@@ -2385,6 +4358,19 @@
         "invalid",
         "locked",
         "missing"
+      ]
+    },
+    "tasks.close": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "missing",
+        "off",
+        "unfit"
       ]
     },
     "tasks.create": {
@@ -2498,6 +4484,54 @@
         "invalid"
       ]
     },
+    "tasks.update": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "addTags": {
+          "maxItems": 50
+        },
+        "addTags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "reminders": {
+          "maxItems": 10
+        },
+        "removeTags": {
+          "maxItems": 50
+        },
+        "removeTags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "steps": {
+          "maxItems": 50
+        },
+        "steps[].id": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "steps[].text": {
+          "maxLength": 500,
+          "minLength": 1
+        },
+        "title": {
+          "maxLength": 500,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "off",
+        "unfit"
+      ]
+    },
     "tree.show": {
       "limits": {
         "bytes": 524288,
@@ -2509,13 +4543,31 @@
         "whileMs": 1000
       },
       "arguments": {
+        "rows[].by": {
+          "maxItems": 3
+        },
+        "rows[].first": {
+          "maxItems": 100
+        },
         "rows[].name": {
           "maxLength": 100,
           "minLength": 1
         },
+        "rows[].rows[].by": {
+          "maxItems": 3
+        },
+        "rows[].rows[].first": {
+          "maxItems": 100
+        },
         "rows[].rows[].name": {
           "maxLength": 100,
           "minLength": 1
+        },
+        "rows[].rows[].rows[].by": {
+          "maxItems": 3
+        },
+        "rows[].rows[].rows[].first": {
+          "maxItems": 100
         },
         "rows[].rows[].rows[].name": {
           "maxLength": 100,
@@ -2637,6 +4689,12 @@
         "invalid",
         "missing"
       ]
+    },
+    "view.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
     }
   },
   "manifest": {
@@ -2690,7 +4748,7 @@
       "tistyCharacters": 60,
       "titleCharacters": 60,
       "totalBytes": 134217728,
-      "treesMost": 1,
+      "treesMost": 2,
       "usesMost": 20,
       "viewsMost": 5,
       "whyCharacters": 200
@@ -4177,6 +6235,7 @@
     "malformed": -32600,
     "missing": 8,
     "not-running": 16,
+    "off": 17,
     "stopped": 4,
     "timeout": 3,
     "too-big": 9,
@@ -4216,7 +6275,13 @@
   ],
   "reserved_prefix": "tisty-",
   "libraries": {
-    "mermaid@13": "mermaid"
+    "mermaid@13": null
+  },
+  "lent": {
+    "mermaid@13": {
+      "draws": "mermaid",
+      "since": "1.1"
+    }
   },
   "limits": {
     "packed_bytes": 2097152,
