@@ -21,13 +21,18 @@ export interface Mirrored {
   readonly isKept: boolean;
   /** Null where Tisty does not tell them: then they are neither read nor said here. */
   readonly pauses: readonly Pause[] | null;
+  /** The places the person took away, or has yet to choose here: nothing is written there, paused or not. */
+  readonly unplaced: readonly Omit<Pause, "doc">[];
 }
 
-export const NOT_KEPT: Mirrored = { isKept: false, pauses: null };
+export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [] };
 
 export function keptIn(cards: readonly Told[]): Mirrored {
   if (cards.length === 0) return NOT_KEPT;
-  if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null };
+  const unplaced = cards.flatMap(({ mirror, ends }) =>
+    ends.flatMap(({ state, to }) => (state === "unplaced" && to.place ? [{ mirror, place: to.place }] : [])),
+  );
+  if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {
     for (const { of, place } of paused) {
@@ -35,7 +40,7 @@ export function keptIn(cards: readonly Told[]): Mirrored {
       if (!of || of.doc) all.set(JSON.stringify(pause), pause);
     }
   }
-  return { isKept: true, pauses: [...all.values()] };
+  return { isKept: true, pauses: [...all.values()], unplaced };
 }
 
 const SHARED = "agents";
@@ -73,21 +78,28 @@ export const partsOf = (agent: string): readonly Part[] => [
   ...(IN_SHARED[agent] ?? []).map((mirror) => ({ mirror, place: SHARED })),
 ];
 
-const isPart = (agent: string, { mirror, doc, place }: Pause): boolean =>
-  doc === null &&
-  place !== null &&
+const isIn = (agent: string, { mirror, place }: Omit<Pause, "doc">): boolean =>
   partsOf(agent).some((one) => one.place === place && (one.mirror ?? mirror) === mirror);
+
+const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
+
+// What Tisty says is off with no pause may only have been let go on a moment before, unless it has nowhere to go.
+const goesOn = (agent: string, { unplaced }: Mirrored): boolean => !unplaced.some((one) => isIn(agent, one));
 
 const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === null;
 
 /** The state with what is paused as the mirrors have it. */
-export function pausedIn(state: AgentsState, { pauses }: Mirrored): AgentsState {
+export function pausedIn(state: AgentsState, kept: Mirrored): AgentsState {
+  const { pauses } = kept;
   if (!pauses) return state;
-  const isOn = (agent: string) => !pauses.some((one) => isPart(agent, one));
+  const isPaused = (agent: string) => pauses.some((one) => isPart(agent, one));
   return {
     ...state,
     allOn: !pauses.some(isWhole),
-    agents: state.agents.map((one) => ({ ...one, on: isOn(one.id) })),
+    agents: state.agents.map((one) => ({
+      ...one,
+      on: !isPaused(one.id) && (one.on || goesOn(one.id, kept)),
+    })),
   };
 }
 
@@ -95,16 +107,20 @@ const STANDS: Partial<Record<AgentDoc["here"], AgentDoc["here"]>> = { applied: "
 const GOES_ON: Partial<Record<AgentDoc["here"], AgentDoc["here"]>> = { declined: "applied" };
 
 /** The document with what is paused as the mirrors have it. One that waits for its first yes goes on waiting for it. */
-export function docPausedIn(id: string, doc: AgentDoc, { pauses }: Mirrored): AgentDoc {
+export function docPausedIn(id: string, doc: AgentDoc, kept: Mirrored): AgentDoc {
+  const { pauses } = kept;
   if (!pauses || doc.kind === "hook") return doc;
   const isAllOff = pauses.some(isWhole);
   const stood = (one: AgentPlace): AgentPlace => {
     if (isAllOff || pauses.some((pause) => isPart(one.agent, pause)))
       return one.state.kind === "no-consent" ? one : { ...one, state: { kind: "off" } };
     // Tisty writes it a moment after it goes on.
-    return one.state.kind === "off" ? { ...one, state: { kind: "pending" } } : one;
+    return one.state.kind === "off" && goesOn(one.agent, kept) ? { ...one, state: { kind: "pending" } } : one;
   };
-  const isStill = pauses.some((one) => one.doc === id && one.place === null);
-  const here = (isStill ? STANDS : GOES_ON)[doc.here] ?? doc.here;
+  const its = pauses.filter((one) => one.doc === id);
+  const isStill = its.some((one) => one.place === null);
+  const changed = isStill ? STANDS[doc.here] : its.length === 0 && GOES_ON[doc.here];
+  // A skill is still taken out with today's call, which leaves no pause.
+  const here = (doc.kind !== "skill" && changed) || doc.here;
   return { ...doc, folderOff: isAllOff, here, places: doc.places.map(stood) };
 }

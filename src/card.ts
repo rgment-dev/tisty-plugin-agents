@@ -331,6 +331,15 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
   // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.card?.kept ?? (await keptByMirrors(allows.has)));
+  // One place goes after another, so what was done before one failed is told too.
+  const turned = async (on: boolean, agent?: string) => {
+    try {
+      return await withKept((kept) => agents.setSync(on, agent, kept));
+    } catch (why) {
+      await reread();
+      throw why;
+    }
+  };
   const setHere = (here: boolean) =>
     withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
@@ -360,7 +369,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
     setHeader: (header) => done(allows.using("agents.write", () => agents.setHeader(id, docPrint(), header))),
     setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
-    setSync: (on, agent) => done(allows.using("agents.write", () => withKept((kept) => agents.setSync(on, agent, kept)))),
+    setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),
     edit: (on) => tell(setEditing(on)),
     openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),
     openSettings: () => tell(allows.using("ui.open", openAgentsSettings)),

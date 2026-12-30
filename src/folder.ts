@@ -155,6 +155,15 @@ export async function start(into: HTMLElement): Promise<void> {
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
   const syncs = () => withKept(agents.runSync);
+  // One place goes after another, so what was done before one failed is told too.
+  const turned = async (on: boolean, agent?: string) => {
+    try {
+      return await withKept((kept) => agents.setSync(on, agent, kept));
+    } catch (why) {
+      await reads();
+      throw why;
+    }
+  };
   const act: FolderActions = {
     retry() {
       page.refused = null;
@@ -188,7 +197,7 @@ export async function start(into: HTMLElement): Promise<void> {
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     runSync: () => void ask(allows.using("agents.write", syncs)),
     resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => agents.resolveShort(ids, answer))),
-    setSync: (on, agent) => void ask(allows.using("agents.write", () => withKept((kept) => agents.setSync(on, agent, kept)))),
+    setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
     giveAll: (id) => void ask(allows.using("agents.write", () => agents.moveSkill(id, "global"))),
     resolveDraft: (draft, leaning) => void ask(allows.using("agents.write", () => agents.resolveDraft(draft, leaning))),
     choose(name, to) {

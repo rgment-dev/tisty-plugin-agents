@@ -27,7 +27,7 @@ export async function trimMenu(): Promise<void> {
 
 const thenShown = (asked: Promise<unknown>): Promise<void> => unlessNot(asked.then(showTree));
 const synced = (on: boolean, agent?: string) =>
-  thenShown(allows.using("agents.write", async () => agents.setSync(on, agent, await keptByMirrors(allows.has))));
+  unlessNot(allows.using("agents.write", async () => agents.setSync(on, agent, await keptByMirrors(allows.has))).finally(showTree));
 
 export const syncAll = () => synced(true);
 export const stopAll = () => synced(false);

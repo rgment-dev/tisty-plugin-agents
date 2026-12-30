@@ -111,6 +111,23 @@ describe("pausing, once the mirrors keep the files of the assistants", () => {
     assert.match((await frame.locator("[role=alert]").allTextContents()).join(), THEIRS);
   });
 
+  it("is read again when one of its places fails, and tells what went on before", async (t) => {
+    let isFirst = true;
+    const { mine, press } = await folderPage(t, {
+      ...pausing(),
+      "agents.check": { ...CHECKED, agents: [{ id: "codex", name: "Codex", on: true }] },
+      "mirror.pause": () => {
+        if (!isFirst) return refuses("failed")();
+        isFirst = false;
+        return pausing()["mirror.pause"];
+      },
+    });
+    const before = called(mine, "mirror.list").length;
+    await press("Pause Codex");
+    assert.equal(called(mine, "mirror.pause").length, 2);
+    assert.ok(called(mine, "mirror.list").length > before);
+  });
+
   it("says why it is denied, on the page and from the menu", async (t) => {
     const answers = { ...pausing(), "mirror.pause": no };
     const { mine, frame, press } = await folderPage(t, answers);

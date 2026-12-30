@@ -24,7 +24,7 @@ const AGENTS = ["claude", "codex", "dsh", "antigravity"].map((id) => ({ id, name
 describe("what the mirrors keep", () => {
   it("is nothing with no mirror, and untold while Tisty does not tell the pauses", () => {
     assert.deepEqual(keptIn([]), NOT_KEPT);
-    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null });
+    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null, unplaced: [] });
   });
 
   it("tells each pause once, however many cards repeat it", () => {
@@ -52,6 +52,17 @@ describe("the assistants that are paused", () => {
     ["one document", [card("claude-main", [alone("x"), alone("x", "claude")])], { allOn: true, off: [] }],
   ] as const)
     it(`are told by ${what}`, () => assert.deepEqual(off(...cards), told));
+
+  it("stay off while Tisty says so and the person has yet to say where they go", () => {
+    const agents = [{ id: "claude", name: "Claude", on: false }];
+    const end = { state: "unplaced", to: { place: "claude" } } as unknown as Told["ends"][number];
+    const away = keptIn([{ ...card("claude-main", []), ends: [end] }]);
+    const isOn = (kept: typeof away) => pausedIn(state({ agents }), kept).agents[0].on;
+    assert.equal(isOn(away), false);
+    assert.equal(isOn(keptIn([card("claude-main", [])])), true);
+    const file = doc({ places: [place({ state: { kind: "off" } })] });
+    assert.equal(docPausedIn("x", file, away).places[0].state.kind, "off");
+  });
 
   it("are left as Tisty says where it does not tell the pauses", () => {
     const told = state({ allOn: false, agents: AGENTS });
@@ -82,6 +93,12 @@ describe("a document some pause holds", () => {
     assert.equal(told({ here: "declined" }).here, "applied");
     assert.equal(told({ here: "declined" }, alone("x")).here, "declined");
     assert.equal(told({ here: "applied" }, alone("other")).here, "applied");
+    assert.equal(told({ here: "declined" }, alone("x", "claude")).here, "declined");
+    assert.equal(told({ here: "applied" }, alone("x", "claude")).here, "applied");
+  });
+
+  it("is told as Tisty has it when it is a skill, taken out by no pause", () => {
+    for (const here of ["applied", "declined"] as const) assert.equal(told({ kind: "skill", here }).here, here);
   });
 
   it("goes on waiting for its first yes, paused or not", () => {
