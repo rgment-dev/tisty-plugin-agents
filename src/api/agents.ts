@@ -13,6 +13,7 @@ import { call, Refused } from "../../sdk/bridge.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
 import type { Trigger } from "../core/trigger.ts";
+import { runMirrors } from "./mirrors.ts";
 
 export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 export type Side = Exclude<AgentKeep, "copy">;
@@ -79,6 +80,6 @@ export const lookAgain = () => call("agents.openImport", { again: true });
 /** Gives them to every assistant, or leaves them as they are and asks no more. */
 export const resolveShort = (ids: readonly string[], answer: ShortAnswer) =>
   call("agents.resolveShort", { ids, answer });
-export const runSync = () => call("agents.runSync", {});
+export const runSync = (mirrored = false) => (mirrored ? runMirrors() : call("agents.runSync", {}));
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>
   call("agents.setHookEntry", { id, agent, path, do: what });

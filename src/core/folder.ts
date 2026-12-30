@@ -59,6 +59,8 @@ export interface FolderRead {
   readonly unasked: readonly SkillReader[];
   readonly meters: AgentsMeters | null;
   readonly hookAgents: readonly HookAgent[];
+  /** Whether the mirrors of the plugin keep the files, or null when Tisty could not tell. */
+  readonly mirrored: boolean | null;
 }
 
 export const stillShort = (all: readonly SkillShort[]): readonly SkillShort[] =>

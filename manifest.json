@@ -45,6 +45,21 @@
       "why": "Open the window where you decide on a change an assistant proposes to a rule or a skill."
     },
     {
+      "id": "mirror.out",
+      "required": false,
+      "why": "Write your rules and skills to your assistants' files and keep them up to date, once you say yes to each place."
+    },
+    {
+      "id": "mirror.obeyed",
+      "required": false,
+      "why": "Write to the files your assistants read and obey, such as CLAUDE.md or AGENTS.md."
+    },
+    {
+      "id": "mirror.in",
+      "required": false,
+      "why": "Bring to your documents what changes in your assistants' files, once you say yes."
+    },
+    {
       "id": "agents.write",
       "required": false,
       "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."

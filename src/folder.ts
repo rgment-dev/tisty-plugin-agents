@@ -4,6 +4,7 @@ import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, makeHook, makeSkill, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { hasMirrors } from "./api/mirrors.ts";
 import { allowed, NotGiven } from "./api/permissions.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
@@ -96,7 +97,10 @@ export async function start(into: HTMLElement): Promise<void> {
     tell(await readAwaited(page.read, page.awaited, tell));
   });
   const reads = latest(
-    readFolder,
+    async () => {
+      await allows.ready;
+      return readFolder(allows.has);
+    },
     (read) => {
       page.read = read;
       page.unread = null;
@@ -143,6 +147,8 @@ export async function start(into: HTMLElement): Promise<void> {
       draw();
     }
   };
+  // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
+  const syncs = async () => agents.runSync(page.read?.mirrored ?? (await hasMirrors(allows.has)));
   const act: FolderActions = {
     retry() {
       page.refused = null;
@@ -168,13 +174,13 @@ export async function start(into: HTMLElement): Promise<void> {
     lookAgain: () => void ask(
         allows.may("agents.import")
           ? allows.using("agents.import", agents.lookAgain)
-          : allows.using("agents.write", agents.runSync),
+          : allows.using("agents.write", syncs),
       ),
     openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
     makeSkill: (asked, everyone) => ask(allows.using("agents.write", () => makeSkill(asked, everyone))),
     makeHook: (asked) => ask(allows.using("agents.hooks", () => makeHook(asked))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
-    runSync: () => void ask(allows.using("agents.write", agents.runSync)),
+    runSync: () => void ask(allows.using("agents.write", syncs)),
     resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => agents.resolveShort(ids, answer))),
     setSync: (on, agent) => void ask(allows.using("agents.write", () => agents.setSync(on, agent))),
     giveAll: (id) => void ask(allows.using("agents.write", () => agents.moveSkill(id, "global"))),

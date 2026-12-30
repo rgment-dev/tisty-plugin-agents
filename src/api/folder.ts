@@ -14,12 +14,13 @@ import {
 } from "../core/folder.ts";
 import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import { hasMirrors } from "./mirrors.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
-export async function readFolder(): Promise<FolderRead> {
-  const [state, rows, folders, drafts, waiting, readers, all] = await Promise.all([
+export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
+  const [state, rows, folders, drafts, waiting, readers, all, mirrored] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
@@ -30,6 +31,7 @@ export async function readFolder(): Promise<FolderRead> {
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
+    orElse(hasMirrors(has), null),
   ]);
   const docs = state.folder ? await docsIn(state.folder) : [];
   return {
@@ -45,6 +47,7 @@ export async function readFolder(): Promise<FolderRead> {
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
+    mirrored,
   };
 }
 

@@ -78,6 +78,7 @@ export async function folderPage(
       "agents.resolveShort": done,
       "agents.setSync": done,
       "agents.runSync": done,
+      "mirror.list": { items: [], next: null },
       "ui.open": null,
       ...answers,
     },
