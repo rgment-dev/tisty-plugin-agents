@@ -39,6 +39,12 @@
       "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
     },
     {
+      "id": "reviews.read",
+      "required": false,
+      "root": "agents",
+      "why": "Open the window where you decide on a change an assistant proposes to a rule or a skill."
+    },
+    {
       "id": "agents.write",
       "required": false,
       "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."

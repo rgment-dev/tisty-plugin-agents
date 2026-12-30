@@ -12,6 +12,7 @@ import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { openReview } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
@@ -174,7 +175,9 @@ export async function start(into: HTMLElement): Promise<void> {
       await allows.ready;
       const seesHooks = allows.has("agents.hooks");
       const seesWaiting = allows.has("agents.resolve");
-      return { id, card: await readCard(id, { seesHooks, seesWaiting, period: page.period }) };
+      const seesReviews = allows.has("reviews.read");
+      const card = await readCard(id, { seesHooks, seesWaiting, seesReviews, period: page.period });
+      return { id, card };
     },
     (read) => {
       const was = page.read?.id === read.id ? page.read.card?.hook?.look.state : undefined;
@@ -340,6 +343,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     applyHere: () => done(allows.using("agents.write", () => agents.setHere(id, true))),
     takeOutHere: () => done(allows.using("agents.write", () => agents.setHere(id, false))),
     resolve(what, leaning) {
+      const review = page.read?.card?.review;
+      if (what === "proposal" && review) return done(openReview(review, leaning));
       const print = printOf(what);
       return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },

@@ -35,6 +35,7 @@ const OPENS: Readonly<Record<string, string>> = {
 const NOTHING_GIVEN = [
   ...Object.values(OPENS),
   "docs.locked",
+  "reviews.read",
   "platform.wsl",
   "events.hear",
   "mcp.guide",

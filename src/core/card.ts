@@ -7,6 +7,7 @@ import type {
   HookLook,
   HookMeter,
   MeterPeriod,
+  ReviewCard,
   SkillFolder,
   SkillMeter,
 } from "tisty-api";
@@ -30,6 +31,8 @@ export interface CardRead {
   /** The words that wait for the person, or null when none do or they could not be read. */
   readonly changes?: AgentChanges | null;
   readonly changesFailed?: unknown;
+  /** What an assistant proposes, as Tisty names it to open where the person decides. */
+  readonly review?: ReviewCard;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];
 }

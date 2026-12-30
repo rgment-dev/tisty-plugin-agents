@@ -5,6 +5,7 @@ import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
+import { reviewOf } from "./reviews.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
 export const resize = (height: number) => call("card.resize", { height });
@@ -59,16 +60,28 @@ const waitingOf = async (
   );
 };
 
+// Once a yes has a hook run with its new words, it is still asked for with the call that registers it again.
+const reviewedOf = async (
+  { proposal, kind }: AgentDoc,
+  id: string,
+  sees: boolean,
+): Promise<Pick<CardRead, "review">> =>
+  sees && proposal && kind !== "hook"
+    ? { review: await reviewOf(id, proposal).catch(() => undefined) }
+    : {};
+
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
 export async function readCard(
   id: string,
   {
     seesHooks,
     seesWaiting,
+    seesReviews,
     period,
   }: {
     readonly seesHooks: boolean;
     readonly seesWaiting: boolean;
+    readonly seesReviews: boolean;
     readonly period: MeterPeriod;
   },
 ): Promise<CardRead | null> {
@@ -78,10 +91,11 @@ export async function readCard(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
   );
-  const [read, more, waiting] = await Promise.all([
+  const [read, more, waiting, reviewed] = await Promise.all([
     words,
     moreOf(doc, id, seesHooks, period),
     waitingOf(doc, id, seesWaiting),
+    reviewedOf(doc, id, seesReviews),
   ]);
-  return { doc, ...read, ...more, ...waiting };
+  return { doc, ...read, ...more, ...waiting, ...reviewed };
 }
