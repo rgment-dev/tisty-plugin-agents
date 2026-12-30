@@ -25,7 +25,7 @@ async function show(): Promise<void> {
   const runs = allows.has("ui.commands");
   const writes = runs && allows.may("agents.write");
   const opens = allows.may("ui.open");
-  const read = await readSidebar(allows.has("agents.hooks"));
+  const read = await readSidebar(allows.has("agents.hooks"), allows.has);
   await draw({
     ...read,
     opens: runs && opens,

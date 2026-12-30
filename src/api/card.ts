@@ -1,10 +1,12 @@
 import type { AgentDoc, MeterPeriod } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import type { CardRead, Hooked } from "../core/card.ts";
+import { docPausedIn, NOT_KEPT } from "../core/mirrors.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
+import { keptByMirrors } from "./mirrors.ts";
 import { reviewOf, wordsOf } from "./reviews.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
@@ -85,16 +87,19 @@ export async function readCard(
     seesHooks,
     seesWaiting,
     seesReviews,
+    has,
     period,
   }: {
     readonly seesHooks: boolean;
     readonly seesWaiting: boolean;
     readonly seesReviews: boolean;
+    readonly has: (permission: string) => boolean;
     readonly period: MeterPeriod;
   },
 ): Promise<CardRead | null> {
-  const doc = await agentDoc(id);
-  if (!doc) return null;
+  const [told, kept] = await Promise.all([agentDoc(id), keptByMirrors(has).catch(() => null)]);
+  if (!told) return null;
+  const doc = docPausedIn(id, told, kept ?? NOT_KEPT);
   const words = textOf(id).then(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
@@ -106,5 +111,5 @@ export async function readCard(
     waitingOf(doc, id, seesWaiting, reviewed),
     reviewed,
   ]);
-  return { doc, ...read, ...more, ...waiting, ...review };
+  return { doc, kept, ...read, ...more, ...waiting, ...review };
 }

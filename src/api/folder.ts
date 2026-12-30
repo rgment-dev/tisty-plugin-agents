@@ -12,15 +12,16 @@ import {
   stillShort,
   writtenHere,
 } from "../core/folder.ts";
+import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
-import { hasMirrors } from "./mirrors.ts";
+import { keptByMirrors } from "./mirrors.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
-  const [state, rows, folders, drafts, waiting, readers, all, mirrored] = await Promise.all([
+  const [told, rows, folders, drafts, waiting, readers, all, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
@@ -31,8 +32,9 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
-    orElse(hasMirrors(has), null),
+    orElse(keptByMirrors(has), null),
   ]);
+  const state = pausedIn(told, kept ?? NOT_KEPT);
   const docs = state.folder ? await docsIn(state.folder) : [];
   return {
     state,
@@ -47,7 +49,7 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
-    mirrored,
+    kept,
   };
 }
 
@@ -64,7 +66,8 @@ export async function readAwaited(
   let stands = before?.isWhole ?? false;
   for (const { id } of inTurn(writtenHere(read))) {
     try {
-      const doc = await agentDoc(id);
+      const told = await agentDoc(id);
+      const doc = told && docPausedIn(id, told, read.kept ?? NOT_KEPT);
       const found = doc && awaitingIn(id, doc);
       if (found) docs.push(found);
       const waited = rest.delete(id);

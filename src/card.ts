@@ -11,11 +11,13 @@ import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
+import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { openReview } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
+import type { Mirrored } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
 import { folderOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
@@ -47,6 +49,7 @@ interface Page {
 const words = () => wordsIn(document.documentElement.lang);
 const said = (why: unknown): string => {
   if (why instanceof Unasked) return words().t("whyUnasked");
+  if (why instanceof PausedByThem) return words().t("whyPausedByThem");
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
@@ -176,7 +179,7 @@ export async function start(into: HTMLElement): Promise<void> {
       const seesHooks = allows.has("agents.hooks");
       const seesWaiting = allows.has("agents.resolve");
       const seesReviews = allows.has("reviews.read");
-      const card = await readCard(id, { seesHooks, seesWaiting, seesReviews, period: page.period });
+      const card = await readCard(id, { seesHooks, seesWaiting, seesReviews, has: allows.has, period: page.period });
       return { id, card };
     },
     (read) => {
@@ -325,6 +328,11 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     if (what === "unagreed") return card?.changes?.unagreed?.print ?? docPrint();
     return card?.doc.proposal?.print ?? null;
   };
+  // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
+  const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
+    doing(page.read?.card?.kept ?? (await keptByMirrors(allows.has)));
+  const setHere = (here: boolean) =>
+    withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
   return {
     choose,
@@ -340,8 +348,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
     copyRule: (to) => done(allows.using("agents.write", () => agents.copyRule(id, to))),
     moveSkill: (to) => done(allows.using("agents.write", () => agents.moveSkill(id, to))),
-    applyHere: () => done(allows.using("agents.write", () => agents.setHere(id, true))),
-    takeOutHere: () => done(allows.using("agents.write", () => agents.setHere(id, false))),
+    applyHere: () => done(allows.using("agents.write", () => setHere(true))),
+    takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
     resolve(what, leaning) {
       const review = page.read?.card?.review;
       if (what === "proposal" && review) return done(openReview(review, leaning));
@@ -352,7 +360,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
     setHeader: (header) => done(allows.using("agents.write", () => agents.setHeader(id, docPrint(), header))),
     setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
-    setSync: (on, agent) => done(allows.using("agents.write", () => agents.setSync(on, agent))),
+    setSync: (on, agent) => done(allows.using("agents.write", () => withKept((kept) => agents.setSync(on, agent, kept)))),
     edit: (on) => tell(setEditing(on)),
     openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),
     openSettings: () => tell(allows.using("ui.open", openAgentsSettings)),

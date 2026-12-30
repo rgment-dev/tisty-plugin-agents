@@ -405,6 +405,7 @@ export const fr: Words = {
   whyLate: "Tisty a mis trop de temps à répondre. Vérifie avant de recommencer",
   whyLost: "Cela n'a pas pu être fait, et rien n'a changé",
   roundLeft: "Des fichiers attendent ta décision. Ouvre leurs documents et choisis le côté qui reste.",
+  whyPausedByThem: "Tu as mis ceci en pause dans les réglages de Tisty : cela ne reprend que là.",
   whyUnasked:
     "Tu as déjà dit non, donc Tisty ne t'a pas reposé la question. Pour qu'il la repose, choisis « Chercher à nouveau » dans le menu du dossier AGENTS, ou ferme Tisty et rouvre-le",
   agentOriginalScript:

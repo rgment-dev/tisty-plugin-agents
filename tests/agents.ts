@@ -88,6 +88,7 @@ export const answersOf = (world: World): Answers => {
     "agents.keep": done,
     "agents.addLead": done,
     "agents.setHere": done,
+    "mirror.list": { items: [], next: null },
     "agents.moveSkill": done,
     "agents.setHook": done,
     "agents.setHookEntry": done,

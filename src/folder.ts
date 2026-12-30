@@ -4,12 +4,13 @@ import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, makeHook, makeSkill, planFor, readAwaited, readFolder } from "./api/folder.ts";
-import { hasMirrors } from "./api/mirrors.ts";
+import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { allowed, NotGiven } from "./api/permissions.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
 import { ASKS, type Asks, IDLE, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
+import type { Mirrored } from "./core/mirrors.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import type { Used } from "./core/used.ts";
 import { showTree } from "./handlers/show-tree.ts";
@@ -47,6 +48,7 @@ interface Made {
 const words = () => wordsIn(document.documentElement.lang);
 const said = (why: unknown): string => {
   if (why instanceof Unasked) return words().t("whyUnasked");
+  if (why instanceof PausedByThem) return words().t("whyPausedByThem");
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
@@ -150,7 +152,9 @@ export async function start(into: HTMLElement): Promise<void> {
     }
   };
   // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
-  const syncs = async () => agents.runSync(page.read?.mirrored ?? (await hasMirrors(allows.has)));
+  const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
+    doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
+  const syncs = () => withKept(agents.runSync);
   const act: FolderActions = {
     retry() {
       page.refused = null;
@@ -184,7 +188,7 @@ export async function start(into: HTMLElement): Promise<void> {
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     runSync: () => void ask(allows.using("agents.write", syncs)),
     resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => agents.resolveShort(ids, answer))),
-    setSync: (on, agent) => void ask(allows.using("agents.write", () => agents.setSync(on, agent))),
+    setSync: (on, agent) => void ask(allows.using("agents.write", () => withKept((kept) => agents.setSync(on, agent, kept)))),
     giveAll: (id) => void ask(allows.using("agents.write", () => agents.moveSkill(id, "global"))),
     resolveDraft: (draft, leaning) => void ask(allows.using("agents.write", () => agents.resolveDraft(draft, leaning))),
     choose(name, to) {

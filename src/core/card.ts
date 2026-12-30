@@ -11,6 +11,7 @@ import type {
   SkillFolder,
   SkillMeter,
 } from "tisty-api";
+import type { Mirrored } from "./mirrors.ts";
 
 export interface Hooked {
   readonly look: HookLook;
@@ -33,6 +34,8 @@ export interface CardRead {
   readonly changesFailed?: unknown;
   /** What an assistant proposes, as Tisty names it to open where the person decides. */
   readonly review?: ReviewCard;
+  /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
+  readonly kept: Mirrored | null;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];
 }
