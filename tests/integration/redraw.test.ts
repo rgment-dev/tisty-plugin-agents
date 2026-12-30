@@ -225,8 +225,8 @@ describe("told again while the person is in it", () => {
 /** A skill on whose card something asked of Tisty has not been answered yet. */
 async function waiting(t: TestContext) {
   let answer = () => {};
-  const pending = new Promise<{ answer: "declined" }>((done) => {
-    answer = () => done({ answer: "declined" });
+  const pending = new Promise<{ answer: "done" }>((done) => {
+    answer = () => done({ answer: "done" });
   });
   const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
   const places = [outside({ copies, folder: "{home}/.claude/skills" })];

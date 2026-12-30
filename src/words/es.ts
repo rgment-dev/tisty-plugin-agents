@@ -397,6 +397,8 @@ export const es: Words = {
   anAssistant: "un agente",
   whyLate: "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   whyLost: "No se pudo hacer, y no cambió nada",
+  whyUnasked:
+    "Ya dijiste que no a esto, así que Tisty no te volvió a preguntar. Para que lo haga, elige «Buscar de nuevo» en el menú de la carpeta AGENTS, o cierra Tisty y ábrelo otra vez",
   agentOriginalScript:
     "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   agentCopyFirst: "el original, antes de Tisty",

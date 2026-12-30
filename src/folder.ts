@@ -8,6 +8,7 @@ import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
 import { ASKS, type Asks, IDLE, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
+import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
 import { openFolder } from "./ui/folder/page.ts";
@@ -41,8 +42,10 @@ interface Made {
 }
 
 const words = () => wordsIn(document.documentElement.lang);
-const said = (why: unknown): string =>
-  saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+const said = (why: unknown): string => {
+  if (why instanceof Unasked) return words().t("whyUnasked");
+  return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+};
 
 const rightsOf = (granted: readonly string[]): FolderRights => ({
   write: granted.includes("agents.write"),
@@ -110,13 +113,13 @@ export async function start(into: HTMLElement): Promise<void> {
     draw();
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
-  const ask = async (question: Promise<Made | null>): Promise<boolean> => {
+  const ask = async (question: Promise<Made>): Promise<boolean> => {
     page.refused = null;
     page.busy = true;
     draw();
     try {
-      const made = await question;
-      const isDone = made?.answer === "done";
+      const made = await heard(question);
+      const isDone = made.answer === "done";
       if (isDone) page.asks = null;
       await reads();
       showTree();

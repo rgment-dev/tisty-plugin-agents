@@ -22,7 +22,9 @@ import {
   sent,
   skillDoc,
   text,
+  turnedDown,
   type World,
+  UNASKED,
 } from "../agents.ts";
 
 const PATH = "{home}/.claude/CLAUDE.md";
@@ -459,21 +461,28 @@ describe("a discard of two files stopped half way", () => {
   const synced = (path: string) => place({ path });
 
   /** Tisty writes the first back and answers this of the second. */
-  const stopped = (second: () => { answer: "done" | "declined" }) => (world: World) => ({
+  const stopped = (second: () => ReturnType<typeof turnedDown> | { answer: "declined" }) => (world: World) => ({
     "agents.keep": ({ path }: { path: string }) => {
       if (path !== PATH) return second();
       world.shown = doc({ places: [synced(PATH), other()] });
       return { answer: "done" as const };
     },
   });
-  const declined = () => ({ answer: "declined" as const });
   const warnings = (frame: Frame) => texts(frame, ".notice > .amber p");
 
   it("says which went back and which waits", async (t) => {
-    const { frame, press } = await card(t, twice(), { answers: stopped(declined) });
+    const { frame, press } = await card(t, twice(), { answers: stopped(turnedDown) });
+    await press(DISCARD);
+    await becomes(() => warnings(frame), [HALTED]);
+    assert.equal(await count(frame, "[role=alert]"), 0);
+  });
+
+  it("says it too when Tisty no longer asks for the second", async (t) => {
+    const answers = stopped(() => ({ answer: "declined" }));
+    const { frame, press } = await card(t, twice(), { answers });
     await press(DISCARD);
     assert.deepEqual(await warnings(frame), [HALTED]);
-    assert.equal(await count(frame, "[role=alert]"), 0);
+    assert.match((await texts(frame, "p[role=alert]")).join(), UNASKED);
   });
 
   it("says why too when Tisty refuses the second", async (t) => {
@@ -496,15 +505,16 @@ describe("a discard of two files stopped half way", () => {
 
   for (const name of [APPROVE, DISCARD])
     it(`says it no more once they press «${name}»`, async (t) => {
-      const { frame, press } = await card(t, twice(), { answers: stopped(declined) });
+      const { frame, press } = await card(t, twice(), { answers: stopped(turnedDown) });
       await press(DISCARD);
-      assert.deepEqual(await warnings(frame), [HALTED]);
+      await becomes(() => warnings(frame), [HALTED]);
+      await becomes(() => button(frame, name).isEnabled(), true);
       await press(name);
       assert.deepEqual(await warnings(frame), []);
     });
 
   it("says it no more once the one that went back changes again", async (t) => {
-    const { frame, world, press, tell } = await card(t, twice(), { answers: stopped(declined) });
+    const { frame, world, press, tell } = await card(t, twice(), { answers: stopped(turnedDown) });
     await press(DISCARD);
     await tell();
     assert.deepEqual(await warnings(frame), [HALTED]);

@@ -402,6 +402,8 @@ export const fr: Words = {
   anAssistant: "un agent",
   whyLate: "Tisty a mis trop de temps à répondre. Vérifie avant de recommencer",
   whyLost: "Cela n'a pas pu être fait, et rien n'a changé",
+  whyUnasked:
+    "Tu as déjà dit non, donc Tisty ne t'a pas reposé la question. Pour qu'il la repose, choisis « Chercher à nouveau » dans le menu du dossier AGENTS, ou ferme Tisty et rouvre-le",
   agentOriginalScript:
     "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
   agentCopyFirst: "l'original, avant Tisty",

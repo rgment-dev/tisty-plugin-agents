@@ -16,6 +16,7 @@ import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.t
 import { latest } from "./core/latest.ts";
 import { touched, whomOf } from "./core/places.ts";
 import { folderOf } from "./core/skill-head.ts";
+import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { Actions, Now } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
@@ -43,8 +44,10 @@ interface Page {
 }
 
 const words = () => wordsIn(document.documentElement.lang);
-const said = (why: unknown): string =>
-  saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+const said = (why: unknown): string => {
+  if (why instanceof Unasked) return words().t("whyUnasked");
+  return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+};
 
 const hidesSecret = (why: unknown): boolean =>
   why instanceof Refused &&
@@ -258,7 +261,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     page.busy = true;
     draw();
     try {
-      const answered = await question;
+      const answered = await heard(question);
       await reread();
       showTree();
       return answered.answer === "done" ? answered : null;
@@ -279,7 +282,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     for (const path of rest) {
       if (answered.answer !== "done") break;
       try {
-        answered = await agents.keep(id, path, "tisty");
+        answered = await heard(agents.keep(id, path, "tisty"));
       } catch (why) {
         await reread();
         throw why;

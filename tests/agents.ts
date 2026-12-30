@@ -104,6 +104,16 @@ export const answersOf = (world: World): Answers => {
 
 export const nap = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
+// A person takes at least this long to read a question and turn it down.
+const READ_MS = 450;
+export const turnedDown = async () => {
+  await nap(READ_MS);
+  return { answer: "declined" as const };
+};
+
+/** What a page says when Tisty answers no without asking. */
+export const UNASKED = /You already said no to this, so Tisty did not ask you again/;
+
 /** What a page does comes a moment after what set it off: it is looked at again until it is so. */
 export async function eventually(isSo: () => boolean | Promise<boolean>, what: string) {
   const until = Date.now() + WAIT_MS;
