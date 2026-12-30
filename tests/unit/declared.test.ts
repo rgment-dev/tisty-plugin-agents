@@ -33,20 +33,35 @@ const GIVEN = [
 ];
 // What Tisty takes as given by whoever had given those: it asks for any other, and the plugin stays closed until then.
 const CARRIED = [
-  "activity.read",
-  "docs.add",
-  "docs.organize",
   "files.read",
-  "history.read",
-  "history.restore",
   "mirror.in",
   "mirror.obeyed",
   "mirror.out",
   "mirror.runnable",
   "processes.keep",
-  "reviews.read",
   "store.own",
 ];
+// These too, but only for the AGENTS folder: for all of Tisty they are asked for anew.
+const CARRIED_IN_AGENTS = [
+  "activity.read",
+  "docs.add",
+  "docs.organize",
+  "history.read",
+  "history.restore",
+  "reviews.read",
+];
+
+interface Asked {
+  readonly id: string;
+  readonly root?: string;
+}
+
+const askedAnew = (all: readonly Asked[]): Asked[] =>
+  all.filter(({ id, root }) =>
+    CARRIED_IN_AGENTS.includes(id)
+      ? root !== "agents"
+      : !GIVEN.includes(id) && !CARRIED.includes(id),
+  );
 
 const KINDS = ["rule", "skill", "hook"] as const;
 const THEIRS = [
@@ -143,8 +158,13 @@ describe("what the manifest declares", () => {
   });
 
   it("asks for nothing that would have the person answer again as it is updated", () => {
-    const answered = new Set([...GIVEN, ...CARRIED]);
-    assert.deepStrictEqual(ids(permissions).filter((id) => !answered.has(id)), []);
+    assert.deepStrictEqual(askedAnew(permissions), []);
+    const all = [...CARRIED, ...CARRIED_IN_AGENTS].map((id) => ({ id }));
+    assert.deepStrictEqual(ids(askedAnew(all)), CARRIED_IN_AGENTS);
+    assert.deepStrictEqual(askedAnew(all.map((one) => ({ ...one, root: "agents" }))), []);
+    assert.deepStrictEqual(ids(askedAnew([{ id: "processes.run", root: "agents" }])), [
+      "processes.run",
+    ]);
   });
 
   it("leaves to the person whether locked documents are read", () => {
