@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc, AgentPlaceState } from "tisty-api";
-import { docPausedIn, keptIn, NOT_KEPT, partsOf, type PausedPart, pausedIn, type Told } from "../../src/core/mirrors.ts";
+import type { AgentDoc, AgentPlaceState, MirrorPaused } from "tisty-api";
+import { docPausedIn, keptIn, NOT_KEPT, partsOf, pausedIn, type Told } from "../../src/core/mirrors.ts";
 import { doc, place, state } from "../samples.ts";
 
-const card = (mirror: string, paused?: readonly PausedPart[]): Told => ({
+const card = (mirror: string, paused?: readonly MirrorPaused[]): Told => ({
   mirror,
   of: null,
   way: "both",
@@ -12,13 +12,12 @@ const card = (mirror: string, paused?: readonly PausedPart[]): Told => ({
   said: "",
   may: [],
   review: null,
-  new: false,
   ends: [],
   ...(paused && { paused }),
 });
-const whole = { of: null, place: null };
-const at = (where: string) => ({ of: null, place: where });
-const alone = (id: string, where: string | null = null) => ({ of: { doc: id }, place: where });
+const whole: MirrorPaused = { by: "person", of: null, place: null };
+const at = (where: string): MirrorPaused => ({ ...whole, place: where });
+const alone = (id: string, where: string | null = null): MirrorPaused => ({ ...whole, of: { doc: id }, place: where });
 const AGENTS = ["claude", "codex", "dsh", "antigravity"].map((id) => ({ id, name: id, on: true }));
 
 describe("what the mirrors keep", () => {
@@ -83,9 +82,9 @@ describe("the assistants that are paused", () => {
 });
 
 describe("a document some pause holds", () => {
-  const told = (over: Partial<AgentDoc>, ...paused: PausedPart[]) =>
+  const told = (over: Partial<AgentDoc>, ...paused: MirrorPaused[]) =>
     docPausedIn("x", doc(over), keptIn([card("claude-main", paused)]));
-  const stands = (kind: "synced" | "off" | "no-consent", ...paused: PausedPart[]) =>
+  const stands = (kind: "synced" | "off" | "no-consent", ...paused: MirrorPaused[]) =>
     told({ places: [place({ state: { kind } as AgentPlaceState })] }, ...paused).places[0].state.kind;
 
   it("says it is not applied here, and that it is once it goes on", () => {

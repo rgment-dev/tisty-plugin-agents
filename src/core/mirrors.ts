@@ -1,12 +1,6 @@
-import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorState, Thing } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorState } from "tisty-api";
 
-// The kit does not name it yet: it comes with the Tisty that tells it.
-export interface PausedPart {
-  readonly of: Thing | null;
-  readonly place: string | null;
-}
-
-export type Told = MirrorCard & { readonly paused?: readonly PausedPart[] };
+export type Told = Omit<MirrorCard, "paused"> & Partial<Pick<MirrorCard, "paused">>;
 
 /** What stands still: a mirror whole, one of its places, or one document of it. */
 export interface Pause {

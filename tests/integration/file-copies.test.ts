@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TestContext } from "node:test";
-import type { MirrorEnd, VersionCard } from "tisty-api";
+import type { MirrorCard, MirrorEnd, VersionCard } from "tisty-api";
 import type { Told } from "../../src/core/mirrors.ts";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import { becomes, called, DOC, doc, place, sent } from "../agents.ts";
@@ -23,8 +23,9 @@ const end: MirrorEnd = {
   rivals: [],
   changedAt: null,
   said: "Up to date",
+  stopped: null,
 };
-const mirror: Told = {
+const mirror = {
   mirror: "claude-main",
   of: { doc: DOC },
   way: "both",
@@ -32,9 +33,8 @@ const mirror: Told = {
   said: "Up to date",
   may: [],
   review: null,
-  new: false,
   ends: [end],
-};
+} as Told as MirrorCard;
 const old = [{ copy: 1, bytes: 10, pinned: true, savedAt: FIRST }];
 const settled = (answer: "done" | "declined") => ({ answer, things: [], print: null, review: null });
 
