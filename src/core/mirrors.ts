@@ -1,4 +1,4 @@
-import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, Thing } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorState, Thing } from "tisty-api";
 
 // The kit does not name it yet: it comes with the Tisty that tells it.
 export interface PausedPart {
@@ -15,12 +15,20 @@ export interface Pause {
   readonly place: string | null;
 }
 
+/** What the window of what waits for the person opens with. */
+export interface Waits {
+  readonly review: string;
+  /** False where other files of the document wait too: the window is of the first of them. */
+  readonly isSure: boolean;
+}
+
 /** A file outside that keeps a document. */
 export interface MirroredFile {
   readonly mirror: string;
   readonly doc: string;
   readonly place: string;
   readonly file: string;
+  readonly waits?: Waits;
 }
 
 /** What the mirrors of the plugin keep. */
@@ -36,16 +44,24 @@ export interface Mirrored {
 
 export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [] };
 
+const LEFT_TO_THEM: readonly MirrorState[] = ["waiting", "changed-outside", "changed-both", "blank"];
+
+const waitsIn = ({ review, ends }: Told, state: MirrorState): { readonly waits?: Waits } => {
+  if (review === null || !LEFT_TO_THEM.includes(state)) return {};
+  return { waits: { review, isSure: ends.filter((one) => LEFT_TO_THEM.includes(one.state)).length === 1 } };
+};
+
 export function keptIn(cards: readonly Told[]): Mirrored {
   if (cards.length === 0) return NOT_KEPT;
   const unplaced = cards.flatMap(({ mirror, ends }) =>
     ends.flatMap(({ state, to }) => (state === "unplaced" && to.place ? [{ mirror, place: to.place }] : [])),
   );
-  const files = cards.flatMap(({ mirror, of, ends }) =>
-    ends.flatMap(({ to: { place, file } }) =>
-      of?.doc && place && file ? [{ mirror, doc: of.doc, place, file }] : [],
-    ),
-  );
+  const files = cards.flatMap((card) => {
+    const { mirror, of, ends } = card;
+    return ends.flatMap(({ to: { place, file }, state }) =>
+      of?.doc && place && file ? [{ mirror, doc: of.doc, place, file, ...waitsIn(card, state) }] : [],
+    );
+  });
   if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced, files };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {

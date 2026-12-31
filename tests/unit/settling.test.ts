@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { MirrorEnd, MirrorState } from "tisty-api";
+import { keptIn, type Told } from "../../src/core/mirrors.ts";
+import { leaningFor, waitsAt } from "../../src/core/settling.ts";
+import { place } from "../samples.ts";
+
+const end = (at: string, state: MirrorState): MirrorEnd => ({
+  to: { place: at, file: "CLAUDE.md" },
+  part: null,
+  state,
+  against: null,
+  rivals: [],
+  changedAt: null,
+  said: "",
+});
+const card = (review: string | null, ...ends: MirrorEnd[]): Told => ({
+  mirror: "all-rules",
+  of: { doc: "x" },
+  way: "both",
+  state: "changed-both",
+  said: "",
+  may: [],
+  review,
+  new: false,
+  ends,
+});
+const waits = (...cards: Told[]) => waitsAt(place(), "x", keptIn(cards).files);
+
+describe("what the mirrors leave to the person in a place of a document", () => {
+  for (const state of ["waiting", "changed-outside", "changed-both", "blank"] as const)
+    it(`is what opens with it, while the file is ${state}`, () => {
+      assert.deepEqual(waits(card("o-1", end("claude", state))), { review: "o-1", isSure: true });
+    });
+
+  it("is nothing for a file in step beside one that waits, nor where nothing opens", () => {
+    assert.equal(waits(card("o-1", end("claude", "in-step"), end("codex", "changed-both"))), null);
+    assert.equal(waits(card(null, end("claude", "changed-both"))), null);
+    assert.equal(waits(), null);
+  });
+
+  it("may be of another file while two of them wait, and then no side is marked", () => {
+    const two = waits(card("o-1", end("claude", "changed-both"), end("codex", "waiting")));
+    assert.deepEqual(two, { review: "o-1", isSure: false });
+    assert.equal(two && leaningFor("file", two), undefined);
+  });
+
+  it("is marked with the side they pressed, or with none to leave the file to its assistant", () => {
+    const sure = { review: "o-1", isSure: true };
+    assert.deepEqual((["file", "tisty", "theirs"] as const).map((side) => leaningFor(side, sure)), [
+      "take",
+      "leave",
+      undefined,
+    ]);
+  });
+});

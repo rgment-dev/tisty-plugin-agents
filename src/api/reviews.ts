@@ -6,6 +6,8 @@ import type {
   ReviewCard,
   ReviewLeaning,
 } from "tisty-api";
+import type { Waits } from "../core/mirrors.ts";
+import { leaningFor, type Side } from "../core/settling.ts";
 import { linesOf } from "../core/compared.ts";
 import { call } from "../../sdk/bridge.ts";
 
@@ -29,5 +31,12 @@ export async function openReview(
   leaning: AgentLeaning,
 ): Promise<{ readonly answer: Answer }> {
   const { answer } = await call("reviews.open", { review, print, suggest: LEANS[leaning] });
+  return { answer: answer === "declined" ? answer : "done" };
+}
+
+/** Opens the window where the person decides on a file the mirrors left waiting. What they chose is not told either. */
+export async function openWaiting(side: Side, waits: Waits): Promise<{ readonly answer: Answer }> {
+  const suggest = leaningFor(side, waits);
+  const { answer } = await call("reviews.open", { review: waits.review, ...(suggest && { suggest }) });
   return { answer: answer === "declined" ? answer : "done" };
 }

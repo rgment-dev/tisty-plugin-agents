@@ -1,7 +1,6 @@
 import type {
   AgentDoc,
   AgentDraft,
-  AgentKeep,
   AgentLeaning,
   AgentWaits,
   AgentWhom,
@@ -14,12 +13,12 @@ import { call, Refused } from "../../sdk/bridge.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
 import type { NewHook, NewSkill } from "../core/folder.ts";
+import type { Side } from "../core/settling.ts";
 import type { Trigger } from "../core/trigger.ts";
 import type { Mirrored } from "../core/mirrors.ts";
 import { pauseDoc, pauseMirrors, type Round, runMirrors } from "./mirrors.ts";
 
 export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
-export type Side = Exclude<AgentKeep, "copy">;
 
 export const agentsState = () => call("agents.check", {});
 export const agentRows = async () => (await call("agents.list", {})).items;

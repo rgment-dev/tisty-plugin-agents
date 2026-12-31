@@ -15,13 +15,14 @@ import { copyRule, type Known, moveSkill, setHeader } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { openReview } from "./api/reviews.ts";
+import { openReview, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import type { FileCopy } from "./core/copies.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
+import { type Side, waitsAt } from "./core/settling.ts";
 import { folderOf, headOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
@@ -285,8 +286,19 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
   };
   const done = async (question: Promise<{ readonly answer: Answer }>, refusedSaid = said) =>
     (await ask(question, refusedSaid)) !== null;
+  const waitsIn = (path: string) => {
+    const { doc, kept } = page.read?.card ?? {};
+    const at = doc?.places.find((one) => one.path === path);
+    return at && kept && allows.has("reviews.read") ? waitsAt(at, id, kept.files) : null;
+  };
+  const keepSide = (path: string, side: Side) => {
+    const waits = waitsIn(path);
+    return waits ? openWaiting(side, waits) : agents.keep(id, path, side);
+  };
   // Tisty asks for each file, and a yes makes room for the next question only when it comes at once.
   const overwriteAll = async ([first, ...rest]: readonly [string, ...string[]], back: string[]) => {
+    const waits = waitsIn(first);
+    if (waits) return openWaiting("tisty", waits);
     let answered = await agents.keep(id, first, "tisty");
     if (answered.answer === "done") back.push(first);
     for (const path of rest) {
@@ -373,7 +385,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     allow: (what) => void ask(allows.using(what, async () => ({ answer: "done" }))),
     retry: () => void retry(),
     addLead: () => done(allows.using("agents.write", () => agents.addLead())),
-    bringIn: (path) => done(agents.keep(id, path, "file"), outsideSaid),
+    bringIn: (path) => done(keepSide(path, "file"), outsideSaid),
     async overwrite(paths) {
       const back: string[] = [];
       await ask(overwriteAll(paths, back));
@@ -393,8 +405,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       const print = printOf(what);
       return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },
-    keepTheirs: (path) => done(agents.keep(id, path, "theirs")),
-    writeTisty: (path) => done(agents.keep(id, path, "tisty")),
+    keepTheirs: (path) => done(keepSide(path, "theirs")),
+    writeTisty: (path) => done(keepSide(path, "tisty")),
     setHeader: (header) => done(allows.using("agents.write", () => setHeader(id, docPrint(), header, headTrouble(), allows.has))),
     setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
     setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),

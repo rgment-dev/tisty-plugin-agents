@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDoc, AgentLine, AgentPlace } from "tisty-api";
-import { refuses } from "../../sdk/simulated.mjs";
+import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import {
   asked,
   becomes,
@@ -522,5 +522,60 @@ describe("a discard of two files stopped half way", () => {
     await tell();
     assert.deepEqual(await warnings(frame), []);
     assert.deepEqual(await title(frame), ["2 files changed outside Tisty"]);
+  });
+});
+
+describe("a file that changed, once the mirrors keep it", () => {
+  const FILE = { place: "claude", file: "CLAUDE.md" };
+  const end = { to: FILE, part: null, state: "changed-both", against: null, rivals: [], changedAt: null, said: "" };
+  const kept = {
+    mirror: "claude-main",
+    of: { doc: DOC },
+    way: "both",
+    state: "changed-both",
+    said: "",
+    may: ["review"],
+    review: "o-1",
+    new: false,
+    ends: [end],
+  };
+  const open = (t: Parameters<typeof card>[0], how: Parameters<typeof card>[2] = {}) =>
+    card(
+      t,
+      { shown: doc({ places: [both()] }), lines: changed },
+      {
+        ...how,
+        answers: {
+          "mirror.list": { items: [kept], next: null },
+          "history.list": { items: [], next: null },
+          "reviews.open": { answer: "done", things: [] },
+          ...how.answers,
+        } as Answers,
+      },
+    );
+
+  for (const [name, suggest] of [
+    [APPROVE, "take"],
+    [DISCARD, "leave"],
+  ] as const)
+    it(`opens the window of what waits with «${name}» marked, and asks nothing else`, async (t) => {
+      const { mine, press } = await open(t);
+      await press(name);
+      assert.deepEqual(sent(mine, "reviews.open"), [{ review: "o-1", suggest }]);
+      assert.deepEqual(called(mine, "agents.keep"), []);
+    });
+
+  it("says why when it is denied", async (t) => {
+    const { mine, frame, press } = await open(t, { answers: { "reviews.open": refuses("denied") } });
+    await press(DISCARD);
+    assert.equal(called(mine, "reviews.open")[0]?.refused, "denied");
+    assert.ok((await texts(frame, "p[role=alert]")).join().includes("What Tisty says of denied"));
+  });
+
+  it("is asked for as before while the person does not let that window be opened", async (t) => {
+    const { mine, press } = await open(t, { without: ["reviews.read"] });
+    await press(DISCARD);
+    assert.deepEqual(asked(mine), [{ method: "agents.keep", args: { id: DOC, path: PATH, keep: "tisty" } }]);
+    assert.deepEqual(called(mine, "reviews.open"), []);
   });
 });
