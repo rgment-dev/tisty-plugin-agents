@@ -49,7 +49,7 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
     drop: "asks",
     list: "reads",
     pause: "writes",
-    run: "asks",
+    run: "writes",
     set: "asks",
   },
   network: {

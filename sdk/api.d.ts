@@ -1602,6 +1602,13 @@ export interface CardOpenMenuArgs {
   readonly x: number;
   /** How far from the top of the page it opens, in pixels. */
   readonly y: number;
+  /**
+   * With the kind place, and only with it: the place, as places.list names it. Then path is the
+   * file or the folder in it, by its path from the place, with /, or a dot for the place itself.
+   * The plugin has to be allowed to read there, or to bring in from there: one that may not is told
+   * the same as when nothing is there.
+   */
+  readonly place?: string;
 }
 
 export interface CardResizeArgs {
@@ -1667,6 +1674,11 @@ export interface CommandRunArgs {
   readonly list?: string;
   /** The id of the task it was run on. It comes only when the plugin may read it. */
   readonly task?: string;
+  /**
+   * The folder it was run on, or the one that holds the document it was run on, as docs.listFolders
+   * tells it now. It comes only when the plugin may read it.
+   */
+  readonly under?: FolderUnder;
   /** The id of the plugin's own view, when it was run on that entry of the sidebar. */
   readonly view?: string;
 }
@@ -1951,7 +1963,8 @@ export interface DraftsHoldArgs {
   readonly draft?: string;
   /**
    * The print of the last text this page took: of what was there when the person began to write, or
-   * of a draft it goes on with. Typing does not change it. Of what is not there yet, none.
+   * of a draft it goes on with. Of an entry, its own or the one of its document. Typing does not
+   * change it. Of what is not there yet, none.
    */
   readonly print?: string;
   /**
@@ -1964,6 +1977,13 @@ export interface DraftsHoldArgs {
    * careful of what they said.
    */
   readonly whenClosed?: WhenClosed;
+  /**
+   * True when half of these words and half of others would mean nothing, as in a drawing or a table
+   * of data: Tisty never puts them together with what somebody else wrote. They are saved while
+   * their place says what it did, and wait once it does not. Once a page says so, it holds for that
+   * draft. A block is always so.
+   */
+  readonly whole?: boolean;
 }
 
 export interface DraftsSaveArgs {
@@ -1973,8 +1993,9 @@ export interface DraftsSaveArgs {
 
 export interface EventsChangedArgs {
   /**
-   * What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind
-   * it comes empty, and a later version may name there what changed of that kind.
+   * What changed, of what the plugin may read. With kind tasks they are tasks, and with kind docs,
+   * documents, for a plugin made for 1.1; with any other kind it comes empty, and a later version
+   * may name there what changed of that kind.
    */
   readonly items: readonly TaskChange[];
   /** What kind of thing changed. */
@@ -1984,11 +2005,13 @@ export interface EventsChangedArgs {
 }
 
 export interface FilesAddArgs {
-  /** What it is called, with its ending. */
+  /** What it is called, with its ending, which for a file of a place is the one it has there. */
   readonly name: string;
   /** What it holds, in base64. Left out, from says it. */
   readonly bytes?: string;
-  /** What it holds: loose words, or a file of a place. Left out, bytes says it. */
+  /**
+   * What it holds: loose words, or a file of a place the plugin may read. Left out, bytes says it.
+   */
   readonly from?: Thing;
 }
 
@@ -2162,6 +2185,8 @@ export interface LinksGetFileArgs {
 }
 
 export interface LinksGetNetworkArgs {
+  /** Only the nodes that meet it, with the links between them. */
+  readonly every?: NodeFilter;
   /** The id of the node to start beside. Left out, it is what was touched last. */
   readonly near?: string;
 }
@@ -2248,11 +2273,6 @@ export interface MirrorListArgs {
   readonly mirror?: string;
   /** One thing, or a folder for all in it. Left out, all. */
   readonly of?: Thing;
-  /**
-   * Whether to tell too the files of its places that no mirror keeps. It needs mirror.in and
-   * files.read.
-   */
-  readonly unjoined?: boolean;
 }
 
 export interface MirrorPauseArgs {
@@ -2322,6 +2342,12 @@ export interface NetworkFetchArgs {
    * type in content-type.
    */
   readonly bytes?: string;
+  /**
+   * A file to send in place of body, as files.list names it: of a place, or kept inside Tisty. The
+   * plugin needs what files.read needs for it. Its type goes in content-type, unless the plugin
+   * says one.
+   */
+  readonly file?: Thing;
   /** The form to give the answer in, as content. Left out, it comes only as body. */
   readonly form?: AnswerForm;
   /**
@@ -2331,6 +2357,11 @@ export interface NetworkFetchArgs {
   readonly headers?: Readonly<Record<string, string>>;
   /** What the request does. Left out, it is GET. */
   readonly method?: Verb;
+  /**
+   * The parts of a form to send in place of body, as a page sends one with files. Tisty says its
+   * content-type.
+   */
+  readonly parts?: readonly SentPart[];
   /**
    * A secret of the plugin's settings to send with it. Only to the host that setting names, and a
    * redirect to another is not followed. Where the answer repeats one of 20 characters or more,
@@ -2368,6 +2399,12 @@ export interface PermissionsAskArgs {
    * out, it is enough that any approved place is within reach.
    */
   readonly path?: string;
+  /**
+   * Which of them, when the manifest asks for the same permission more than once, as the manifest
+   * narrows it: one type alone is { "kind": "helpers/recipe" }, and one it does not narrow is {}.
+   * Left out, any of them is enough.
+   */
+  readonly reach?: Narrowed;
 }
 
 export type PermissionsChangedArgs = Record<string, never>;
@@ -2380,6 +2417,12 @@ export interface PermissionsCheckArgs {
    * out, it is enough that any approved place is within reach.
    */
   readonly path?: string;
+  /**
+   * Which of them, when the manifest asks for the same permission more than once, as the manifest
+   * narrows it: one type alone is { "kind": "helpers/recipe" }, and one it does not narrow is {}.
+   * Left out, any of them is enough.
+   */
+  readonly reach?: Narrowed;
 }
 
 export type PingArgs = Record<string, never>;
@@ -2439,6 +2482,23 @@ export interface ProcessesRunArgs {
   readonly name: string;
   /** The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes. */
   readonly script: string;
+  /**
+   * What the script reads from its standard input, up to 1 MB of UTF-8, as long as the whole call
+   * fits in one message. The person may look at it before they say yes. Left out, it reads nothing.
+   */
+  readonly input?: string;
+  /**
+   * Whether what it writes to its standard output comes back. The person is told that the plugin
+   * will read it. Left out, it is not kept.
+   */
+  readonly output?: boolean;
+  /**
+   * A folder the person gave for good, as places.list names it, for the script to work in. Whatever
+   * it was given for, the script may write there. One inside a Linux distribution of WSL has the
+   * script run in that distribution, and needs platform.wsl. Left out, it works in an empty folder
+   * of its own.
+   */
+  readonly place?: string;
   /** How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000. */
   readonly timeoutMs?: number;
 }
@@ -2458,7 +2518,7 @@ export interface ReviewsListArgs {
 }
 
 export interface ReviewsOpenArgs {
-  /** Which one, as reviews.list or a write names it. */
+  /** Which one, as reviews.list, mirror.list or a write names it. */
   readonly review: string;
   /**
    * The print of the words the plugin saw waiting. When others wait there by now, it is refused and
@@ -2534,6 +2594,14 @@ export interface SheetChangedArgs {
   readonly today: string;
   /** Whether the plugin may write in it now. */
   readonly writable: boolean;
+  /**
+   * The day of the entry the person would write now, in the page that takes it of a document
+   * written by days, whatever its kind. docs.listEntries gives it with that date once it is
+   * written. Left out in any other document or page.
+   */
+  readonly current?: string;
+  /** The document it is a page of. Left out when it is of none the plugin reads. */
+  readonly parent?: SheetParent;
 }
 
 export interface SheetHoldArgs {
@@ -2617,6 +2685,13 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
+  /** How much it asks of the person. Left out, it has none. */
+  readonly priority?: Priority;
+  /**
+   * When it is to ring, up to 10, each with its hour, in the person's own time. It needs
+   * notices.show too.
+   */
+  readonly reminders?: readonly string[];
   /**
    * The https:// page the task comes from, up to 2000 characters, with its host in ASCII as `new
    * URL()` writes it. A page makes one task: with one already, nothing is written and created is
@@ -2627,6 +2702,8 @@ export interface TasksCreateArgs {
   readonly source?: string;
   /** Its first steps, in order: up to 50, each one line of up to 500 characters. */
   readonly steps?: readonly string[];
+  /** Its tags, without #. */
+  readonly tags?: readonly string[];
 }
 
 export interface TasksGetArgs {
@@ -2637,6 +2714,8 @@ export interface TasksGetArgs {
 export interface TasksListArgs {
   /** What next said, for the page that follows. */
   readonly after?: string;
+  /** Only those that meet it. It may say the status in place of status, never both. */
+  readonly every?: TaskFilter;
   /** With status closed, the first day they were done on, that day too. */
   readonly from?: string;
   /** The id of a list, for the tasks in it alone. */
@@ -2666,6 +2745,8 @@ export interface TasksSearchArgs {
    * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
    */
   readonly query: string;
+  /** Only those that meet it. */
+  readonly every?: TaskFilter;
   /** How many to tell at most. Left out, 20. */
   readonly limit?: number;
 }
@@ -2685,14 +2766,16 @@ export interface TasksUpdateArgs {
   readonly priority?: Priority | null;
   /**
    * When it is to ring, each with its hour, in the person's own time. These take the place of those
-   * it had.
+   * it had. A new one needs notices.show too.
    */
   readonly reminders?: readonly string[];
   /** The tags to take off it, without #. */
   readonly removeTags?: readonly string[];
   /** The steps to add, change or take out. The rest stay. */
   readonly steps?: readonly StepChange[];
-  /** What it is called. */
+  /**
+   * What it is called. The reminders it has ring with this name, which needs no other permission.
+   */
   readonly title?: string;
 }
 
@@ -2782,8 +2865,8 @@ export interface UiSaveArgs {
   /** What kind of file it is, which is also its ending. */
   readonly kind: SaveKind;
   /**
-   * The file as the plugin made it, in base64. Left out, text says it. A gif, a webp, a zip, an
-   * epub and an xlsx only come so.
+   * The file as the plugin made it, in base64. Left out, text says it. A gif, a webp and a zip only
+   * come so.
    */
   readonly bytes?: string;
   /**
@@ -2791,6 +2874,11 @@ export interface UiSaveArgs {
    * the block is in and its order there, or the plugin's own name in a view.
    */
   readonly name?: string;
+  /**
+   * What the file says, as sheets of cells, for Tisty to write. An xlsx only comes so, and nothing
+   * else does.
+   */
+  readonly table?: Table;
   /**
    * What the file says. For a png, a jpg or an svg, one SVG that says its size. Left out, bytes
    * says it.
@@ -2845,6 +2933,14 @@ export interface BlockFound {
   readonly source: string;
 }
 
+/** Some days in a row. With neither end, any day. */
+export interface DaySpan {
+  /** The first one. */
+  readonly from?: string;
+  /** The last one, that day too. */
+  readonly to?: string;
+}
+
 /** A line that says something was decided. */
 export interface Decision {
   /** The line, from 1. */
@@ -2867,7 +2963,11 @@ export interface DocAbove {
 
 /** What became of a document the person may have to be shown before it is written. */
 export interface DocAgreed {
-  /** Done when it was written, asked or not, and declined when the person said no. */
+  /**
+   * Done when it was written, asked or not, waiting when it is left for the person to decide later,
+   * and declined when
+they said no.
+   */
   readonly answer: Outcome;
   /** The entry that was written, or null when the call names none by an id that lasts. */
   readonly entry: EntryNow | null;
@@ -2875,6 +2975,8 @@ export interface DocAgreed {
   readonly id: string;
   /** Names what it says now, to send to docs.update. Empty when nothing was written. */
   readonly print: string;
+  /** The name of what waits, as reviews.list gives it, or null when nothing does. */
+  readonly review: string | null;
 }
 
 /** A document that may meet the filter, or may not. */
@@ -3490,6 +3592,11 @@ export interface LinkCard {
   readonly place: string | null;
   /** How much a task asks of the person, or null. */
   readonly priority: Priority | null;
+  /**
+   * All that ties it to something else, each with its name and its way. What Tisty only guesses is
+   * not here.
+   */
+  readonly relations: readonly Relation[];
   /** The headings of a document, in order. */
   readonly sections: readonly Section[];
   /** Where a task came from, or null. */
@@ -3521,6 +3628,11 @@ export interface LinkGroup {
   readonly id: string;
   /** Its name, as the person sees it. */
   readonly name: string;
+  /**
+   * Whether Tisty keeps it for something of its own, so what is in it is not the person's everyday
+   * notes.
+   */
+  readonly reserved: boolean;
 }
 
 /** A list of tasks. */
@@ -3660,6 +3772,19 @@ export interface Node {
   readonly title: string;
 }
 
+/** Which nodes of the links. What it leaves out is not told, nor counted. */
+export interface NodeFilter {
+  /** Of the documents, only those that meet it. One whose header cannot be read now is left out. */
+  readonly docs?: Filter;
+  /**
+   * Any of these kinds. Left out or empty, all of them. A tag or a file comes only beside a task or
+   * a document that comes.
+   */
+  readonly kinds?: readonly NodeKind[];
+  /** Of the tasks, only those that meet it. */
+  readonly tasks?: TaskFilter;
+}
+
 /** What a node of the links is. */
 export type NodeKind =
   /** A document. */
@@ -3768,6 +3893,52 @@ export type RecordStage =
   | "solved"
   /** It was given up. */
   | "discarded";
+
+/** Something tied to a task or a document. */
+export interface Relation {
+  /** The id of the node at the other end. */
+  readonly id: string;
+  /** What it is. */
+  readonly kind: NodeKind;
+  /** What ties them. */
+  readonly name: RelationName;
+  /** How it stands, or null for a tag, a file or a translation. */
+  readonly state: NodeState | null;
+  /** Its title, or its name for a tag or a file. Null for a translation. */
+  readonly title: string | null;
+  /** Which way it goes. */
+  readonly way: RelationWay;
+}
+
+/** What ties two things. */
+export type RelationName =
+  /** The one it leaves from is a part of the other, both tasks. */
+  | "part-of"
+  /** The one it leaves from is a page of the other, both documents. */
+  | "page-of"
+  /** The one it leaves from is a task made from the other. */
+  | "made-from"
+  /** The one it leaves from came out of a note of the other. */
+  | "taken-from"
+  /** Both are the same document, each in its language. */
+  | "translation"
+  /** The one it leaves from cites the other with a link. */
+  | "cites"
+  /** The one it leaves from says the other's name. */
+  | "mentions"
+  /** The one it leaves from shows or links the other, a file. */
+  | "uses"
+  /** The one it leaves from wears the other, a tag. */
+  | "tagged";
+
+/** Which way a relation goes. */
+export type RelationWay =
+  /** It leaves from what was asked for. */
+  | "out"
+  /** It comes to what was asked for. */
+  | "in"
+  /** Both ways alike. */
+  | "both";
 
 /** A heading and what is under it. */
 export interface Section {
@@ -3889,6 +4060,26 @@ export interface TaskCard {
   readonly title: string;
 }
 
+/** Which tasks: those that meet all of what it says. An empty list asks for nothing. */
+export interface TaskFilter {
+  /** The day it is for. One with no day is left out. */
+  readonly day?: DaySpan;
+  /** The day it is due by. One with no deadline is left out. */
+  readonly deadline?: DaySpan;
+  /** The ids of some lists, for the tasks in any of them. */
+  readonly lists?: readonly string[];
+  /** Whose it is. */
+  readonly owner?: Owner;
+  /** The id of a task, for its parts. */
+  readonly partOf?: string;
+  /** Any of these priorities. */
+  readonly priorities?: readonly Priority[];
+  /** Whether they are still to do or done. */
+  readonly status?: TaskStatus;
+  /** The tags it wears, all of them, without #. */
+  readonly tags?: readonly string[];
+}
+
 /** A task that holds the words. */
 export interface TaskFound {
   /** Whether it is done. */
@@ -3983,6 +4174,14 @@ export interface TaskRead {
   readonly partOf: string | null;
   /** Its priority, or null when the person gave it none. */
   readonly priority: Priority | null;
+  /**
+   * What helps to understand it: pages, tickets, commits, and the tasks and documents the plugin
+   * reads. A session of an assistant, a folder or a file of a computer and an address with a key in
+   * it are never told.
+   */
+  readonly references: readonly TaskReference[];
+  /** When it is to ring, soonest first, each written as day is. */
+  readonly reminders: readonly string[];
   /** Its steps, in order. */
   readonly steps: readonly StepCard[];
   /** Its tags, without their #. */
@@ -4013,6 +4212,8 @@ export interface TaskRecord {
   readonly step: string | null;
   /** Its title. */
   readonly title: string;
+  /** What it is, in a word: pr, issue or pending today, and others later. */
+  readonly type: string;
   /** Its address, or null. */
   readonly url: string | null;
   /**
@@ -4021,6 +4222,28 @@ export interface TaskRecord {
   readonly via: string | null;
   /** Why it stands where it does, or null. */
   readonly why: string | null;
+}
+
+/** Something that helps to understand a task or one of its steps. */
+export interface TaskReference {
+  /** Its id. */
+  readonly id: string;
+  /**
+   * What it points at, such as pr, issue, ticket, commit, branch, page, web, doc or task. A later
+   * version may name others.
+   */
+  readonly kind: string;
+  /** The repository of a commit or a branch, or null. */
+  readonly repo: string | null;
+  /** The id of the step it is about, or null when it is about the whole task. */
+  readonly step: string | null;
+  /**
+   * Its address, the id of a document or a task, the hash of a commit or the name of a branch, or
+   * null.
+   */
+  readonly target: string | null;
+  /** Its title, or null. */
+  readonly title: string | null;
 }
 
 /** Which tasks to list. */
@@ -4362,6 +4585,7 @@ export interface TistyMethods {
    * Says the block's window holds words not saved, so Tisty asks before it closes. Tisty asks
    * before the window closes and before it quits. A page that stops holds nothing any more.
    * Permission `ui.blocks` (minimal). Since 1.0.
+   * @deprecated Since 1.1: use drafts.hold, with whenClosed as ask, and drafts.drop.
    */
   "block.hold": { args: BlockHoldArgs; value: null };
   /**
@@ -4470,7 +4694,9 @@ export interface TistyMethods {
    * Adds a text at the end of a document. Tisty keeps what it said before in its history, and tells
    * the person unless the entry is their own. In one an assistant obeys, only for a plugin that may
    * add in the folder of assistants itself, and the person reads it whole before it is written.
-   * Permission `docs.write` (medium) or `docs.add` (medium). Since 1.0.
+   * With no click or key of the person, a plugin with reviews.propose leaves it waiting for them,
+   * and the answer names it in review; they read it as it would be when they open it. Permission
+   * `docs.write` (medium) or `docs.add` (medium). Since 1.0.
    */
   "docs.append": { args: DocsAppendArgs; value: DocAgreed };
   /**
@@ -4492,8 +4718,10 @@ export interface TistyMethods {
    * reaches every document: one kept to a folder has to name it. Tisty tells the person. One whose
    * header has agent is for an assistant: only a plugin that may add in the folder of assistants
    * itself makes it, once the person read it whole and said yes. Left out, its folder is the one
-   * its header asks for, and there on-{computer} stands for this computer. Permission `docs.write`
-   * (medium) or `docs.add` (medium). Since 1.0.
+   * its header asks for, and there on-{computer} stands for this computer. With no click or key of
+   * the person, a plugin with reviews.propose leaves it waiting for them, and the answer names it
+   * in review; they read it as it would be when they open it. Permission `docs.write` (medium) or
+   * `docs.add` (medium). Since 1.0.
    */
   "docs.create": { args: DocsCreateArgs; value: DocAgreed };
   /**
@@ -4544,8 +4772,9 @@ export interface TistyMethods {
   "docs.search": { args: DocsSearchArgs; value: SomeOfDocFound };
   /**
    * Finds the plugin's own blocks in the documents it reads. The mermaid and mmd blocks are the
-   * plugin's own only while it draws them. An archived document is never looked at, and a locked
-   * one only with docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky), and also
+   * plugin's own only while it draws them, and so are those of a language that is nobody's, such as
+   * csv: the person says who draws each. An archived document is never looked at, and a locked one
+   * only with docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky), and also
    * `ui.blocks` (minimal). Part of it needs `docs.locked` (medium) too. Since 1.0.
    */
   "docs.listBlocks": { args: DocsListBlocksArgs; value: SomeOfBlockFound };
@@ -4604,8 +4833,10 @@ export interface TistyMethods {
   "links.getNetwork": { args: LinksGetNetworkArgs; value: Network | null };
   /**
    * Reads what is beside one task or document. It names only what the plugin reaches. It is null
-   * for a tag or a file, and while Tisty has not read the links yet. Permission `links.read`
-   * (minimal). Since 1.0.
+   * for a tag or a file, and while Tisty has not read the links yet. relations says in one list
+   * what partOf, parts, origin, born, ideasFrom, ideas, pageOf, pages, languages, tags, files,
+   * cites, mentions, citedBy and mentionedBy say apart. Permission `links.read` (minimal). Since
+   * 1.0.
    */
   "links.getCard": { args: LinksGetCardArgs; value: LinkCard | null };
   /**
@@ -4630,8 +4861,9 @@ export interface TistyMethods {
    */
   "card.copyPath": { args: CardCopyPathArgs; value: null };
   /**
-   * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
-   * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
+   * Opens Tisty's own menu of one place: of the document, to pause or resume it, or of the plugin,
+   * to copy its path, show it in its folder or pause what its mirrors take there. It opens once for
+   * a click or a key in the card, within a second, and never out of the card. Tisty draws it, names
    * the place and does what the person chooses. It answers the same whatever they choose, or if
    * there is nothing to choose there. Permission `ui.cards` (minimal). Since 1.0.
    */
@@ -4656,10 +4888,12 @@ export interface TistyMethods {
    * own: to any other, the answer is the redirect itself, with its location. A GET or a HEAD that
    * gets no whole answer goes again by itself, twice at most and within the same time. Anything
    * else goes once, and may have reached the host though it fails, so think before sending it
-   * again. Once a plugin has talked with an agent, the person sees each request whole and lets it
-   * out, and so with each place it is sent on to, however long they take, and none goes again by
-   * itself. A no to one of those leaves the redirect as the answer, since the request before it did
-   * go. Permission `network.fetch` (risky) or `network.site` (risky) or `network.local` (risky) or
+   * again. A file goes as files.read would give its bytes, with passwords and keys always covered,
+   * even those the person let the plugin read as they are. One they said to leave out is refused.
+   * Once a plugin has talked with an agent, the person sees each request whole and lets it out, and
+   * so with each place it is sent on to, however long they take, and none goes again by itself. A
+   * no to one of those leaves the redirect as the answer, since the request before it did go.
+   * Permission `network.fetch` (risky) or `network.site` (risky) or `network.local` (risky) or
    * `network.signIn` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
@@ -4689,10 +4923,12 @@ export interface TistyMethods {
    */
   "platform.listWsl": { args: PlatformListWslArgs; value: ListOfWslDistro };
   /**
-   * Asks the person to run a script once on this computer. They read it whole every time, and a yes
-   * is never remembered. It reads no input and runs in an empty folder of its own. When it ends, or
-   * the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose.
-   * Permission `processes.run` (critical). Since 1.0.
+   * Asks the person to run a script once on this computer. They read it whole every time, with what
+   * it is sent and the folder it works in, and a yes is never remembered. When it ends, or the
+   * plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose. A
+   * password or a key in what it is sent is told to the person, who decides, and never to the
+   * plugin. Permission `processes.run` (critical). Part of it needs `platform.wsl` (critical) too.
+   * Since 1.0.
    */
   "processes.run": { args: ProcessesRunArgs; value: ProcessEnded };
   /**
@@ -4711,6 +4947,7 @@ export interface TistyMethods {
    * In the diary it is refused: its days are changed one by one, so keep what is not saved yet in
    * the plugin's own store. Permission `ui.sheets` (medium) or `ui.sheets-others` (risky). Since
    * 1.0.
+   * @deprecated Since 1.1: use drafts.hold and drafts.drop.
    */
   "sheet.hold": { args: SheetHoldArgs; value: null };
   /**
@@ -4751,8 +4988,8 @@ export interface TistyMethods {
   "sync.run": { args: SyncRunArgs; value: RoundRun };
   /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
-   * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
-   * Permission `tasks.read` (minimal). Since 1.0.
+   * put out of sight, is never told. A list that is not there, or out of its reach, gives none. So
+   * does a filter that names a task out of its reach. Permission `tasks.read` (minimal). Since 1.0.
    */
   "tasks.list": { args: TasksListArgs; value: ListOfTaskCard };
   /**
@@ -4772,7 +5009,8 @@ export interface TistyMethods {
    * that has a task already, open or done, it writes nothing and gives that one back; one the
    * person deleted or dropped is not made again. Where two computers make it before either syncs,
    * Tisty may keep only one, or leave both: called again with the same source, it gives back one
-   * that stands. Permission `tasks.write` (medium). Since 1.0.
+   * that stands. Permission `tasks.write` (medium). Part of it needs `notices.show` (medium) too.
+   * Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
@@ -4799,13 +5037,14 @@ export interface TistyMethods {
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
-   * Says which rows a folder of Tisty's own shows in the sidebar. Tisty draws them. The words come
-   * from the manifest: only the names of its groups and notes are free. A row that names what the
-   * plugin may not read, or what is not under the root, is left out without a word, and a document
-   * of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree
-   * on this computer and shows it when it opens, until the plugin is turned off, removed or
-   * updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its
-   * id. Permission `ui.trees` (minimal). Part of it needs `ui.commands` (minimal) too. Since 1.0.
+   * Says which rows a folder shows in the sidebar: one of Tisty's own, or one the person has the
+   * plugin show. Tisty draws them. The words come from the manifest: only the names of its groups
+   * and notes are free. A row that names what the plugin may not read, or what is not under the
+   * root, is left out without a word, and a document of the folder that no row names goes at the
+   * end, so none is hidden. Tisty keeps the last tree on this computer and shows it when it opens,
+   * until the plugin is turned off, removed or updated. One plugin draws a folder at a time:
+   * Tisty's own first, and otherwise the first by its id. Permission `ui.trees` (minimal). Part of
+   * it needs `ui.commands` (minimal) too. Since 1.0.
    */
   "tree.show": { args: TreeShowArgs; value: null };
   /**
@@ -4835,9 +5074,9 @@ export interface TistyMethods {
    * a key in the frame that asks, within a second. Given text, Tisty paints a png or a jpg from the
    * SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it
    * could run or fetch. Given bytes, Tisty checks that the file is of the kind it says and brings
-   * nothing that runs before it asks the person where, and does not answer for what it says. The
-   * dialog names the plugin. The plugin is never told where it was saved. Permission `ui.save`
-   * (medium). Since 1.0.
+   * nothing that runs before it asks the person where, and does not answer for what it says. Given
+   * a table, Tisty writes the file, where no words are ever read as a formula. The dialog names the
+   * plugin. The plugin is never told where it was saved. Permission `ui.save` (medium). Since 1.0.
    */
   "ui.save": { args: UiSaveArgs; value: Answered };
   /**
@@ -4902,8 +5141,10 @@ export interface TistyMethods {
   "drafts.get": { args: DraftsGetArgs; value: ListOfDraftCard };
   /**
    * Saves what is held. If somebody else wrote meanwhile, Tisty puts both together and changes no
-   * byte nobody touched. When it cannot, it answers waiting and the draft stays. Permission
-   * `docs.add` (medium) or `docs.write` (medium) or `blocks.write` (medium). Since 1.1.
+   * byte nobody touched. When it cannot, or the draft is whole, it answers waiting and the draft
+   * stays. An entry of a type no plugin rewrites whole goes in only when the person typed all that
+   * is held. Permission `docs.add` (medium) or `docs.write` (medium) or `blocks.write` (medium).
+   * Since 1.1.
    */
   "drafts.save": { args: DraftsSaveArgs; value: Settled };
   /**
@@ -4941,20 +5182,24 @@ export interface TistyMethods {
    * A file of a place needs files.read, or files.pick when it was chosen for once; one kept inside
    * Tisty needs files.attached for a preview and files.attached-content for the rest, and is hidden
    * with anything that uses it and the person hid from plugins. Passwords and keys come covered,
-   * and veiled counts them: with secrets.pass, the person is asked what to do with them. It covers
-   * what it knows, and a password made of common words may still show. The name of a file kept
-   * inside Tisty holds a short print of all it says, so a very weak password that is the only thing
-   * covered could be guessed from it. The print tells whether that file changed on this computer,
-   * and serves for nothing else. Bytes that read as text come covered too, and a file that mixes
-   * two ways to write letters is refused when one of them would uncover something. Permission
-   * `files.pick` (medium) or `files.attached` (medium) or `files.read` (risky) or
-   * `files.attached-content` (risky). Part of it needs `secrets.pass` (critical) too. Since 1.1.
+   * and veiled counts them. With secrets.pass the person is asked, however long they take, whether
+   * they come covered, are left out or come as they are, and what they say holds until the file
+   * changes: once they come as they are, veiled no longer counts them. It covers what it knows, and
+   * a password made of common words may still show. The name of a file kept inside Tisty holds a
+   * short print of all it says, so a very weak password that is the only thing covered could be
+   * guessed from it. The print tells whether that file changed on this computer, and serves for
+   * nothing else. Bytes that read as text come covered too, and a file that mixes two ways to write
+   * letters is refused when one of them would uncover something. Permission `files.pick` (medium)
+   * or `files.attached` (medium) or `files.read` (risky) or `files.attached-content` (risky). Part
+   * of it needs `secrets.pass` (critical) too. Since 1.1.
    */
   "files.read": { args: FilesReadArgs; value: FileRead };
   /**
    * Keeps a file inside Tisty, and tells how to show it in a document. The person is told, with a
-   * way to undo it. It is in no document until something writes what cite says. Permission
-   * `files.add` (medium). Since 1.1.
+   * way to undo it while nothing uses it. It is in no document until something writes what cite
+   * says. The same bytes the plugin brought before, or already sees, are not kept twice, and then
+   * nobody is told. Permission `files.add` (medium). Part of it needs `files.pick` (medium) and
+   * `files.read` (risky) too. Since 1.1.
    */
   "files.add": { args: FilesAddArgs; value: FileAdded };
   /**
@@ -4964,16 +5209,20 @@ export interface TistyMethods {
    * the header of a document written for an assistant, whom it is for among them, is shown to the
    * person first with every file it reaches, and only for a plugin let into the folder of
    * assistants itself: then nothing of the call is written before they say yes, and there is no
-   * undo. A try says nothing of a place that is already taken, only the call itself does.
-   * Permission `docs.organize` (medium). Since 1.1.
+   * undo. With no click or key of the person, a plugin with reviews.propose leaves it waiting for
+   * them, and the answer names it in review; they read it as it would be when they open it. A try
+   * says nothing of a place that is already taken, only the call itself does. Permission
+   * `docs.organize` (medium). Since 1.1.
    */
   "docs.setFields": { args: DocsSetFieldsArgs; value: Settled };
   /**
    * Moves documents to a folder, changes their order or puts them away. All of them, or none. The
    * person is told once, with a way to undo it. One an assistant obeys goes only for a plugin let
    * into the folder of assistants itself, and the person is shown first where it goes and who reads
-   * it there: then nothing of the call is done before they say yes, and there is no undo.
-   * Permission `docs.organize` (medium). Since 1.1.
+   * it there: then nothing of the call is done before they say yes, and there is no undo. With no
+   * click or key of the person, a plugin with reviews.propose leaves it waiting for them, and the
+   * answer names it in review; they read it as it would be when they open it. Permission
+   * `docs.organize` (medium). Since 1.1.
    */
   "docs.move": { args: DocsMoveArgs; value: Settled };
   /**
@@ -5017,8 +5266,7 @@ export interface TistyMethods {
   /**
    * Reads what a document or a file of a place said in one of its versions. It needs what reading
    * it needs. Passwords and keys come covered. Permission `history.read` (risky). Part of it needs
-   * `docs.read` (minimal) and `files.read` (risky) and `mirror.in` (risky) and `secrets.pass`
-   * (critical) too. Since 1.1.
+   * `docs.read` (minimal) and `files.read` (risky) and `mirror.in` (risky) too. Since 1.1.
    */
   "history.get": { args: HistoryGetArgs; value: ThingRead };
   /**
@@ -5028,7 +5276,7 @@ export interface TistyMethods {
    * but loose words are compared with their passwords and keys covered, so one that changed is not
    * told. No permission. Part of it needs `history.read` (risky) and `docs.read` (minimal) and
    * `files.read` (risky) and `mirror.in` (risky) and `reviews.propose` (minimal) and `reviews.read`
-   * (medium) and `secrets.pass` (critical) too. Since 1.1.
+   * (medium) too. Since 1.1.
    */
   "history.compare": { args: HistoryCompareArgs; value: Compared };
   /**
@@ -5058,15 +5306,16 @@ export interface TistyMethods {
    * sides, puts them together and asks the person only for what clashes. All the mirrors are kept,
    * or none, after one question that says both sides, the way and how many files. Outwards, only
    * what the person wrote goes by itself: the rest waits for their yes, unless they loosened it for
-   * that mirror. A document left with no words empties no file, and a file left with none empties
-   * no document. When a field or the title changes, the document goes to its new file and the old
-   * one is taken away, with a copy kept. Inwards it needs mirror.in, outwards mirror.out,
-   * mirror.obeyed too for texts another program reads and obeys, and mirror.runnable for what it
-   * runs and its settings. Tisty tells those by where each file ends up, every time it writes. It
-   * cannot know them all, so the question always shows the files. Permission `mirror.in` (risky) or
-   * `mirror.out` (critical) or `mirror.obeyed` (critical) or `mirror.runnable` (critical). Part of
-   * it needs `secrets.pass` (critical) and `docs.read` (minimal) and `files.read` (risky) too.
-   * Since 1.1.
+   * that mirror. Of a piece only its own words change: what was there and is not the mirror's is
+   * never written over, and once the piece goes all the rest stays. A document left with no words
+   * empties no file, and a file left with none empties no document. When a field or the title
+   * changes, the document goes to its new file and the old one is taken away, with a copy kept.
+   * Inwards it needs mirror.in, outwards mirror.out, mirror.obeyed too for texts another program
+   * reads and obeys, and mirror.runnable for what it runs and its settings. Tisty tells those by
+   * where each file ends up, every time it writes. It cannot know them all, so the question always
+   * shows the files. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
+   * (critical) or `mirror.runnable` (critical). Part of it needs `docs.read` (minimal) and
+   * `files.read` (risky) too. Since 1.1.
    */
   "mirror.set": { args: MirrorSetArgs; value: MirrorsSet };
   /**
@@ -5074,31 +5323,35 @@ export interface TistyMethods {
    * worst of its files, why, and what can be done, in the person's language. How a file stands,
    * when it changed and what was left behind are told only where the plugin has mirror.in or
    * files.read. A mirror with nothing to keep is told too, on its own. When two documents go to one
-   * file, neither is written until the person chooses, with reviews.open, and their choice is kept
-   * on that computer. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
-   * (critical) or `mirror.runnable` (critical). Part of it needs `docs.read` (minimal) and
-   * `files.read` (risky) too. Since 1.1.
+   * file, neither is written. Permission `mirror.in` (risky) or `mirror.out` (critical) or
+   * `mirror.obeyed` (critical) or `mirror.runnable` (critical). Part of it needs `docs.read`
+   * (minimal) and `files.read` (risky) too. Since 1.1.
    */
   "mirror.list": { args: MirrorListArgs; value: ListOfMirrorCard };
   /**
    * Looks at the mirrors and brings them up to date now. Tisty already does it by itself soon after
-   * something changes. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
+   * something changes, and this does what it would do and nothing else: what is paused stays
+   * paused, and what waits for the person goes on waiting and is told so. It is told of the
+   * plugin's own mirrors, or of the one and the thing it names. One round at a time, and one every
+   * two seconds. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
    * (critical) or `mirror.runnable` (critical). Since 1.1.
    */
   "mirror.run": { args: MirrorRunArgs; value: MirrorRan };
   /**
    * Pauses the plugin's mirrors on this computer, or goes on with them. A whole mirror, one thing
-   * of it, one of its places, or that thing there. The person sees it in Settings, and may do the
-   * same there. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed`
-   * (critical) or `mirror.runnable` (critical). Since 1.1.
+   * of it, one of its places, or that thing there. To go on takes back the pause of that very thing
+   * and no other: one of a part of it stays. What the person paused only they let go on, and then
+   * it answers waiting. The person sees it in Settings, and may do the same there. Permission
+   * `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed` (critical) or
+   * `mirror.runnable` (critical). Since 1.1.
    */
   "mirror.pause": { args: MirrorPauseArgs; value: Settled };
   /**
-   * Undoes a mirror, or takes away the files of one thing. They go only if the person agrees. What
-   * it kept in Tisty stays, and so does a file somebody changed since Tisty wrote it. With of or
-   * place, the mirror goes on for all the rest, and mirror.pause brings back what was let go.
-   * Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed` (critical) or
-   * `mirror.runnable` (critical). Since 1.1.
+   * Undoes a mirror, or takes away the files of one thing or of one place, only if the person
+   * agrees. What it kept in Tisty stays, and so does a file somebody changed since Tisty wrote it.
+   * With of or place, the mirror goes on for all the rest, and mirror.pause brings back what was
+   * let go. Permission `mirror.in` (risky) or `mirror.out` (critical) or `mirror.obeyed` (critical)
+   * or `mirror.runnable` (critical). Since 1.1.
    */
   "mirror.drop": { args: MirrorDropArgs; value: Settled };
   /**
@@ -5164,8 +5417,8 @@ export interface TistyMethods {
    * decides. With reviews.propose alone it opens only what the plugin proposed itself. It never
    * tells what they chose, but for a new document it may read: reviews.list no longer brings it
    * once they have, and reviews.outcome tells how one of its own ended. Permission
-   * `reviews.propose` (minimal) or `reviews.read` (medium). Part of it needs `docs.read` (minimal)
-   * too. Since 1.1.
+   * `reviews.propose` (minimal) or `reviews.read` (medium) or `mirror.in` (risky) or `mirror.out`
+   * (critical). Part of it needs `docs.read` (minimal) too. Since 1.1.
    */
   "reviews.open": { args: ReviewsOpenArgs; value: ReviewOpened };
   /**
@@ -5187,7 +5440,8 @@ export interface TistyMethods {
    * asked again. Any program of the computer may use the lines it gives. They go on working while
    * the plugin is off, unless the person stops them too. Without the permission, or once the plugin
    * is removed, a line does nothing and ends well. Permission `processes.keep` (critical). Part of
-   * it needs `platform.wsl` (critical) too. Since 1.1.
+   * it needs `platform.wsl` (critical) and `files.pick` (medium) and `files.read` (risky) too.
+   * Since 1.1.
    */
   "processes.keep": { args: ProcessesKeepArgs; value: ScriptsKept };
   /**
@@ -5212,7 +5466,7 @@ export interface TistyMethods {
   /**
    * Changes a task: its title, list, days, priority, reminders, tags and steps. What is left out
    * stays. The person is told, with a way to undo it, unless they did it with a click right before.
-   * Permission `tasks.change` (medium). Since 1.1.
+   * Permission `tasks.change` (medium). Part of it needs `notices.show` (medium) too. Since 1.1.
    */
   "tasks.update": { args: TasksUpdateArgs; value: Settled };
   /**
@@ -5384,8 +5638,8 @@ export interface PluginMethods {
    * time Tisty starts to listen, since it may have changed before. On a network, on another disk or
    * in a Linux distribution it may take half a minute or more, and one that is not running is left
    * alone. A file where a program keeps passwords or keys is never told of. On Windows the folders
-   * above one it listens to cannot be renamed meanwhile. Permission `files.hear` (minimal). Since
-   * 1.1.
+   * above one it listens to cannot be renamed meanwhile. Permission `files.hear` (minimal) and
+   * `files.read` (risky). Since 1.1.
    */
   "places.changed": { args: PlacesChangedArgs; value: null };
   /**
@@ -5399,6 +5653,10 @@ export interface PluginMethods {
 
 /** How a plugin calls Tisty: what goes away in the next major version is marked, with what to use. */
 export interface TistyCall {
+  /** @deprecated Since 1.1: use drafts.hold, with whenClosed as ask, and drafts.drop. */
+  (method: "block.hold", args: BlockHoldArgs): Promise<null>;
+  /** @deprecated Since 1.1: use drafts.hold and drafts.drop. */
+  (method: "sheet.hold", args: SheetHoldArgs): Promise<null>;
   <M extends keyof TistyMethods>(
     method: M,
     args: TistyMethods[M]["args"],
@@ -5424,6 +5682,13 @@ export interface BarWhen {
   readonly archived?: boolean;
   readonly agents?: "root" | "assistant";
   readonly syncs?: boolean;
+  // Only on a document: what it has to be.
+  readonly filter?: Omit<Filter, "folder" | "parent" | "head">;
+  // Only on a document or a folder: that it is in a folder the person has the plugin show.
+  readonly folder?: "chosen";
+  // Only on a document or a folder, for a plugin that asks for mirror.out or mirror.in: "kept" when some of what it keeps
+  // in step there is not paused, and "paused" when all of it is.
+  readonly mirror?: "kept" | "paused";
 }
 
 export interface PluginCommand {
@@ -5604,7 +5869,8 @@ export type PluginFolderOption = "new-doc" | "new-folder" | "import" | "rename" 
 export interface PluginCreate {
   readonly id: string;
   readonly title: string;
-  readonly language: string;
+  // Left out, each of its starts is the text of a whole document, under ui.commands.
+  readonly language?: string;
   // The icon and the hue are Tisty's own; the contract lists them as folderIcons and folderHues.
   readonly folder?: PluginFolder;
   readonly starts: readonly PluginStart[];
@@ -5617,7 +5883,8 @@ export interface PluginCreate {
 // yours is the plugin the person chose to show the folder.
 export interface PluginTree {
   readonly id: string;
-  readonly root: "agents";
+  // With "chosen", each folder the person has the plugin show.
+  readonly root: "agents" | "chosen";
   // The name, the icon and the hue of the folder, in place of Tisty's own. The contract lists them as folderIcons and
   // folderHues, and what is left out stays as Tisty has it. The hue shows while the folder syncs.
   readonly folder?: PluginFolder;
@@ -5664,7 +5931,11 @@ export interface PluginCardAhead {
 export interface PluginCard extends PluginAround {
   readonly id: string;
   readonly title: string;
-  readonly root: "agents";
+  // With "chosen", over what is in each folder the person has the plugin show. With "type", over each document of `kind`:
+  // of a type of the plugin's own by itself, and of any other once the person chooses it.
+  readonly root: "agents" | "chosen" | "type";
+  // The type it is over, with "type" alone, and then always.
+  readonly kind?: string;
   readonly entry: string;
   // Up to three, each method once.
   readonly ahead?: readonly PluginCardAhead[];
@@ -6294,7 +6565,8 @@ export interface ActivityDay {
   readonly day: string;
   /**
    * How many of those did not end well: every end but ran, not-allowed and off, and for a script a
-   * code other than zero too. Null when runs is.
+   * code other than zero too, unless its author wrote what to answer to that code or Tisty did not
+   * note whether they had. Null when runs is.
    */
   readonly failed: number | null;
   /**
@@ -6376,7 +6648,16 @@ export type AnswerForm =
   /** Its words as they are, however many: a long one comes in parts. */
   | "text"
   /** Its bytes, as of an image or any other file. */
-  | "bytes";
+  | "bytes"
+  /** Its words as Markdown, also from a page of HTML: a long one comes in parts. */
+  | "markdown"
+  /** What a calendar holds. */
+  | "events"
+  /**
+   * Its values, from JSON, JSONL, TOML and XML: a tag of XML comes with its attributes and what is
+   * inside.
+   */
+  | "data";
 
 /** How a question to the person ended. */
 export interface Answered {
@@ -6430,9 +6711,9 @@ export type Ask =
   /** Nothing the person is asked would give it. */
   | "never";
 
-/** What became of a task, by how it stood and how it stands. */
+/** What became of a task or a document, by how it stood and how it stands. */
 export type Became =
-  /** A task the plugin may read is there now. */
+  /** A task or a document the plugin may read is there now. */
   | "created"
   /** Something of it changed: read it again. */
   | "changed"
@@ -6492,9 +6773,7 @@ export type By =
 export type CardThing =
   /** One place of a document of Agents, by the path agents.get tells it in. */
   | "agent-place"
-  /**
-   * What is in a place outside Tisty the person chose for the plugin. Only card.copyPath takes it.
-   */
+  /** What is in a place outside Tisty the person chose for the plugin. */
   | "place";
 
 /** How a round of sync ended. */
@@ -6701,6 +6980,8 @@ export interface DraftCard {
   readonly to: DraftFor;
   /** What Tisty does with it once its page closes. */
   readonly whenClosed: WhenClosed;
+  /** Whether Tisty never puts it together with what somebody else wrote. */
+  readonly whole: boolean;
 }
 
 /** Where a draft goes once it is saved. */
@@ -6743,7 +7024,10 @@ export type DraftFor =
 export type DraftState =
   /** It is, and says the same. */
   | "same"
-  /** It is, and says something else by now. Saving puts both together. */
+  /**
+   * It is, and says something else by now. Saving puts both together, or waits if the draft is
+   * whole.
+   */
   | "changed"
   /** It is not there any more. */
   | "lost";
@@ -6792,7 +7076,11 @@ export type EventKind =
    * A round of the sync brought something, or the person let AI assistants in Tisty or shut them
    * out, as doorOpen tells in agents.check.
    */
-  | "sync";
+  | "sync"
+  /** What mirror.list answers the plugin. Since 1.1. */
+  | "mirrors"
+  /** What reviews.list answers the plugin. Since 1.1. */
+  | "reviews";
 
 /** What a server answered. */
 export interface Fetched {
@@ -6814,6 +7102,11 @@ export interface Fetched {
    * The status it gave. One that says something went wrong there is an answer too, not an error.
    */
   readonly status: number;
+  /**
+   * How many passwords or keys went covered in the files it sent. Tisty looks for none in a file
+   * that is no text, so that one counts none.
+   */
+  readonly veiled: number;
 }
 
 /** What came of keeping a file inside Tisty. */
@@ -6822,7 +7115,10 @@ export interface FileAdded {
   readonly answer: Outcome;
   /** The Markdown that shows it in a document, or null when it was not kept. */
   readonly cite: string | null;
-  /** The file, to name it in the other calls. */
+  /**
+   * The file, to name it in the other calls. What the plugin brought it may see with files.attached
+   * though nothing uses it yet.
+   */
   readonly things: readonly Thing[];
 }
 
@@ -7063,6 +7359,22 @@ export interface Filter {
   readonly tags?: readonly string[];
 }
 
+/** What a folder is, for a command run on it or on what it holds. */
+export interface FolderUnder {
+  /** The name of its colour, or null. */
+  readonly color: string | null;
+  /** The name of its icon, or null. */
+  readonly icon: string | null;
+  /** The id of the folder. */
+  readonly id: string;
+  /** Its name, as the person sees it. */
+  readonly name: string;
+  /** The id of the folder it is in, or null: it is in none, or in one out of reach. */
+  readonly parent: string | null;
+  /** Whether the person has the plugin show this very folder. What is under it goes with it. */
+  readonly shown: boolean;
+}
+
 /** What a plugin tells when a limit keeps it from sharing. */
 export interface FullData {
   /** Which limit it is. */
@@ -7083,7 +7395,7 @@ export interface Hues {
   readonly amber: string;
   readonly blue: string;
   readonly brown: string;
-  /** The one Agents keep for their own. */
+  /** One no folder nor list can be given, and any plugin may draw with, since 1.1. */
   readonly coral: string;
   readonly gray: string;
   readonly green: string;
@@ -7615,7 +7927,10 @@ export interface MirrorAsked {
   readonly from: MirrorFrom;
   /** Which way it goes. */
   readonly way: MirrorWay;
-  /** In which way to ask the person every time. Left out, in none, but for what always waits. */
+  /**
+   * In which way to ask the person every time. Left out, in none, but for what always waits, as
+   * each change of a file that another program runs.
+   */
   readonly asks?: MirrorAsks;
   /** How a new file is. */
   readonly born?: MirrorBorn;
@@ -7684,13 +7999,13 @@ export interface MirrorCard {
   readonly may: readonly MirrorMay[];
   /** The name of the mirror. */
   readonly mirror: string;
-  /** Whether it is a file no mirror keeps that came since the last time they were asked for. */
-  readonly new: boolean;
   /**
    * What it keeps. Null when it is only outside, when the mirror has nothing to keep yet, and when
    * it chooses by what they say and the plugin has no docs.read. Those two have no ends either.
    */
   readonly of: Thing | null;
+  /** Each pause that holds it, or a part of it. Empty when none does. */
+  readonly paused: readonly MirrorPaused[];
   /** What reviews.open takes to show it, or null when nothing waits. */
   readonly review: string | null;
   /** How it stands and why, in the person's language. */
@@ -7757,6 +8072,11 @@ export interface MirrorEnd {
   readonly said: string;
   /** How it stands. */
   readonly state: MirrorState;
+  /**
+   * The way that is stopped while the other goes on, as the person took back what it needs: a
+   * permission, or what the plugin may do in that place. Null when none is.
+   */
+  readonly stopped: MirrorWay | null;
   /** The file. Without docs.read only its place, as the name may say what is in the document. */
   readonly to: Thing;
 }
@@ -7768,18 +8088,17 @@ export interface MirrorEnd {
 export type MirrorFrom =
   /** These things. */
   | {
-      /** Each document, folder, file, own data or conversation. A conversation only comes in. */
+      /**
+       * Each document, folder, file, own data or conversation. A conversation only comes in, and
+       * own data only goes out: words as they are, anything else as JSON.
+       */
       readonly things: readonly Thing[];
-      /** Whether they all go in one file, one after another. Only outwards. */
-      readonly joined?: boolean;
       readonly every?: never;
     }
   /** Whatever meets a filter. */
   | {
-      /** The filter. One that looks at tags or at what a header says needs docs.read. */
+      /** The filter. One that looks at types, at tags or at what a header says needs docs.read. */
       readonly every: Filter;
-      /** Whether they all go in one file, one after another. Only outwards. */
-      readonly joined?: boolean;
       readonly things?: never;
     };
 
@@ -7795,6 +8114,16 @@ export type MirrorMay =
   | "place"
   /** Undo it, with mirror.drop. */
   | "drop";
+
+/** One pause, as mirror.pause takes it to let it go on. */
+export interface MirrorPaused {
+  /** Who said it. */
+  readonly by: PausedBy;
+  /** The thing alone that stands still, or null when it is all the mirror keeps. */
+  readonly of: Thing | null;
+  /** The place alone where it does, or null when it is in all of them. */
+  readonly place: string | null;
+}
 
 /** What a round of the mirrors did. */
 export interface MirrorRan {
@@ -7823,16 +8152,14 @@ export type MirrorState =
   | "changed-outside"
   /** Both sides changed. */
   | "changed-both"
-  /** The file is not there. */
+  /** The file is not there, or its folder lost all it had. */
   | "missing"
   /** One side was left with no words, and Tisty does not empty the other. */
   | "blank"
-  /** Another document goes to the same file, and the person has not chosen which. */
+  /** Another document goes to the same file, so neither is written. */
   | "shared"
   /** Its document goes to another file now, or left the mirror, and this one stayed. */
   | "behind"
-  /** It is in the place and no mirror keeps it. */
-  | "unjoined"
   /** Its place is not here now, as a disk that is away. */
   | "no-place"
   /** The person has yet to say where its place is on this computer, or to choose it again. */
@@ -7857,10 +8184,14 @@ export interface MirrorTo {
   readonly place: string;
   /**
    * Words that open every file, above those of the document, just as they are sent: the last line
-   * needs its \n. They are taken off on the way back.
+   * needs its \n. They are taken off on the way back. They may not connect a program over MCP nor
+   * have one run something: nothing in a header that runs one, and no !`command`.
    */
   readonly head?: string;
-  /** The piece of that file, when it is not all of it. */
+  /**
+   * The piece of that file, when it is not all of it. Only outwards, and with no head. Each
+   * document has an item of its own in a list, and any other piece is of one alone.
+   */
   readonly part?: FilePart;
   /**
    * The file in it. It may name {title}, {id}, the parts the filter took and any field, as
@@ -7905,6 +8236,26 @@ export interface MirrorsSet {
   readonly mirrors: readonly string[];
   /** Whether more changes than are told. */
   readonly more: boolean;
+}
+
+/**
+ * One of the permissions a manifest may ask for more than once, told apart by the one field it
+ * narrows it with. Empty, the
+one it does not narrow.
+ */
+export interface Narrowed {
+  /** What it hears of. */
+  readonly event?: string;
+  /** The folder of the person's. */
+  readonly folder?: string;
+  /** One of the sites. */
+  readonly host?: string;
+  /** The type of document, such as diary. */
+  readonly kind?: string;
+  /** The list of tasks. */
+  readonly list?: string;
+  /** The folder of Tisty's own. */
+  readonly root?: string;
 }
 
 /** How a remark sounds. */
@@ -8028,6 +8379,13 @@ export type PartKind =
    */
   | "item";
 
+/** Who said that something stands still. */
+export type PausedBy =
+  /** The person, and only they let it go on. */
+  | "person"
+  /** The plugin. */
+  | "plugin";
+
 /** A place outside Tisty the person chose for the plugin. */
 export interface PlaceCard {
   /** The Linux distribution it is in, or null. */
@@ -8115,15 +8473,30 @@ export interface ProcessEnded {
    * The code it ended with, or null when it was cut, by its time or by the person, or did not run.
    */
   readonly code: number | null;
-  /**
-   * What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard
-   * output is not kept.
-   */
+  /** What it wrote to its error output, up to 64 KB, or null when it did not run. */
   readonly error: Body | null;
+  /** What it wrote to its standard output, when output asked for it, or null. */
+  readonly output: ProcessOutput | null;
   /** Whether it was cut for running too long. */
   readonly timedOut: boolean;
   /** How long it ran, in milliseconds, or null when it did not. */
   readonly tookMs: number | null;
+  /**
+   * How many lines of what it wrote, to either, hold a password or a key Tisty knows. They come
+   * covered. Tisty does not tell which.
+   */
+  readonly veiled: number;
+}
+
+/** What a script wrote to its standard output, read as UTF-8. */
+export interface ProcessOutput {
+  /**
+   * Whether there was more than fits. Then it ends at a space or at the end of a line, never in the
+   * middle of a word.
+   */
+  readonly cut: boolean;
+  /** The words, up to 1 MB, as they were written. */
+  readonly text: string;
 }
 
 /** What to record. */
@@ -8342,14 +8715,11 @@ export type SaveKind =
   | "html"
   /**
    * Several files, in bytes. Tisty looks into each one, and refuses it whole for one that could run
-   * or that it does not know.
+   * or that it does not know, an svg or another zip among them. A page in it is as one alone: each
+   * carries its own style and images inside it, and shows no other file of the zip.
    */
   | "zip"
-  /** A book, in bytes, looked into as a zip. */
-  | "epub"
-  /**
-   * A workbook, in bytes, looked into as a zip: with no macros and nothing brought from outside.
-   */
+  /** A workbook, which Tisty writes from a table. */
   | "xlsx";
 
 /** One of the parts the score is made of. */
@@ -8382,8 +8752,13 @@ export interface ScriptAnswer {
 export interface ScriptAsked {
   /** Its name. It ends in .ps1, .sh, .py or .js, and that says what runs it. */
   readonly name: string;
-  /** The script, whole. The person reads all of it before they say yes. */
-  readonly script: string;
+  /**
+   * A file of a place the plugin may read, that holds the script: it needs what files.read needs
+   * for it. Tisty reads it when it asks, the person is shown the file too, and the plugin is not
+   * told what it holds. If the file changes later the approved one goes on running as it was, and
+   * asking again brings in the change. One of the two is said, this or script.
+   */
+  readonly from?: Thing;
   /**
    * The variables that load code and that it still takes from its caller, as NODE_PATH or
    * PYTHONPATH. The person is told. Left out, none.
@@ -8395,10 +8770,26 @@ export interface ScriptAsked {
    */
   readonly lines?: readonly ScriptLine[];
   /**
-   * A place, as places.list names it. One inside a Linux distribution of WSL has the script run in
-   * that distribution, and needs platform.wsl.
+   * What it hangs from: a document, one of its entries, a task or a folder the plugin may read. An
+   * entry counts as its document. While that is in the trash the script does not run. Once it is
+   * deleted for good, here or on another computer, the approval goes with it, as with
+   * processes.drop. Tisty sees to it while it is open. Left out, it hangs from nothing.
+   */
+  readonly of?: Thing;
+  /**
+   * A folder the person gave for good, as places.list names it. Whatever it was given for, the
+   * script may write there. One inside a Linux distribution of WSL has the script run in that
+   * distribution, and needs platform.wsl. Once the person takes that folder back or gives another
+   * under that name, the script stops, and runs again only with a new yes. With where as caller
+   * only the distribution counts, so nothing of this folder is used and taking it back stops
+   * nothing.
    */
   readonly place?: string;
+  /**
+   * The script, whole. The person reads all of it before they say yes. Left out, it is the one from
+   * says.
+   */
+  readonly script?: string;
   /** How long it may take, in seconds. Left out, a minute. */
   readonly seconds?: number;
   /**
@@ -8440,6 +8831,11 @@ export interface ScriptCard {
   readonly at: string | null;
   /** The lines it is called with. */
   readonly lines: readonly ScriptCall[];
+  /**
+   * What it hangs from, or null when it hangs from nothing or from something the plugin may not
+   * read now.
+   */
+  readonly of: Thing | null;
   /** Its place, as places.list names it, or null when it has none. */
   readonly place: string | null;
   /** Its name. */
@@ -8465,6 +8861,13 @@ export type ScriptEnd =
 export interface ScriptLine {
   /** Its name, in lowercase letters, digits and dashes. */
   readonly line: string;
+  /**
+   * The field of what the caller sends in that says what the call is for, such as the name of a
+   * tool. Of its value, the plain letters, the digits and _ - . : @ are kept with the run, up to
+   * 64, for the person to know it by, and nothing else of what came. To look at it, the caller has
+   * the same time and the same limits as for the conditions. Left out, nothing is kept.
+   */
+  readonly about?: string;
   /**
    * What it answers its caller. The first whose conditions hold is the one that counts. Left out,
    * all is handed on as the script writes it. When one does, nothing goes out until the script
@@ -8513,6 +8916,11 @@ export interface ScriptRow {
   readonly output?: ScriptSays;
   /** How often this may be answered. Left out, every time. */
   readonly repeat?: ScriptRepeat;
+  /**
+   * Whether this answer stops what the caller was about to do. The person reads it as yours, and it
+   * is kept with the run. Left out, it does not.
+   */
+  readonly stops?: boolean;
 }
 
 /** Words a line writes in place of the script's own. */
@@ -8537,6 +8945,8 @@ export type ScriptState =
   | "ready"
   /** The person paused it. */
   | "paused"
+  /** What it hangs from is in the trash. It runs again once that is back. */
+  | "away"
   /** Its place is not there, leads somewhere else or was taken back. */
   | "place-missing"
   /** Its Linux distribution is no longer on this computer. */
@@ -8652,10 +9062,35 @@ export type SecretSent =
       readonly user?: never;
     };
 
+/** One part of a form, with one of text, bytes and file. */
+export interface SentPart {
+  /** What the server calls the part. */
+  readonly name: string;
+  /** What it holds, in base64. */
+  readonly bytes?: string;
+  /** The file it holds, as files.list names it. */
+  readonly file?: Thing;
+  /**
+   * What the file is called, with its ending, which also tells its type. Left out, one of file
+   * keeps its own name, and text or bytes go as no file.
+   */
+  readonly fileName?: string;
+  /** What it says, up to 500 KB of text. */
+  readonly text?: string;
+}
+
 /** A page of the settings of Tisty. */
 export type SettingsSection =
   /** What Tisty writes for the agents of this computer, and in whose folders. */
-  "agents";
+  | "agents"
+  /** How Tisty looks, and its language. Since 1.1. */
+  | "window"
+  /** When and how Tisty tells the person of something. Since 1.1. */
+  | "notices"
+  /** How documents are written and signed. Since 1.1. */
+  | "writing"
+  /** What Tisty keeps on this computer, and how much it weighs. Since 1.1. */
+  | "storage";
 
 /** How a write ended. */
 export interface Settled {
@@ -8681,7 +9116,12 @@ export type ShapeInto =
 
 /** What a piece turned into. */
 export interface Shaped {
-  /** Each one, in order. Those with the same key are put together. Into a file, one alone. */
+  /**
+   * Each one, in order. Those with the same key are put together. Into a file, one alone, with no
+   * key and no fields.
+Empty when the piece has nothing to bring. A file with none in any piece
+   * waits.
+   */
   readonly items: readonly ShapedOne[];
 }
 
@@ -8719,6 +9159,14 @@ export interface ShareRenewed {
 export interface ShareStanding {
   /** Whether its link still opens the document. */
   readonly live: boolean;
+}
+
+/** The document a page is of. */
+export interface SheetParent {
+  /** The id of the document. */
+  readonly id: string;
+  /** Its title, or null when it has none. */
+  readonly title: string | null;
 }
 
 /** Whether a notice went out. */
@@ -8802,11 +9250,130 @@ export interface SyncState {
   readonly mode: SyncMode;
 }
 
-/** One task that changed. */
+/**
+ * What is saved, as sheets of cells: up to 100,000 of them and 500 different formats, counting
+ * every sheet.
+ */
+export interface Table {
+  /** In order: at least one, and up to 50. */
+  readonly sheets: readonly TableSheet[];
+}
+
+/** Where the content of a cell stands. */
+export type TableAlign = "start" | "center" | "end";
+
+/** A cell with more than its value. */
+export interface TableCell {
+  /**
+   * A day, as 2026-12-30, or a time of one, as 2026-12-30T18:30, from March 1900. It takes the
+   * place of value, and is shown as the computer writes them.
+   */
+  readonly date?: string;
+  /** How it looks. */
+  readonly format?: TableFormat;
+  /**
+   * Where the cell leads when the person follows it: http, https or mailto, with no name of a user.
+   * Tisty says the address over it, and in it when there is no value or it is blank.
+   */
+  readonly link?: string;
+  /** Words, a number, or yes or no. Words are always words, whatever they begin with. */
+  readonly value?: string | number | boolean;
+}
+
+/** How a column looks. */
+export interface TableColumn {
+  /** How wide it is, in figures of the letter of the table. Left out, as wide as any. */
+  readonly width?: number;
+}
+
+/** What a number counts. */
+export type TableCounts =
+  /** Nothing but itself. */
+  | "plain"
+  /** Parts of a whole. A half is written 50 %. */
+  | "percent"
+  /** Money, with the letters of which. */
+  | "money";
+
+/** How a cell looks. */
+export interface TableFormat {
+  /** Where it stands. Left out, words at the start and numbers at the end. */
+  readonly align?: TableAlign;
+  /** Behind them, as #1a2b3c. */
+  readonly background?: string;
+  /** In bold. */
+  readonly bold?: boolean;
+  /** A thin line all around. */
+  readonly border?: boolean;
+  /** Of the words, as #1a2b3c. */
+  readonly color?: string;
+  /** In italics. */
+  readonly italic?: boolean;
+  /** How a number is written. A date has its own way and takes none. */
+  readonly number?: TableNumber;
+  /** Whether it goes on in another line when it does not fit, and shows the lines it has. */
+  readonly wrap?: boolean;
+}
+
+/** The first rows and columns of a sheet, which stay in sight. */
+export interface TableFrozen {
+  /** How many columns. */
+  readonly columns?: number;
+  /** How many rows. */
+  readonly rows?: number;
+}
+
+/** Several cells shown as one. */
+export interface TableMerged {
+  /** The first column, counted from 0. */
+  readonly column: number;
+  /** How many columns. */
+  readonly columns: number;
+  /** The first row, counted from 0. */
+  readonly row: number;
+  /** How many rows. */
+  readonly rows: number;
+}
+
+/** How a number is written. */
+export interface TableNumber {
+  /** What it counts. */
+  readonly as: TableCounts;
+  /** The three letters of the money, as EUR. Only with money, which needs it. */
+  readonly currency?: string;
+  /**
+   * How many figures after the point. Left out, those a plain number has, none in a percent and two
+   * in money.
+   */
+  readonly decimals?: number;
+  /** Whether the thousands are set apart. Money always sets them apart. */
+  readonly grouped?: boolean;
+}
+
+/** One sheet of a table. */
+export interface TableSheet {
+  /**
+   * What its tab says: up to 31 characters, none of []:*?/\ and no apostrophe at an end. No two
+   * sheets of a table have the same, whatever the case.
+   */
+  readonly name: string;
+  /** From the top, each with its cells from the first column. A null leaves a cell empty. */
+  readonly rows: readonly (readonly (string | number | boolean | null | TableCell)[])[];
+  /** How the columns look, from the first. */
+  readonly columns?: readonly TableColumn[];
+  /** What stays in sight as the rest moves. */
+  readonly frozen?: TableFrozen;
+  /**
+   * Cells shown as one, with what the first says. They do not cross, and the others say nothing.
+   */
+  readonly merged?: readonly TableMerged[];
+}
+
+/** One task or one document that changed. */
 export interface TaskChange {
   /** What became of it. */
   readonly change: Became;
-  /** The id of the task. */
+  /** The id of the task or the document. */
   readonly id: string;
 }
 

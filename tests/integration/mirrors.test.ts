@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc } from "tisty-api";
-import type { PausedPart, Told } from "../../src/core/mirrors.ts";
+import type { AgentDoc, MirrorCard, MirrorPaused } from "tisty-api";
+import type { Told } from "../../src/core/mirrors.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import { called, DOC, doc, offered, sent, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 import { sidebar } from "../sidebar.ts";
 
-const kept: Told = {
+const kept = {
   mirror: "claude-main",
   of: { doc: "style" },
   way: "both",
@@ -16,9 +16,8 @@ const kept: Told = {
   said: "Up to date",
   may: ["run"],
   review: null,
-  new: false,
   ends: [],
-};
+} as Told as MirrorCard;
 const mirrored = (answer: "done" | "waiting" | "declined" = "done") => ({
   "mirror.list": { items: [kept], next: null },
   "mirror.run": { answer, changes: [], more: false },
@@ -79,11 +78,11 @@ describe("the round, once the mirrors keep the files of the assistants", () => {
     });
 });
 
-const pausing = (paused: readonly PausedPart[] = [], answer: "done" | "waiting" = "done") => ({
+const pausing = (paused: readonly MirrorPaused[] = [], answer: "done" | "waiting" = "done") => ({
   "mirror.list": { items: [{ ...kept, paused }], next: null },
   "mirror.pause": { answer, things: [], print: null, review: null },
 });
-const claude = { of: null, place: "claude" };
+const claude: MirrorPaused = { by: "person", of: null, place: "claude" };
 const THEIRS = /You paused this in Tisty's settings/;
 
 describe("pausing, once the mirrors keep the files of the assistants", () => {
@@ -164,8 +163,8 @@ describe("pausing, once the mirrors keep the files of the assistants", () => {
 });
 
 describe("whether a document applies here, once the mirrors keep it", () => {
-  const still = { of: { doc: DOC }, place: null };
-  const setHere = (shown: AgentDoc, paused: readonly PausedPart[] = []) =>
+  const still: MirrorPaused = { by: "person", of: { doc: DOC }, place: null };
+  const setHere = (shown: AgentDoc, paused: readonly MirrorPaused[] = []) =>
     [{ shown }, pausing(paused)] as const;
 
   it("is a pause of it alone for a rule, and goes on the same way", async (t) => {

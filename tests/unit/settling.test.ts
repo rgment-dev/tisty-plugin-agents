@@ -13,6 +13,7 @@ const end = (at: string, state: MirrorState): MirrorEnd => ({
   rivals: [],
   changedAt: null,
   said: "",
+  stopped: null,
 });
 const card = (review: string | null, ...ends: MirrorEnd[]): Told => ({
   mirror: "all-rules",
@@ -22,7 +23,6 @@ const card = (review: string | null, ...ends: MirrorEnd[]): Told => ({
   said: "",
   may: [],
   review,
-  new: false,
   ends,
 });
 const waits = (...cards: Told[]) => waitsAt(place(), "x", keptIn(cards).files);

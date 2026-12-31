@@ -726,7 +726,9 @@
     ],
     "reviews.open": [
       "reviews.propose",
-      "reviews.read"
+      "reviews.read",
+      "mirror.in",
+      "mirror.out"
     ],
     "reviews.outcome": [
       "reviews.propose"
@@ -929,6 +931,9 @@
     "docs.openLink": [
       "ui.open"
     ],
+    "places.changed": [
+      "files.read"
+    ],
     "tasks.listNotes": [
       "tasks.read"
     ],
@@ -996,6 +1001,10 @@
     "docs.search": [
       "docs.locked"
     ],
+    "files.add": [
+      "files.pick",
+      "files.read"
+    ],
     "files.listAside": [
       "files.read"
     ],
@@ -1008,14 +1017,12 @@
       "files.read",
       "mirror.in",
       "reviews.propose",
-      "reviews.read",
-      "secrets.pass"
+      "reviews.read"
     ],
     "history.get": [
       "docs.read",
       "files.read",
-      "mirror.in",
-      "secrets.pass"
+      "mirror.in"
     ],
     "history.keep": [
       "history.read",
@@ -1049,7 +1056,6 @@
       "files.read"
     ],
     "mirror.set": [
-      "secrets.pass",
       "docs.read",
       "files.read"
     ],
@@ -1061,6 +1067,11 @@
       "platform.wsl"
     ],
     "processes.keep": [
+      "platform.wsl",
+      "files.pick",
+      "files.read"
+    ],
+    "processes.run": [
       "platform.wsl"
     ],
     "reviews.list": [
@@ -1078,11 +1089,17 @@
     "share.renew": [
       "network.fetch"
     ],
+    "tasks.create": [
+      "notices.show"
+    ],
     "tasks.get": [
       "docs.read"
     ],
     "tasks.search": [
       "docs.read"
+    ],
+    "tasks.update": [
+      "notices.show"
     ],
     "tree.show": [
       "ui.commands"
@@ -1995,10 +2012,15 @@
         "path": {
           "maxLength": 1024,
           "minLength": 1
+        },
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
         }
       },
       "refusals": [
         "denied",
+        "failed",
         "invalid",
         "missing"
       ]
@@ -2752,7 +2774,10 @@
     },
     "files.add": {
       "limits": {
+        "bytes": 26214400,
+        "bytesADay": 1073741824,
         "bytesCharacters": 900000,
+        "filesADay": 2000,
         "runningAtOnce": 4
       },
       "arguments": {
@@ -2802,11 +2827,15 @@
       },
       "refusals": [
         "barred",
+        "behind",
+        "changed",
         "denied",
         "full",
         "invalid",
         "missing",
+        "not-running",
         "too-big",
+        "unapproved",
         "unfit"
       ]
     },
@@ -2964,6 +2993,7 @@
         "behind",
         "busy",
         "changed",
+        "declined",
         "denied",
         "invalid",
         "missing",
@@ -3505,6 +3535,9 @@
         "timeoutMs": 10000
       },
       "arguments": {
+        "every.kinds": {
+          "maxItems": 5
+        },
         "near": {
           "maxLength": 1000,
           "minLength": 1
@@ -3629,11 +3662,12 @@
         }
       },
       "refusals": [
-        "barred",
+        "busy",
         "changed",
         "denied",
         "invalid",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "mirror.list": {
@@ -3744,7 +3778,8 @@
       "refusals": [
         "denied",
         "invalid",
-        "missing"
+        "missing",
+        "unfit"
       ]
     },
     "mirror.run": {
@@ -3793,9 +3828,9 @@
         }
       },
       "refusals": [
-        "barred",
-        "behind",
+        "busy",
         "denied",
+        "full",
         "invalid",
         "missing"
       ]
@@ -3836,6 +3871,8 @@
     },
     "mirror.shape": {
       "limits": {
+        "items": 500,
+        "keyCharacters": 200,
         "textCharacters": 900000,
         "timeoutMs": 10000
       },
@@ -3905,6 +3942,7 @@
       "limits": {
         "answerBytes": 20971520,
         "answerMs": 8000,
+        "broughtBytes": 20971520,
         "bytesCharacters": 900000,
         "headers": 32,
         "requests": 2,
@@ -3922,6 +3960,56 @@
         },
         "bytes": {
           "maxLength": 900000,
+          "minLength": 1
+        },
+        "file.doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "file.entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "file.mirror": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "file.own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "file.place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "file.review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "file.script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "file.text": {
+          "maxLength": 200000
+        },
+        "file.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "parts": {
+          "maxItems": 50
+        },
+        "parts[].bytes": {
+          "maxLength": 900000,
+          "minLength": 1
+        },
+        "parts[].fileName": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "parts[].name": {
+          "maxLength": 200,
           "minLength": 1
         },
         "secret.setting": {
@@ -3942,13 +4030,18 @@
         }
       },
       "refusals": [
+        "barred",
+        "behind",
         "busy",
+        "changed",
         "declined",
         "denied",
         "failed",
         "invalid",
         "missing",
+        "not-running",
         "too-big",
+        "unapproved",
         "unfit"
       ]
     },
@@ -4013,6 +4106,30 @@
         },
         "path": {
           "maxLength": 1000
+        },
+        "reach.event": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.folder": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.host": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.kind": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.list": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.root": {
+          "maxLength": 1000,
+          "minLength": 1
         }
       },
       "refusals": [
@@ -4038,6 +4155,30 @@
         },
         "path": {
           "maxLength": 1000
+        },
+        "reach.event": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.folder": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.host": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.kind": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.list": {
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "reach.root": {
+          "maxLength": 1000,
+          "minLength": 1
         }
       },
       "refusals": [
@@ -4163,6 +4304,10 @@
         "scripts[].lines": {
           "maxItems": 32
         },
+        "scripts[].lines[].about": {
+          "maxLength": 64,
+          "minLength": 1
+        },
         "scripts[].lines[].answers": {
           "maxItems": 8
         },
@@ -4195,11 +4340,15 @@
       },
       "refusals": [
         "barred",
+        "behind",
+        "changed",
         "denied",
         "full",
         "invalid",
         "missing",
+        "not-running",
         "too-big",
+        "unapproved",
         "unfit"
       ]
     },
@@ -4222,19 +4371,28 @@
     },
     "processes.run": {
       "limits": {
+        "inputBytes": 1048576,
+        "outputBytes": 1048576,
         "runMs": 600000,
         "scriptBytes": 65536
       },
       "arguments": {
+        "place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
         "timeoutMs": {
           "maximum": 600000,
           "minimum": 1000
         }
       },
       "refusals": [
+        "barred",
+        "changed",
         "denied",
         "invalid",
         "missing",
+        "not-running",
         "too-big",
         "unfit"
       ]
@@ -4817,6 +4975,9 @@
         "whileMs": 10000
       },
       "arguments": {
+        "reminders": {
+          "maxItems": 10
+        },
         "source": {
           "maxLength": 2000,
           "minLength": 1
@@ -4826,6 +4987,13 @@
         },
         "steps[]": {
           "maxLength": 500,
+          "minLength": 1
+        },
+        "tags": {
+          "maxItems": 50
+        },
+        "tags[]": {
+          "maxLength": 100,
           "minLength": 1
         },
         "title": {
@@ -4859,6 +5027,21 @@
         "itemsAtOnce": 500,
         "runningAtOnce": 4,
         "timeoutMs": 10000
+      },
+      "arguments": {
+        "every.lists": {
+          "maxItems": 20
+        },
+        "every.priorities": {
+          "maxItems": 4
+        },
+        "every.tags": {
+          "maxItems": 50
+        },
+        "every.tags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        }
       },
       "refusals": [
         "denied",
@@ -4907,6 +5090,19 @@
         "whileMs": 10000
       },
       "arguments": {
+        "every.lists": {
+          "maxItems": 20
+        },
+        "every.priorities": {
+          "maxItems": 4
+        },
+        "every.tags": {
+          "maxItems": 50
+        },
+        "every.tags[]": {
+          "maxLength": 100,
+          "minLength": 1
+        },
         "limit": {
           "maximum": 50,
           "minimum": 1
@@ -5117,6 +5313,7 @@
     "ui.save": {
       "limits": {
         "bytesCharacters": 900000,
+        "tableCharacters": 900000,
         "textCharacters": 900000
       },
       "arguments": {
@@ -5125,6 +5322,36 @@
         },
         "name": {
           "maxLength": 200
+        },
+        "table.sheets": {
+          "maxItems": 50,
+          "minItems": 1
+        },
+        "table.sheets[].columns[].width": {
+          "maximum": 255,
+          "minimum": 1
+        },
+        "table.sheets[].merged": {
+          "maxItems": 1000
+        },
+        "table.sheets[].merged[].column": {
+          "minimum": 0
+        },
+        "table.sheets[].merged[].columns": {
+          "minimum": 1
+        },
+        "table.sheets[].merged[].row": {
+          "minimum": 0
+        },
+        "table.sheets[].merged[].rows": {
+          "minimum": 1
+        },
+        "table.sheets[].name": {
+          "maxLength": 31,
+          "minLength": 1
+        },
+        "table.sheets[].rows[][].link": {
+          "maxLength": 2000
         },
         "text": {
           "maxLength": 900000
@@ -6697,7 +6924,16 @@
     "appearance"
   ],
   "deprecated": {
-    "calls": {},
+    "calls": {
+      "block.hold": {
+        "since": "1.1",
+        "instead": "drafts.hold, with whenClosed as ask, and drafts.drop"
+      },
+      "sheet.hold": {
+        "since": "1.1",
+        "instead": "drafts.hold and drafts.drop"
+      }
+    },
     "permissions": {}
   },
   "refusals": {
@@ -6776,6 +7012,64 @@
     "tree_levels": 6,
     "tree_bytes": 524288,
     "tree_calls_a_second": 4
+  },
+  "programs": {
+    "since": "1.1",
+    "endings": [
+      "apk",
+      "appimage",
+      "appx",
+      "appxbundle",
+      "com",
+      "cpl",
+      "deb",
+      "dll",
+      "dmg",
+      "drv",
+      "dylib",
+      "exe",
+      "flatpak",
+      "jar",
+      "msi",
+      "msix",
+      "msixbundle",
+      "msp",
+      "node",
+      "ocx",
+      "pkg",
+      "rpm",
+      "scr",
+      "snap",
+      "so",
+      "sys"
+    ],
+    "starts": [
+      {
+        "hex": "4d5a",
+        "zero_within": 64
+      },
+      {
+        "hex": "7f454c46"
+      },
+      {
+        "hex": "feedface"
+      },
+      {
+        "hex": "feedfacf"
+      },
+      {
+        "hex": "cefaedfe"
+      },
+      {
+        "hex": "cffaedfe"
+      },
+      {
+        "hex": "cafebabe"
+      },
+      {
+        "hex": "cafebabf"
+      }
+    ]
   },
   "headers": {
     "Access-Control-Allow-Origin": "*",

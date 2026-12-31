@@ -28,19 +28,29 @@ export function treeFits(rows) {
 const TASK = { id: "01K00000000000000000000000" };
 // What Tisty gives of a setting whose manifest says no default.
 const UNSET = { toggle: () => false, choice: (one) => one.options[0].id, text: () => "", number: (one) => one.min, folder: () => null, list: () => null, secret: () => false };
-const WRITTEN = { ...TASK, print: "0".repeat(64) };
-const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false } };
+const WRITTEN = { ...TASK, print: "0".repeat(64), entry: null };
+const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false }, content: null, next: null, veiled: 0 };
 // Nobody has saved a secret here, and one asked for by another name, or for another host, is never sent.
 const unsent = ({ url, secret }, settings) => {
   const one = settings.find(({ id, kind }) => kind === "secret" && id === secret.setting);
   const isFor = one !== undefined && URL.canParse(url) && new URL(url).hostname === one.host;
   return isFor ? refuses("unfit", { cause: "unset" })() : refuses("invalid", { field: "secret" })();
 };
+const NONE = { items: [], next: null };
+const SETTLED = { answer: "done", things: [], print: null, review: null };
+const TASK_OF = { task: TASK.id };
+// The one line of a script the person approved, or one for each way of calling it.
+const lineOf = (line) => ({ line, program: "tisty", args: ["script", "simulated"], written: { sh: "tisty script simulated", powershell: "tisty script simulated", cmd: "tisty script simulated" } });
+const keptAs = ({ name, lines }) => ({ script: name, lines: lines ? lines.map((one) => lineOf(one.line)) : [lineOf(null)] });
+// Something nobody has used yet.
+const quietOf = (of) => ({ of, activity: { about: [], days: [], ends: [], latest: [], notes: [], now: [], parts: [], places: [], score: null, since: null, slowest: [], unseen: [], versions: [], who: [] } });
+const changed = (of) => ({ ...SETTLED, things: [of] });
+const drafted = (asked) => ({ draft: "simulated", to: { kind: "simulated" }, text: "", whenClosed: "save", whole: false, ...asked, print: WRITTEN.print, at: "2026-01-01T09:00:00Z", state: "same" });
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
   "agents.listSessions": { items: [], next: null, lead: null },
-  "docs.list": { items: [], next: null },
+  "docs.list": { items: [], next: null, apart: [] },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { items: [], more: false },
   "docs.search": { items: [], more: false },
@@ -63,12 +73,12 @@ export const ANSWERS = {
   "tasks.listRecords": { items: [], next: null },
   "permissions.check": { lacks: null, assistants: null },
   "docs.update": WRITTEN,
-  "docs.append": WRITTEN,
-  "docs.addEntry": WRITTEN,
-  "docs.create": WRITTEN,
+  "docs.append": { ...WRITTEN, answer: "done", review: null },
+  "docs.addEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
+  "docs.create": { ...WRITTEN, answer: "done", review: null },
   "docs.unflag": WRITTEN,
-  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
-  "docs.updateEntry": WRITTEN,
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null, entry: null, print: WRITTEN.print },
+  "docs.updateEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
   "docs.deleteEntry": { answer: "done", print: "0".repeat(64) },
   "permissions.ask": { lacks: null, assistants: null },
   "linked.list": { items: [], more: false },
@@ -76,7 +86,7 @@ export const ANSWERS = {
   "linked.ask": { answer: "done", approved: [] },
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
-  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
+  "processes.run": { answer: "declined", code: null, error: null, output: null, timedOut: false, tookMs: null, veiled: 0 },
   "agents.check": { doorOpen: true, folder: null, held: 0, consented: false, allOn: false, agents: [], hookAgents: [], home: null, own: null },
   "agents.list": { items: [], next: null },
   "agents.listDrafts": { items: [], next: null },
@@ -134,19 +144,69 @@ export const ANSWERS = {
   "card.openMenu": null,
   "card.copyPath": null,
   "card.setEditing": null,
+  "activity.get": (asked) => ({ items: (asked?.of ?? [TASK_OF]).map(quietOf) }),
+  "clock.set": { answer: "done" },
+  "clock.list": NONE,
+  "device.record": { ...SETTLED, answer: "declined" },
+  "docs.createFolder": changed({ folder: TASK.id }),
+  "docs.move": changed({ doc: "simulated.md" }),
+  "docs.setFields": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "docs.removeEntries": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "drafts.hold": drafted,
+  "drafts.get": NONE,
+  "drafts.save": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "drafts.drop": SETTLED,
+  "files.list": NONE,
+  "files.add": { answer: "done", things: [{ attached: "files/simulated.txt" }], cite: "[simulated.txt](files/simulated.txt)" },
+  "files.setAside": { answer: "done", aside: "simulated", review: null },
+  "files.putBack": SETTLED,
+  "files.listAside": NONE,
+  "history.keep": changed({ doc: "simulated.md", version: "v1" }),
+  "history.list": NONE,
+  "history.compare": { items: [], next: null, cut: false, endings: false, veiled: 0 },
+  "history.restore": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  // Named in a try too, it would say that something was kept.
+  "mirror.set": (asked) => ({ answer: "done", mirrors: asked?.try ? [] : (asked?.mirrors ?? []).map((one, at) => one.mirror ?? `simulated-${at + 1}`), changes: [], more: false }),
+  "mirror.list": NONE,
+  "mirror.run": { answer: "done", changes: [], more: false },
+  "mirror.pause": SETTLED,
+  "mirror.drop": SETTLED,
+  "network.askSite": (asked) => ({ answer: "done", address: asked?.address ?? "https://example.com", local: false }),
+  "network.signIn": { answer: "done", account: "simulated" },
+  "places.ask": { answer: "declined", items: [] },
+  "places.list": NONE,
+  "processes.keep": (asked) => ({ answer: "done", items: (asked?.scripts ?? []).map(keptAs) }),
+  "processes.list": NONE,
+  "processes.drop": SETTLED,
+  "reviews.propose": { ...SETTLED, answer: "waiting", review: "simulated" },
+  "reviews.list": NONE,
+  "reviews.open": { answer: "done", things: [] },
+  "reviews.outcome": { answer: "waiting", things: [] },
+  "reviews.drop": SETTLED,
+  "store.getAll": NONE,
+  "tasks.update": changed(TASK_OF),
+  "tasks.close": changed(TASK_OF),
+  "texts.draw": { html: "" },
+  "texts.openLink": { answer: "done" },
 };
 
 /// What a plugin keeps under store.own, for as long as the test lasts.
 export function kept() {
   const store = new Map();
+  // One name may be kept under several things.
+  const at = ({ key, of = null }) => JSON.stringify([key, of]);
+  const cards = (is) => [...store.values()].filter(is).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const under = ({ of = null, synced }) => (one) => at({ of }) === at({ of: one.of }) && (synced ?? one.synced) === one.synced;
   return {
-    "store.get": ({ key }) => ({ value: store.get(key) ?? null }),
-    "store.set": ({ key, value }) => void store.set(key, structuredClone(value)),
-    "store.delete": ({ key }) => ({ deleted: store.delete(key) }),
-    "store.list": () => ({ items: [...store.keys()].sort(), next: null }),
+    "store.get": (asked) => ({ value: store.get(at(asked))?.value ?? null }),
+    "store.set": ({ key, value, of = null, sync }) =>
+      void store.set(at({ key, of }), { key, of, value: structuredClone(value), synced: sync ?? store.get(at({ key, of }))?.synced ?? false }),
+    "store.delete": (asked) => ({ deleted: store.delete(at(asked)) }),
+    "store.list": (asked) => ({ items: cards(under(asked)).map((one) => one.key), next: null }),
+    "store.getAll": ({ key }) => ({ items: cards((one) => (key ?? one.key) === one.key), next: null }),
   };
 }
-export const BY_NAME = ["tasks.get", "docs.get", "docs.listEntries", "docs.draw", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
+export const BY_NAME = ["tasks.get", "docs.get", "docs.listEntries", "docs.draw", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook", "files.read", "history.get"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
@@ -413,6 +473,10 @@ async function served(built, told, uses) {
   return { origin, own, close };
 }
 
+// A reminder rings as a notice, so it asks for that one too. Nothing here knows which the task had: any is taken for new.
+const ringing = ({ reminders }) => (Array.isArray(reminders) && reminders.length > 0 ? ["notices.show"] : []);
+const RINGS = { "tasks.create": ringing, "tasks.update": ringing };
+
 export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
   if (!Object.hasOwn(told.methods, method) || !hasCall(method, page)) return no("unknown");
@@ -421,7 +485,9 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   const opens = told.methods[method];
   const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
   const asks = (id) => told.permissions.some((one) => one.id === id);
-  const lacked = shut ? (opens.find(asks) ?? opens[0]) : told.also?.[method]?.find((one) => !granted.has(one));
+  const lacked = shut
+    ? (opens.find(asks) ?? opens[0])
+    : (told.also?.[method] ?? RINGS[method]?.(args) ?? []).find((one) => !granted.has(one));
   if (lacked !== undefined) {
     const ask = asks(lacked) ? "settings" : "never";
     return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };

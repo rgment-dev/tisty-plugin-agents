@@ -40,7 +40,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others` and `docs.read`, and `docs.write` to write. Without it, the person chooses your plugin first |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
-| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar, once the person chooses your plugin to show it | `hello` and `card.changed`; `tree.show` draws the rows, and with `page` in `trees` the page of the folder is told with `folder.changed` | `ui.cards` and `docs.read`; `ui.trees` |
+| `cards`, `trees` | Over the documents of the AGENTS folder or of one the person gives you, and in its rows of the sidebar, once the person chooses your plugin to show it. With `"root": "type"` and its `kind`, a card goes over the documents of that type: of yours by itself, of another's once the person chooses it | `hello` and `card.changed`; `tree.show` draws the rows, and with `page` in `trees` the page of the folder is told with `folder.changed` | `ui.cards` and `docs.read`; `ui.trees` |
 
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
 The icons are in `rules.json`, under `manifest`. From the API 1.1 on, an icon can
