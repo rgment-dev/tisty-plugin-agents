@@ -7,19 +7,19 @@ import {
   type FolderRead,
   type FoundHook,
   inTurn,
-  type NewHook,
-  type NewSkill,
   stillShort,
   writtenHere,
 } from "../core/folder.ts";
+import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import { keptByMirrors } from "./mirrors.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
-export async function readFolder(): Promise<FolderRead> {
-  const [state, rows, folders, drafts, waiting, readers, all] = await Promise.all([
+export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
+  const [told, rows, folders, drafts, waiting, readers, all, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
@@ -30,7 +30,9 @@ export async function readFolder(): Promise<FolderRead> {
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(meters(), null),
+    orElse(keptByMirrors(has), null),
   ]);
+  const state = pausedIn(told, kept ?? NOT_KEPT);
   const docs = state.folder ? await docsIn(state.folder) : [];
   return {
     state,
@@ -45,6 +47,7 @@ export async function readFolder(): Promise<FolderRead> {
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     meters: all,
     hookAgents: state.hookAgents,
+    kept,
   };
 }
 
@@ -61,7 +64,8 @@ export async function readAwaited(
   let stands = before?.isWhole ?? false;
   for (const { id } of inTurn(writtenHere(read))) {
     try {
-      const doc = await agentDoc(id);
+      const told = await agentDoc(id);
+      const doc = told && docPausedIn(id, told, read.kept ?? NOT_KEPT);
       const found = doc && awaitingIn(id, doc);
       if (found) docs.push(found);
       const waited = rest.delete(id);
@@ -83,7 +87,4 @@ export const planFor = async (name: string, to: AgentWhom) =>
   (await call("agents.planSkill", { name, to })).items;
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const makeSkill = (asked: NewSkill, everyone: boolean) =>
-  call("agents.createSkill", { ...asked, everyone });
-export const makeHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
 export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });

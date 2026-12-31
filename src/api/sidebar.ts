@@ -1,10 +1,12 @@
 import type { AgentsMeters, DocCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { idleSkills, stillShort } from "../core/folder.ts";
+import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
 import { agentRows, agentsState, hookOf, hooksHeld, metersOf } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import { keptByMirrors } from "./mirrors.ts";
 
 const TREE = "agents";
 
@@ -25,8 +27,9 @@ const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => 
 /** All the sidebar says; the hooks only when the person lets it read them. */
 export async function readSidebar(
   readsHooks: boolean,
+  has: (permission: string) => boolean,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [state, rows, held, folders, all, waiting, readers] = await Promise.all([
+  const [told, rows, held, folders, all, waiting, readers, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     readsHooks ? hooksHeld() : [],
@@ -34,7 +37,9 @@ export async function readSidebar(
     metersOf("change").catch(() => null),
     call("agents.getWaiting", {}).catch(() => null),
     call("agents.getReaders", {}).catch(() => null),
+    keptByMirrors(has).catch(() => NOT_KEPT),
   ]);
+  const state = pausedIn(told, kept);
   const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, all)]);
   return {
     state,
@@ -49,7 +54,7 @@ export async function readSidebar(
   };
 }
 
-/** Takes an option of the plugin out of the menu of the folder. */
-export const hideOption = (id: string) =>
-  call("ui.setItems", { items: [{ kind: "bar", id, hidden: true }] });
+/** Takes options of the plugin out of the menu of the folder. */
+export const hideOptions = (ids: readonly string[]) =>
+  call("ui.setItems", { items: ids.map((id) => ({ kind: "bar", id, hidden: true })) });
 export const drawTree = (all: Seen) => call("tree.show", { tree: TREE, rows: treeOf(all) });

@@ -3,7 +3,7 @@ import { call } from "../../sdk/bridge.ts";
 
 const PAGES_AT_MOST = 20;
 
-async function pages<P extends { readonly next: string | null }>(
+export async function pages<P extends { readonly next: string | null }>(
   read: (after: { after?: string }) => Promise<P>,
 ): Promise<P[]> {
   const all: P[] = [];

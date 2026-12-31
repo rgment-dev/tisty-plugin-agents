@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { called, docCard, folder, hook, hookLook, meter, opens, quiet, row, state } from "./agents.ts";
+import { called, docCard, folder, hook, hookLook, lacking, meter, opens, quiet, row, state } from "./agents.ts";
 
 const WARNING = { slow: true, unchecked: 0, most: null, lastAt: null };
 
@@ -29,17 +29,19 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
     },
     "docs.list": ({ after }) =>
       after
-        ? { items: [docCard("second", "claude")], next: null }
+        ? { items: [docCard("second", "claude")], apart: [], next: null }
         : {
             items: [
               docCard("first", "mine"),
               docCard("old", "mine", { archived: true }),
               docCard("page", "mine", { pageOf: "first" }),
             ],
+            apart: [],
             next: "d2",
           },
     "agents.setSync": { answer: "done" },
     "agents.runSync": { answer: "done" },
+    "mirror.list": { items: [], next: null },
     "agents.openImport": { answer: "done", brought: 0 },
     "agents.createRule": created,
     "agents.createSkill": created,
@@ -56,12 +58,13 @@ export const shown = (mine: Mine) => told(mine).length;
 interface How {
   readonly answers?: Answers;
   readonly without?: readonly string[];
+  readonly founds?: boolean;
 }
 
 /** The page behind the sidebar, open and done with what it does on opening. */
-export async function sidebar(t: TestContext, { answers, without }: How = {}) {
+export async function sidebar(t: TestContext, { answers, without, founds }: How = {}) {
   const held: Held = { made: "new-doc" };
-  const mine = await tisty(t, { without, answers: { ...sidebarAnswers(held), ...answers } });
+  const mine = await tisty(t, { without: lacking(without, founds), answers: { ...sidebarAnswers(held), ...answers } });
   const page: Frame = await opens(mine, "index.html");
   await quiet(mine);
   return {

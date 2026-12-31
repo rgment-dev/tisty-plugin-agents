@@ -47,7 +47,8 @@ function row({ copy }: AgentBackup, path: string, { act, redraw }: With) {
 export function keptCopies(path: string, tools: With) {
   const list = made("ul", { className: "kept" });
   const rows = each(
-    ({ copy }: AgentBackup) => String(copy),
+    // Its number goes to another copy when the oldest is let go.
+    ({ copy, savedAt, bytes }: AgentBackup) => JSON.stringify([copy, savedAt, bytes]),
     (one) => row(one, path, tools),
   );
   return (kept: AgentPlace, now: Now): HTMLElement => {

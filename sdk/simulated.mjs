@@ -61,7 +61,7 @@ export const ANSWERS = {
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },
-  "permissions.check": { lacks: null },
+  "permissions.check": { lacks: null, assistants: null },
   "docs.update": WRITTEN,
   "docs.append": WRITTEN,
   "docs.addEntry": WRITTEN,
@@ -70,7 +70,7 @@ export const ANSWERS = {
   "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "docs.updateEntry": WRITTEN,
   "docs.deleteEntry": { answer: "done", print: "0".repeat(64) },
-  "permissions.ask": { lacks: null },
+  "permissions.ask": { lacks: null, assistants: null },
   "linked.list": { items: [], more: false },
   "linked.check": { items: [], next: null },
   "linked.ask": { answer: "done", approved: [] },
@@ -430,7 +430,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (over) return { ok: false, ...over };
   if (method === "block.update" && answers["block.get"]?.asks) return { ...no("unfit"), data: COMES_WITH.unfit };
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
-  const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
+  const answer = Object.hasOwn(answers, method) ? answers[method] : method.startsWith("live.") ? null : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
   try {
     const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "", settings: added(told.contributes, "settings") }) : answer;
@@ -440,6 +440,18 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return error instanceof Refused ? { ...no(error.message), data: error.data } : no("failed");
   }
 };
+
+/// The first answer of what live.watch names. It is asked for as any call, so what opens that one is asked for too.
+export async function watched(answered, entry, { method, args = {} }, page) {
+  const call = { method, args, refused: null };
+  if (typeof method !== "string" || !RULES.watched.includes(method)) return { call: null, said: { ok: false, error: "unfit" } };
+  const said = await answered(entry, method, args, () => {}, page);
+  // Every page comes at once, so none is asked for apart.
+  if (said.error !== "denied" && args?.after != null) return { call: null, said: { ok: false, error: "invalid", data: { field: "after" } } };
+  if (said.ok) return { call, said };
+  if (said.error === "unknown") return { call: null, said: { ok: false, error: "unfit" } };
+  return { call: { ...call, refused: said.error }, said };
+}
 
 const saidOf = (error) => `What Tisty says of ${error}, in the language of the person.`;
 
@@ -467,13 +479,29 @@ export async function simulated({ built, told, without = [], answers = {}, langu
   }
 
   const answered = answering({ told, granted, answers, broken });
+  let watches = 0;
+  const watching = [];
 
   const taken = async (page, entry, kind, { id, method, args }) => {
     const call = { method, args: null, refused: null };
     calls.push(call);
-    const said = await answered(entry, method, args, (read) => (call.args = read), kind);
+    let said = await answered(entry, method, args, (read) => (call.args = read), kind);
+    let first = null;
+    if (method === "live.watch" && said.ok) {
+      const { call: looked, said: now } = await watched(answered, entry, args, kind);
+      if (looked) calls.push(looked);
+      if (now.ok) first = { watch: `w-${++watches}`, kind: "whole", value: now.value };
+      said = now.ok ? { ok: true, value: { watch: first.watch } } : now;
+    }
+    if (method === "live.drop" && said.ok) {
+      const at = watching.findIndex((one) => one.watch === args.watch);
+      if (at >= 0) watching.splice(at, 1);
+    }
     if (!said.ok) call.refused = said.error;
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
+    if (!first) return;
+    await page.evaluate((what) => void window.tisty.ask("live.changed", what), first);
+    watching.push({ page, watch: first.watch, method: args.method, args: args.args ?? {} });
   };
 
   const hearing = async (page, entry, kind) => {
@@ -489,6 +517,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
+    await page.addInitScript(landsNowhere);
     if (measured) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     const said = new Set();
     page.on("console", (one) => one.type() === "error" && said.add(one.text()));
@@ -529,7 +558,22 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     }
     if (broken.length > 0) throw broken[0];
   };
-  return { open, close, calls, scripts };
+  return { open, close, calls, scripts, watching };
+}
+
+// On Windows the window of Tisty takes what is let go of over it, to receive files, so what a page drags never lands on it.
+function landsNowhere() {
+  for (const name of ["dragenter", "dragover", "dragleave", "drop"]) {
+    addEventListener(
+      name,
+      (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+      },
+      true,
+    );
+  }
 }
 
 /// Looks again until it is so: what a page asks of Tisty, or draws, comes a moment after what set it off.
@@ -594,6 +638,13 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
       return one.frame;
     },
     ask: (view, method, args = null) => reply(views.get(view), method, args),
+    change: async (view, method, value, { kind = "whole", args = {} } = {}) => {
+      const one = views.get(view);
+      const isIt = (of) => of.page === one.page && of.method === method && Object.entries(args).every(([key, is]) => JSON.stringify(of.args[key]) === JSON.stringify(is));
+      // Only once it has the first answer, or that one would come after and undo this.
+      await eventually(() => mine.watching.some(isIt), `the page watches ${method}`);
+      await reply(one, "live.changed", { watch: mine.watching.findLast(isIt).watch, kind, value });
+    },
     command: async (command, on = {}) => {
       return (await reply(await main(), "command.run", { ...on, command })).ok;
     },

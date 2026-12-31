@@ -1,8 +1,8 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDraft, AgentRow, AgentsState, DocCard } from "tisty-api";
+import type { AgentDraft, AgentRow, AgentsState, DocListed } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, nap, opens, quiet, row, state, type World } from "./agents.ts";
+import { docCard, eventually, folder, lacking, nap, opens, quiet, row, state, type World } from "./agents.ts";
 import { HOOK_AGENTS } from "./answered.ts";
 
 export const AGENTS = [
@@ -22,7 +22,7 @@ export const FOLDERS = [
   folder("claude", "home", "Claude"),
 ];
 
-export const paper = (id: string, inside: string, over: Partial<DocCard> = {}) =>
+export const paper = (id: string, inside: string, over: Partial<DocListed> = {}) =>
   docCard(id, inside, { title: id, changedAt: null, ...over });
 
 export const skillRow = (name: string, over: Partial<AgentRow> = {}) =>
@@ -37,9 +37,9 @@ export const DRAFT: AgentDraft = {
   via: "claude-code",
 };
 
-export const holding = (rows: readonly AgentRow[], docs: readonly DocCard[]) => ({
+export const holding = (rows: readonly AgentRow[], docs: readonly DocListed[]) => ({
   "agents.list": { items: rows, next: null },
-  "docs.list": { items: docs, next: null },
+  "docs.list": { items: docs, apart: [], next: null },
 });
 
 // It shows before it looks at its documents one at a time.
@@ -49,6 +49,7 @@ const ROOM = { width: "900px", height: "1600px" };
 
 interface How {
   readonly without?: readonly string[];
+  readonly founds?: boolean;
   /** The window of its own it opens at. */
   readonly open?: string;
 }
@@ -57,13 +58,13 @@ interface How {
 export async function folderPage(
   t: TestContext,
   answers: Answers = {},
-  { without, open }: How = {},
+  { without, founds, open }: How = {},
 ) {
   const told: { answer: World["answer"] } = { answer: "done" };
   const made = () => ({ answer: told.answer, id: "made" });
   const done = () => ({ answer: told.answer });
   const mine: Mine = await tisty(t, {
-    without,
+    without: lacking(without, founds),
     answers: {
       "agents.check": CHECKED,
       "docs.listFolders": { items: FOLDERS, next: null },
@@ -78,6 +79,7 @@ export async function folderPage(
       "agents.resolveShort": done,
       "agents.setSync": done,
       "agents.runSync": done,
+      "mirror.list": { items: [], next: null },
       "ui.open": null,
       ...answers,
     },

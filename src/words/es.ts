@@ -297,6 +297,8 @@ export const es: Words = {
   agentOnlyEndings: "Las líneas dicen lo mismo: solo cambian los finales de línea.",
   agentChoiceShut:
     "Este documento está bloqueado o archivado. Desbloquéalo o recupéralo para aprobar o descartar.",
+  agentAllowSee: "Ver cambios y copias",
+  agentAllowHooks: "Ver dónde corre",
   agentChoiceDenied:
     "Agentes no tiene permiso para comparar archivos ni para decidir. Dáselo en Configuración › Complementos.",
   agentApproveAlso:
@@ -397,6 +399,10 @@ export const es: Words = {
   anAssistant: "un agente",
   whyLate: "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   whyLost: "No se pudo hacer, y no cambió nada",
+  roundLeft: "Hay archivos que esperan tu decisión. Abre sus documentos y elige qué lado queda.",
+  whyPausedByThem: "Pausaste esto en los ajustes de Tisty, así que solo se reanuda desde ahí.",
+  whyUnasked:
+    "Ya dijiste que no a esto, así que Tisty no te volvió a preguntar. Para que lo haga, elige «Buscar de nuevo» en el menú de la carpeta AGENTS, o cierra Tisty y ábrelo otra vez",
   agentOriginalScript:
     "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   agentCopyFirst: "el original, antes de Tisty",

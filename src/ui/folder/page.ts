@@ -6,7 +6,7 @@ import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
 import { type Folding, folding } from "../folding.ts";
 import { glyph } from "../icons.ts";
-import { button, unread } from "../parts.ts";
+import { button, linked, unread } from "../parts.ts";
 import { shelves } from "./shelves.ts";
 import { reviewShort } from "./short.ts";
 import { syncing } from "./syncing.ts";
@@ -79,21 +79,22 @@ function idle({ act }: Tools) {
   const rows = each(
     ({ id }: AgentRow) => id,
     ({ id }) => {
-      const open = button("link", () => act.openDoc(id));
-      const one = made("li", {}, open.one);
-      return ({ label }: AgentRow): HTMLElement => {
-        open.draw({ label });
+      const name = linked(() => act.openDoc(id));
+      const one = made("li");
+      return ({ label }: AgentRow, { rights }: FolderNow): HTMLElement => {
+        place(one, [name(label, rights.open)]);
         return one;
       };
     },
   );
   const list = made("ul", { className: "idle" });
   const one = made("section", { className: "shelf", id: IDLE }, title, list);
-  return ({ read, words }: FolderNow): HTMLElement | null => {
+  return (now: FolderNow): HTMLElement | null => {
+    const { read, words } = now;
     const all = idleSkills(read);
     if (all.length === 0) return null;
     say(title, words.perCount("skillsUnused", all.length));
-    place(list, rows(all));
+    place(list, rows(all, now));
     return one;
   };
 }

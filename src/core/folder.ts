@@ -15,6 +15,7 @@ import type {
   SkillReader,
   SkillShort,
 } from "tisty-api";
+import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { meterFor } from "./skill-use.ts";
@@ -59,6 +60,8 @@ export interface FolderRead {
   readonly unasked: readonly SkillReader[];
   readonly meters: AgentsMeters | null;
   readonly hookAgents: readonly HookAgent[];
+  /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
+  readonly kept: Mirrored | null;
 }
 
 export const stillShort = (all: readonly SkillShort[]): readonly SkillShort[] =>

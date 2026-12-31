@@ -13,6 +13,56 @@ const { contributes, permissions } = JSON.parse(read("manifest.json"));
 const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
+const GIVEN = [
+  "agents.hooks",
+  "agents.import",
+  "agents.read",
+  "agents.resolve",
+  "agents.write",
+  "docs.locked",
+  "docs.read",
+  "events.hear",
+  "mcp.guide",
+  "platform.wsl",
+  "ui.bars",
+  "ui.cards",
+  "ui.commands",
+  "ui.copy",
+  "ui.open",
+  "ui.trees",
+];
+// What Tisty takes as given by whoever had given those: it asks for any other, and the plugin stays closed until then.
+const CARRIED = [
+  "files.read",
+  "mirror.obeyed",
+  "mirror.runnable",
+  "processes.keep",
+  "store.own",
+];
+// These too, but only for the AGENTS folder: for all of Tisty they are asked for anew.
+const CARRIED_IN_AGENTS = [
+  "activity.read",
+  "docs.add",
+  "docs.organize",
+  "history.read",
+  "history.restore",
+  "mirror.in",
+  "mirror.out",
+  "reviews.read",
+];
+
+interface Asked {
+  readonly id: string;
+  readonly root?: string;
+}
+
+const askedAnew = (all: readonly Asked[]): Asked[] =>
+  all.filter(({ id, root }) =>
+    CARRIED_IN_AGENTS.includes(id)
+      ? root !== "agents"
+      : !GIVEN.includes(id) && !CARRIED.includes(id),
+  );
+
 const KINDS = ["rule", "skill", "hook"] as const;
 const THEIRS = [
   row("their-rule", { everyone: false }),
@@ -105,6 +155,16 @@ describe("what the manifest declares", () => {
   it("tells as much as Tisty takes at once, and no more", () => {
     const { tree_rows, tree_bytes, tree_levels } = JSON.parse(read("sdk/rules.json")).limits;
     assert.deepEqual([MOST_ROWS, MOST_BYTES, MOST_LEVELS], [tree_rows, tree_bytes, tree_levels]);
+  });
+
+  it("asks for nothing that would have the person answer again as it is updated", () => {
+    assert.deepStrictEqual(askedAnew(permissions), []);
+    const all = [...CARRIED, ...CARRIED_IN_AGENTS].map((id) => ({ id }));
+    assert.deepStrictEqual(ids(askedAnew(all)), CARRIED_IN_AGENTS);
+    assert.deepStrictEqual(askedAnew(all.map((one) => ({ ...one, root: "agents" }))), []);
+    assert.deepStrictEqual(ids(askedAnew([{ id: "processes.run", root: "agents" }])), [
+      "processes.run",
+    ]);
   });
 
   it("leaves to the person whether locked documents are read", () => {

@@ -296,6 +296,8 @@ export const en = {
   agentOnlyEndings: "The lines say the same: only the line endings change.",
   agentChoiceShut:
     "This document is locked or in the archive. Unlock it or bring it back to approve or discard.",
+  agentAllowSee: "See changes and copies",
+  agentAllowHooks: "See where it runs",
   agentChoiceDenied:
     "Agents has no permission to compare files or to decide. Give it in Settings › Plugins.",
   agentApproveAlso:
@@ -395,6 +397,10 @@ export const en = {
   anAssistant: "an agent",
   whyLate: "Tisty took too long to answer. Look before you do it again",
   whyLost: "It could not be done, and nothing changed",
+  roundLeft: "Some files wait for you to decide. Open their documents and choose which side stays.",
+  whyPausedByThem: "You paused this in Tisty's settings, so it only goes on from there.",
+  whyUnasked:
+    "You already said no to this, so Tisty did not ask you again. To have it ask, choose «Look again» in the menu of the AGENTS folder, or close Tisty and open it again",
   agentOriginalScript:
     "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   agentCopyFirst: "the original, before Tisty",

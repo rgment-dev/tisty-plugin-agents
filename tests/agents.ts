@@ -68,6 +68,8 @@ export const readOf = (text: string): DocRead => ({
   body: { text, cut: false },
   next: null,
   ideasFlagged: [],
+  fields: {},
+  wordsFields: null,
 });
 
 export const answersOf = (world: World): Answers => {
@@ -86,6 +88,7 @@ export const answersOf = (world: World): Answers => {
     "agents.keep": done,
     "agents.addLead": done,
     "agents.setHere": done,
+    "mirror.list": { items: [], next: null },
     "agents.moveSkill": done,
     "agents.setHook": done,
     "agents.setHookEntry": done,
@@ -103,6 +106,16 @@ export const answersOf = (world: World): Answers => {
 };
 
 export const nap = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+// A person takes at least this long to read a question and turn it down.
+export const READ_MS = 450;
+export const turnedDown = async () => {
+  await nap(READ_MS);
+  return { answer: "declined" as const };
+};
+
+/** What a page says when Tisty answers no without asking. */
+export const UNASKED = /You already said no to this, so Tisty did not ask you again/;
 
 /** What a page does comes a moment after what set it off: it is looked at again until it is so. */
 export async function eventually(isSo: () => boolean | Promise<boolean>, what: string) {
@@ -192,7 +205,14 @@ export const saying = (frame: Frame, said: string | null) =>
     };
   }, said);
 
+const FOUNDS = ["docs.add", "docs.organize"];
+/** What is not given: the general calls that make and move documents go with these two, and without them it asks as before. */
+export const lacking = (without: readonly string[] = [], founds = false): readonly string[] =>
+  founds ? without : [...without, ...FOUNDS];
+
 export interface How {
+  /** Whether it may make and move documents with the calls any plugin has. */
+  readonly founds?: boolean;
   readonly answers?: Answers | ((world: World) => Answers);
   readonly without?: readonly string[];
   readonly language?: string;
@@ -202,10 +222,10 @@ export interface How {
 
 export async function card(t: TestContext, over: Partial<World> = {}, how: How = {}) {
   const world = worldOf(over);
-  const { language, without, locked = false, rowsAbove = false } = how;
+  const { language, without, founds, locked = false, rowsAbove = false } = how;
   const mine = await tisty(t, {
     language,
-    without,
+    without: lacking(without, founds),
     answers: {
       ...answersOf(world),
       ...(typeof how.answers === "function" ? how.answers(world) : how.answers),

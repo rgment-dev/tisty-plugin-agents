@@ -5,6 +5,7 @@ import { faultsOf } from "../core/skill-head.ts";
 import { isUnfitForAll, theirsOf } from "../core/standing.ts";
 import type { Speech } from "../words/index.ts";
 import type { Actions, Now, With } from "./actions.ts";
+import { allowing } from "./allowing.ts";
 import { copying } from "./copying.ts";
 import { facts } from "./facts.ts";
 import { focusIn } from "./focus.ts";
@@ -55,6 +56,7 @@ function body(tools: With) {
     return ([one, now]) => draw(one, now);
   });
   const mending = repair(tools);
+  const allows = allowing(tools);
   const own = each(
     ({ theirs: at, path }: AgentPlace) => at?.unit ?? path,
     () => theirs(tools),
@@ -123,6 +125,7 @@ function body(tools: With) {
       waiting.length > 0 ? held : null,
       ...leads(inState("unled"), now),
       changed(differ.length > 0 ? [differ, now] : null),
+      allows(now),
       mending(now),
       ...own(theirsOf(doc.places), now),
       isUnfitForAll(doc) ? unfit : null,

@@ -1,8 +1,8 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.14",
-  "api": "1.0.0",
+  "version": "0.6.0",
+  "api": "1.1.0",
   "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
   "icon": "robot",
   "categories": ["agents", "developers"],
@@ -14,7 +14,7 @@
   },
   "repository": "https://github.com/rgment-dev/tisty-plugin-agents",
   "license": "MIT AND LicenseRef-ART-1.0",
-  "tisty": ">=1.61.0",
+  "tisty": ">=1.62.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {
@@ -29,23 +29,70 @@
       "why": "Show your locked rules, skills, hooks and memory too, without changing them."
     },
     {
+      "id": "docs.add",
+      "required": false,
+      "root": "agents",
+      "why": "Make rules, skills and hooks, and copy a rule at the end of another, once you read it whole and say yes."
+    },
+    {
+      "id": "docs.organize",
+      "required": false,
+      "root": "agents",
+      "why": "Change whom a skill is for and what its header says, once you see what changes and say yes."
+    },
+    {
       "id": "agents.read",
       "required": true,
       "why": "Show how your rules, skills, hooks and memory stand on this computer, and how much your skills and hooks are used."
     },
     {
       "id": "agents.resolve",
-      "required": true,
+      "required": false,
       "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
     },
     {
+      "id": "reviews.read",
+      "required": false,
+      "root": "agents",
+      "why": "Open the window where you decide on a change an assistant proposes to a rule or a skill."
+    },
+    {
+      "id": "history.read",
+      "required": false,
+      "root": "agents",
+      "why": "Show the copies kept of your rules' and skills' files each time they were written over."
+    },
+    {
+      "id": "history.restore",
+      "required": false,
+      "root": "agents",
+      "why": "Put one of those copies back in its file, once you see what changes and say yes."
+    },
+    {
+      "id": "mirror.out",
+      "required": false,
+      "root": "agents",
+      "why": "Write your rules and skills to your assistants' files and keep them up to date, once you say yes to each place."
+    },
+    {
+      "id": "mirror.obeyed",
+      "required": false,
+      "why": "Write to the files your assistants read and obey, such as CLAUDE.md or AGENTS.md."
+    },
+    {
+      "id": "mirror.in",
+      "required": false,
+      "root": "agents",
+      "why": "Bring to your documents what changes in your assistants' files, once you say yes."
+    },
+    {
       "id": "agents.write",
-      "required": true,
+      "required": false,
       "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",
-      "required": true,
+      "required": false,
       "why": "Make hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
     },
     {
@@ -60,49 +107,49 @@
     },
     {
       "id": "ui.trees",
-      "required": true,
+      "required": false,
       "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory, and the page you see when you open it."
     },
     {
       "id": "ui.cards",
-      "required": true,
+      "required": false,
       "why": "Show over each file whom it reaches and what you can do with it."
     },
     {
       "id": "ui.commands",
-      "required": true,
+      "required": false,
       "why": "Make a new rule, skill or hook from the sidebar, and run what the menu of the folder offers."
     },
     {
       "id": "ui.bars",
-      "required": true,
+      "required": false,
       "why": "Add to the menu of the AGENTS folder what syncs, pauses or brings the files of your assistants."
     },
     {
       "id": "ui.open",
-      "required": true,
+      "required": false,
       "why": "Open what you just made, the rule that was already there, the earlier versions of a file, the page of the folder or the settings of your assistants."
     },
     {
       "id": "ui.copy",
-      "required": true,
+      "required": false,
       "why": "Copy the path of a file, the link to a document, or a rule's words to paste them in Cursor."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "docs",
       "why": "Keep the sidebar up to date when a document changes."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "sync",
       "why": "Keep the sidebar up to date when something comes from another computer."
     },
     {
       "id": "mcp.guide",
-      "required": true,
+      "required": false,
       "why": "Explain to assistants how the AGENTS folder works."
     }
   ],

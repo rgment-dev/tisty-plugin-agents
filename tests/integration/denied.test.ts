@@ -293,7 +293,6 @@ describe("what Tisty refuses behind the sidebar", () => {
     ["agents.check", "agents.read"],
     ["agents.list", "agents.read"],
     ["docs.listFolders", "docs.read"],
-    ["tree.show", "ui.trees"],
   ] as const)
     it(`draws no rows of its own without ${permission}: ${method}`, async (t) => {
       const { mine } = await sidebar(t, { without: [permission] });

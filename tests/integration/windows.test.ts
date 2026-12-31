@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import { becomes, called, count, offered, quiet, radio, says, sent } from "../agents.ts";
+import { becomes, called, count, offered, quiet, radio, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 
@@ -349,6 +349,14 @@ describe("the window that brings a hook", () => {
     assert.deepEqual(sent(page.mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
     assert.equal(await open(page.frame), 0);
     assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
+  });
+
+  it("says that Tisty no longer asks for one they already declined", async (t) => {
+    const page = await foundWindow(t, two);
+    page.told.answer = "declined";
+    await made(page, "Bring it");
+    assert.match(await page.frame.locator("dialog [role=alert]").innerText(), UNASKED);
+    assert.equal(await open(page.frame), 1);
   });
 
   it("stays as it was when they decline", async (t) => {

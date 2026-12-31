@@ -6,7 +6,7 @@ import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Folding } from "../folding.ts";
 import { notice } from "../notice.ts";
-import { button, unread } from "../parts.ts";
+import { button, linked, unread } from "../parts.ts";
 import { shortSkills } from "./short.ts";
 
 const NAMED: Record<Exclude<AgentDraft["kind"], "memory">, Word> = {
@@ -64,7 +64,7 @@ function unaskedReaders({ act }: FolderWith) {
   const one = made("p", { className: "files-waiting" });
   return (now: FolderNow): HTMLElement | null => {
     const { unasked } = now.read;
-    if (unasked.length === 0) return null;
+    if (unasked.length === 0 || !now.rights.open) return null;
     place(one, rows(unasked, now));
     return one;
   };
@@ -82,12 +82,13 @@ function awaiting({ act }: FolderWith) {
   const rows = each(
     ({ id }: Awaiting) => id,
     ({ id }) => {
-      const open = button("link", () => act.openDoc(id));
-      return ({ label }: Awaiting) => open.draw({ label });
+      const open = linked(() => act.openDoc(id));
+      return ({ label }: Awaiting, { rights }: FolderNow) => open(label, rights.open);
     },
   );
   const one = made("p", { className: "files-waiting" });
-  return (why: Why, { awaited, words }: FolderNow): HTMLElement | null => {
+  return (why: Why, now: FolderNow): HTMLElement | null => {
+    const { awaited, words } = now;
     const docs = (awaited?.docs ?? []).filter((each) => each.whys.includes(why));
     if (docs.length === 0) return null;
     say(
@@ -96,7 +97,7 @@ function awaiting({ act }: FolderWith) {
         ? words.perCount("agentOutsideSaid", filesChanged(docs))
         : words.t(LEAD[why]),
     );
-    place(one, [said, ...rows(docs)]);
+    place(one, [said, ...rows(docs, now)]);
     return one;
   };
 }

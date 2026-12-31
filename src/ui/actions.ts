@@ -12,6 +12,7 @@ import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
+import type { Used } from "../core/used.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Folding } from "./folding.ts";
 
@@ -21,6 +22,8 @@ import type { Folding } from "./folding.ts";
  */
 export interface Actions {
   retry(): void;
+  /** Asks the person for what the card needs to show more. */
+  allow(what: Used): void;
   addLead(): Promise<boolean>;
   bringIn(path: string): Promise<boolean>;
   /** Writes over each of these files what Tisty has, one question of Tisty after another, until one is a no: gives the done. */

@@ -242,7 +242,7 @@ describe("a page that cannot be read", () => {
         "agents.check": CHECKED,
         "agents.list": { items: [], next: null },
         "docs.listFolders": { items: FOLDERS, next: null },
-        "docs.list": { items: [], next: null },
+        "docs.list": { items: [], apart: [], next: null },
       }[method];
       const { mine, frame, press } = await folderPage(t, {
         [method]: () => (shut ? no() : then),

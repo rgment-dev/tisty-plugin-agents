@@ -3,11 +3,17 @@ import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
-import { bringHook, hooksFound, makeHook, makeSkill, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { giveShort, type Known, makeHook, makeSkill, moveSkill } from "./api/founding.ts";
+import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
+import { allowed, NotGiven } from "./api/permissions.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
 import { ASKS, type Asks, IDLE, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
+import type { Mirrored } from "./core/mirrors.ts";
+import { heard, Unasked } from "./core/unasked.ts";
+import type { Used } from "./core/used.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
 import { openFolder } from "./ui/folder/page.ts";
@@ -21,7 +27,6 @@ interface Page {
   read: FolderRead | null;
   /** The documents that wait for the person, or null until they are looked at. */
   awaited: Awaited | null;
-  rights: FolderRights;
   busy: boolean;
   asks: Asks | null;
   found: readonly FoundHook[] | null;
@@ -38,18 +43,30 @@ interface Page {
 interface Made {
   readonly answer: Answer;
   readonly id?: string | null;
+  readonly leaves?: boolean;
 }
 
 const words = () => wordsIn(document.documentElement.lang);
-const said = (why: unknown): string =>
-  saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+const said = (why: unknown): string => {
+  if (why instanceof Unasked) return words().t("whyUnasked");
+  if (why instanceof PausedByThem) return words().t("whyPausedByThem");
+  return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+};
 
-const rightsOf = (granted: readonly string[]): FolderRights => ({
-  write: granted.includes("agents.write"),
-  hooks: granted.includes("agents.hooks"),
-  open: granted.includes("ui.open"),
-  bring: granted.includes("agents.import"),
+const rightsOf = (may: (permission: string) => boolean): FolderRights => ({
+  write: may("agents.write"),
+  hooks: may("agents.hooks"),
+  open: may("ui.open"),
+  bring: may("agents.import"),
 });
+
+/** What each window needs to do what it is for: asked for before the person writes anything in it. */
+const NEEDS: Partial<Record<Asks, Used>> = {
+  skill: "agents.write",
+  "skill-here": "agents.write",
+  hook: "agents.hooks",
+  found: "agents.hooks",
+};
 
 async function planOf(name: string, to: AgentWhom): Promise<Plan> {
   try {
@@ -63,7 +80,6 @@ export async function start(into: HTMLElement): Promise<void> {
   const page: Page = {
     read: null,
     awaited: null,
-    rights: rightsOf([]),
     busy: false,
     asks: null,
     found: null,
@@ -72,6 +88,7 @@ export async function start(into: HTMLElement): Promise<void> {
     tries: 0,
     goesToIdle: false,
   };
+  const allows = allowed(() => draw());
   const plans = asking(planOf, () => draw());
   // It goes through every document, so one under way is let end: started over at each change, it might never say anything.
   const looksAtDocs = oneAtATime(async () => {
@@ -84,7 +101,10 @@ export async function start(into: HTMLElement): Promise<void> {
     tell(await readAwaited(page.read, page.awaited, tell));
   });
   const reads = latest(
-    readFolder,
+    async () => {
+      await allows.ready;
+      return readFolder(allows.has);
+    },
     (read) => {
       page.read = read;
       page.unread = null;
@@ -106,28 +126,44 @@ export async function start(into: HTMLElement): Promise<void> {
     (why) => refuse(why),
   );
   const refuse = (why: unknown) => {
-    page.refused = said(why);
+    page.refused = why instanceof NotGiven ? null : said(why);
     draw();
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
-  const ask = async (question: Promise<Made | null>): Promise<boolean> => {
+  const ask = async (question: Promise<Made>): Promise<boolean> => {
     page.refused = null;
     page.busy = true;
     draw();
     try {
-      const made = await question;
-      const isDone = made?.answer === "done";
+      const made = await heard(question);
+      const isDone = made.answer === "done";
       if (isDone) page.asks = null;
       await reads();
       showTree();
-      if (isDone && made.id) await openDoc(made.id).catch(() => undefined);
+      if (made.leaves) page.refused = words().t("roundLeft");
+      const { id } = made;
+      if (isDone && id) await allows.using("ui.open", () => openDoc(id)).catch(() => undefined);
       return isDone;
     } catch (why) {
-      page.refused = said(why);
+      refuse(why);
       return false;
     } finally {
       page.busy = false;
       draw();
+    }
+  };
+  // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
+  const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
+    doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
+  const syncs = () => withKept(agents.runSync);
+  const known = (): Known => ({ has: allows.has, rows: page.read?.rows });
+  // One place goes after another, so what was done before one failed is told too.
+  const turned = async (on: boolean, agent?: string) => {
+    try {
+      return await withKept((kept) => agents.setSync(on, agent, kept));
+    } catch (why) {
+      await reads();
+      throw why;
     }
   };
   const act: FolderActions = {
@@ -138,6 +174,11 @@ export async function start(into: HTMLElement): Promise<void> {
       void reads();
     },
     ask(what) {
+      const needs = what && NEEDS[what];
+      if (needs && allows.asks(needs)) {
+        void allows.using(needs, async () => act.ask(what)).catch(refuse);
+        return;
+      }
       page.asks = what;
       page.refused = null;
       page.found = null;
@@ -145,18 +186,22 @@ export async function start(into: HTMLElement): Promise<void> {
       draw();
       if (what === "found") void looks();
     },
-    openDoc: (id) => void openDoc(id).catch(refuse),
-    openImport: () => void ask(agents.openImport()),
-    lookAgain: () => void ask(page.rights.bring ? agents.lookAgain() : agents.runSync()),
-    openSettings: () => void openAgentsSettings().catch(refuse),
-    makeSkill: (asked, everyone) => ask(makeSkill(asked, everyone)),
-    makeHook: (asked) => ask(makeHook(asked)),
-    bringHook: (key) => ask(bringHook(key)),
-    runSync: () => void ask(agents.runSync()),
-    resolveShort: (ids, answer) => void ask(agents.resolveShort(ids, answer)),
-    setSync: (on, agent) => void ask(agents.setSync(on, agent)),
-    giveAll: (id) => void ask(agents.moveSkill(id, "global")),
-    resolveDraft: (draft, leaning) => void ask(agents.resolveDraft(draft, leaning)),
+    openDoc: (id) => void allows.using("ui.open", () => openDoc(id)).catch(refuse),
+    openImport: () => void ask(allows.using("agents.import", agents.openImport)),
+    lookAgain: () => void ask(
+        allows.may("agents.import")
+          ? allows.using("agents.import", agents.lookAgain)
+          : allows.using("agents.write", syncs),
+      ),
+    openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
+    makeSkill: (asked, everyone) => ask(allows.using("agents.write", () => makeSkill(asked, everyone, known()))),
+    makeHook: (asked) => ask(allows.using("agents.hooks", () => makeHook(asked, known()))),
+    bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
+    runSync: () => void ask(allows.using("agents.write", syncs)),
+    resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => answer === "give" ? giveShort(ids, known()) : agents.resolveShort(ids, answer))),
+    setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
+    giveAll: (id) => void ask(allows.using("agents.write", () => moveSkill(id, "global", known()))),
+    resolveDraft: (draft, leaning) => void ask(allows.using("agents.write", () => agents.resolveDraft(draft, leaning))),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
       void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);
@@ -167,7 +212,8 @@ export async function start(into: HTMLElement): Promise<void> {
     const { read, refused, unread } = page;
     const draftsUnread = read?.draftsFailed === undefined ? null : said(read.draftsFailed);
     const trouble = refused ?? unread;
-    show({ ...page, draftsUnread, trouble, plan: plans.of(PLAN), words: words() });
+    const rights = rightsOf(allows.may);
+    show({ ...page, rights, draftsUnread, trouble, plan: plans.of(PLAN), words: words() });
     if (!read || !page.goesToIdle) return;
     page.goesToIdle = false;
     into.querySelector(`#${IDLE}`)?.scrollIntoView({ block: "center" });
@@ -184,7 +230,7 @@ export async function start(into: HTMLElement): Promise<void> {
     void reads();
   });
   const told = await hello;
-  page.rights = rightsOf(told.permissions);
+  await allows.looked;
   opened(told.folder?.open);
   await reads();
 }

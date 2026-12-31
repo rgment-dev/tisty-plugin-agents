@@ -4,6 +4,7 @@ import { reachOf, wroteOf } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
 import type { Counted, Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
+import { shutSaid } from "./allowing.ts";
 import { type Change, notice, type Told } from "./notice.ts";
 import { fileSaid } from "./saying/places.ts";
 
@@ -154,7 +155,7 @@ export function outside({ act, fold, redraw }: With) {
   };
 
   return (changed: readonly AgentPlace[], now: Now): HTMLElement => {
-    const { read, rights, compared, words } = now;
+    const { read, compared, words } = now;
     const versions = versionsOf(read.doc, changed, (path) => compared(path)?.answer ?? null);
     const leads = versions.map((one) => leadOf(one, now));
     const isShared = versions.length > 1 && new Set(leads).size === 1;
@@ -166,7 +167,7 @@ export function outside({ act, fold, redraw }: With) {
       title: titleOf(changed, words),
       at: when && stamped(words, when),
       warnings: [
-        ...(rights.choose ? [] : [words.t(rights.see ? "agentChoiceShut" : "agentChoiceDenied")]),
+        ...shutSaid(now),
         ...(back.length > 0 && left.length > 0
           ? [words.fill("agentDiscardHalted", listed(back), listed(left))]
           : []),

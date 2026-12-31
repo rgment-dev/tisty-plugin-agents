@@ -1,0 +1,1348 @@
+[
+ {
+  "system": "windows",
+  "agent": "claude-code",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "bye.sh",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "C:\\Program Files\\Tisty\\tisty.exe",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "claude-code",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "after.js",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "C:\\Program Files\\Tisty\\tisty.exe",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Write|Edit|MultiEdit|NotebookEdit)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "claude-code",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "hello.py",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "C:\\Program Files\\Tisty\\tisty.exe",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "claude-code",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "guard.sh",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "C:\\Program Files\\Tisty\\tisty.exe",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Bash|PowerShell)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "codex",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name bye.sh --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "codex",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name after.js --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^apply_patch$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "codex",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name hello.py --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "codex",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name guard.sh --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^Bash$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "copilot",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "agentStop"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "bye.sh",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "C:\\Program Files\\Tisty\\tisty.exe",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "copilot",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "postToolUse"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "after.js",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "C:\\Program Files\\Tisty\\tisty.exe",
+   "matcher": "^(create|edit|apply_patch|str_replace_editor)$",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "copilot",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "sessionStart"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "hello.py",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "C:\\Program Files\\Tisty\\tisty.exe",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "copilot",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "preToolUse"
+  ],
+  "item": {
+   "matcher": "^(bash|powershell)$",
+   "powershell": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name guard.sh --agent copilot; exit 0",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "cursor",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "stop"
+  ],
+  "item": {
+   "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name bye.sh --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "cursor",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "afterFileEdit"
+  ],
+  "item": {
+   "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name after.js --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "cursor",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "sessionStart"
+  ],
+  "item": {
+   "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name hello.py --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "cursor",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "beforeShellExecution"
+  ],
+  "item": {
+   "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name guard.sh --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "factory",
+  "name": "bye.sh",
+  "at": [
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name bye.sh --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "factory",
+  "name": "after.js",
+  "at": [
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name after.js --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Create|Edit|ApplyPatch)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "factory",
+  "name": "hello.py",
+  "at": [
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name hello.py --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "factory",
+  "name": "guard.sh",
+  "at": [
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name guard.sh --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^Execute$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "antigravity",
+  "name": "bye.sh",
+  "at": [
+   "tisty-bye.sh",
+   "Stop"
+  ],
+  "item": {
+   "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name bye.sh --agent antigravity",
+   "timeout": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "antigravity",
+  "name": "after.js",
+  "at": [
+   "tisty-after.js",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name after.js --agent antigravity",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "antigravity",
+  "name": "hello.py",
+  "at": [
+   "tisty-hello.py",
+   "SessionStart"
+  ],
+  "item": {
+   "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name hello.py --agent antigravity",
+   "timeout": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "antigravity",
+  "name": "guard.sh",
+  "at": [
+   "tisty-guard.sh",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name guard.sh --agent antigravity",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_command$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "gemini-cli",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "AfterAgent"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name bye.sh --agent gemini-cli",
+     "name": "tisty-bye.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "gemini-cli",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "AfterTool"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name after.js --agent gemini-cli",
+     "name": "tisty-after.js",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|replace)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "gemini-cli",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name hello.py --agent gemini-cli",
+     "name": "tisty-hello.py",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "gemini-cli",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "BeforeTool"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "& 'C:\\Program Files\\Tisty\\tisty.exe' run-hook --name guard.sh --agent gemini-cli",
+     "name": "tisty-guard.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_shell_command$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "qwen",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name bye.sh --agent qwen",
+     "name": "tisty-bye.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "qwen",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name after.js --agent qwen",
+     "name": "tisty-after.js",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|edit)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "qwen",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name hello.py --agent qwen",
+     "name": "tisty-hello.py",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "qwen",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name guard.sh --agent qwen",
+     "name": "tisty-guard.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_shell_command$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "devin",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name bye.sh --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "devin",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name after.js --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write|edit|apply_patch)$"
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "devin",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name hello.py --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "windows",
+  "agent": "devin",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "\"C:\\Program Files\\Tisty\\tisty.exe\" run-hook --name guard.sh --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^exec$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "claude-code",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "bye.sh",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "/opt/Tisty App/tisty",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "claude-code",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "after.js",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "/opt/Tisty App/tisty",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Write|Edit|MultiEdit|NotebookEdit)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "claude-code",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "hello.py",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "/opt/Tisty App/tisty",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "claude-code",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "args": [
+      "run-hook",
+      "--name",
+      "guard.sh",
+      "--agent",
+      "claude-code"
+     ],
+     "command": "/opt/Tisty App/tisty",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Bash|PowerShell)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "codex",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "codex",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^apply_patch$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "codex",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "codex",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent codex",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^Bash$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "copilot",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "agentStop"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "bye.sh",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "/opt/Tisty App/tisty",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "copilot",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "postToolUse"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "after.js",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "/opt/Tisty App/tisty",
+   "matcher": "^(create|edit|apply_patch|str_replace_editor)$",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "copilot",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "sessionStart"
+  ],
+  "item": {
+   "args": [
+    "run-hook",
+    "--name",
+    "hello.py",
+    "--agent",
+    "copilot"
+   ],
+   "exec": "/opt/Tisty App/tisty",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "copilot",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "preToolUse"
+  ],
+  "item": {
+   "bash": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent copilot || true",
+   "matcher": "^(bash|powershell)$",
+   "timeoutSec": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "cursor",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "stop"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "cursor",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "afterFileEdit"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "cursor",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "sessionStart"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "cursor",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "beforeShellExecution"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent cursor",
+   "timeout": 22
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "factory",
+  "name": "bye.sh",
+  "at": [
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "factory",
+  "name": "after.js",
+  "at": [
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(Create|Edit|ApplyPatch)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "factory",
+  "name": "hello.py",
+  "at": [
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "factory",
+  "name": "guard.sh",
+  "at": [
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent factory",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^Execute$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "antigravity",
+  "name": "bye.sh",
+  "at": [
+   "tisty-bye.sh",
+   "Stop"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent antigravity",
+   "timeout": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "antigravity",
+  "name": "after.js",
+  "at": [
+   "tisty-after.js",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent antigravity",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "antigravity",
+  "name": "hello.py",
+  "at": [
+   "tisty-hello.py",
+   "SessionStart"
+  ],
+  "item": {
+   "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent antigravity",
+   "timeout": 22,
+   "type": "command"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "antigravity",
+  "name": "guard.sh",
+  "at": [
+   "tisty-guard.sh",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent antigravity",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_command$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "gemini-cli",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "AfterAgent"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent gemini-cli",
+     "name": "tisty-bye.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "gemini-cli",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "AfterTool"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent gemini-cli",
+     "name": "tisty-after.js",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|replace)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "gemini-cli",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent gemini-cli",
+     "name": "tisty-hello.py",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "gemini-cli",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "BeforeTool"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent gemini-cli",
+     "name": "tisty-guard.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_shell_command$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "qwen",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent qwen",
+     "name": "tisty-bye.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "qwen",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent qwen",
+     "name": "tisty-after.js",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write_file|edit)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "qwen",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent qwen",
+     "name": "tisty-hello.py",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "qwen",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent qwen",
+     "name": "tisty-guard.sh",
+     "timeout": 22000,
+     "type": "command"
+    }
+   ],
+   "matcher": "^run_shell_command$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "devin",
+  "name": "bye.sh",
+  "at": [
+   "hooks",
+   "Stop"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name bye.sh --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "devin",
+  "name": "after.js",
+  "at": [
+   "hooks",
+   "PostToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name after.js --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^(write|edit|apply_patch)$"
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "devin",
+  "name": "hello.py",
+  "at": [
+   "hooks",
+   "SessionStart"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name hello.py --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ]
+  }
+ },
+ {
+  "system": "unix",
+  "agent": "devin",
+  "name": "guard.sh",
+  "at": [
+   "hooks",
+   "PreToolUse"
+  ],
+  "item": {
+   "hooks": [
+    {
+     "command": "'/opt/Tisty App/tisty' run-hook --name guard.sh --agent devin",
+     "timeout": 22,
+     "type": "command"
+    }
+   ],
+   "matcher": "^exec$"
+  }
+ }
+]

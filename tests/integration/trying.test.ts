@@ -14,7 +14,9 @@ import {
   says,
   sent,
   text,
+  turnedDown,
   type World,
+  UNASKED,
 } from "../agents.ts";
 
 const TRIED = {
@@ -62,11 +64,21 @@ describe("trying a hook once", () => {
     });
 
   it("tells nothing of a try the person declined", async (t) => {
-    const ran = { ...TRIED, code: null, tookMs: null, error: null };
-    const { frame, press } = await card(t, { shown, ran, answer: "declined" });
+    const run = async () => ({ ...TRIED, ...(await turnedDown()) });
+    const { frame, press } = await card(t, { shown }, { answers: { "agents.runHook": run } });
+    await press("Verify");
+    await press("Try it once");
+    await eventually(() => button(frame, "Try it once").isEnabled(), "it ends");
+    assert.equal(await count(frame, STATUS), 0);
+    assert.equal(await count(frame, "[role=alert]"), 0);
+  });
+
+  it("says that Tisty no longer asks for one they already declined", async (t) => {
+    const { frame, press } = await card(t, { shown, answer: "declined" });
     await press("Verify");
     await press("Try it once");
     assert.equal(await count(frame, STATUS), 0);
+    assert.match(await frame.locator("p[role=alert]").innerText(), UNASKED);
   });
 
   for (const [answer, told] of [
@@ -77,6 +89,10 @@ describe("trying a hook once", () => {
       let hold = false;
       let release = () => {};
       const answers = (world: World) => ({
+        "agents.runHook": async () => ({
+          ...TRIED,
+          ...(answer === "done" ? { answer } : await turnedDown()),
+        }),
         "agents.get": () =>
           hold
             ? new Promise<World["shown"]>((done) => {
@@ -84,7 +100,7 @@ describe("trying a hook once", () => {
               })
             : world.shown,
       });
-      const { mine, frame, press } = await card(t, { shown, ran: TRIED, answer }, { answers });
+      const { mine, frame, press } = await card(t, { shown }, { answers });
       await press("Verify");
       const reads = sent(mine, "agents.get").length;
       hold = true;
