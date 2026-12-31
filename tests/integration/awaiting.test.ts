@@ -490,8 +490,9 @@ describe("the page without a permission", () => {
   };
 
   for (const [permission, gone] of [
-    ["agents.write", ["New skill", "Look again", "Stop syncing", "Pause Claude", "Give it to all", "Approve"]],
-    ["agents.hooks", ["New hook"]],
+    ["docs.add", ["New skill"]],
+    ["agents.write", ["Look again", "Stop syncing", "Pause Claude", "Give it to all", "Approve"]],
+    ["agents.hooks", []],
     ["agents.import", ["Bring another file"]],
   ] as const)
     it(`leaves out what ${permission} is for, and nothing else`, async (t) => {

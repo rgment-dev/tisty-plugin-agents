@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
+import type { Answers } from "../../sdk/simulated.mjs";
 import { becomes, called, count, offered, quiet, radio, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
@@ -26,7 +27,10 @@ const fill = async ({ name, about, mine }: Awaited<ReturnType<typeof skillWindow
   await quiet(mine);
 };
 
-const SKILL = { name: "sweep", about: "Sweeps up", to: "global" };
+const skillText = (level = "global", everyone = true) => {
+  const address = `${level}/skill/sweep/SKILL.md`;
+  return `---\nagent: ${everyone ? address : `[${address}, on-{computer}]`}\ntitle: ${level} · sweep/SKILL.md\n---\n---\nname: sweep\ndescription: Sweeps up\n---\n`;
+};
 
 describe("a page opened at one of its windows", () => {
   for (const [asked, shown] of [
@@ -69,7 +73,7 @@ describe("the window of a new skill", () => {
     assert.equal(await make.isDisabled(), true);
     await name.press("Enter");
     await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.createSkill"), []);
+    assert.deepEqual(sent(mine, "docs.create"), []);
   });
 
   it("asks what would be written for the name and for whom", async (t) => {
@@ -83,9 +87,7 @@ describe("the window of a new skill", () => {
     await card.about.fill("Sweeps up");
     await card.make.click();
     await quiet(card.mine);
-    assert.deepEqual(sent(card.mine, "agents.createSkill"), [
-      { ...SKILL, to: "claude", everyone: true },
-    ]);
+    assert.deepEqual(sent(card.mine, "docs.create"), [{ text: skillText("claude") }]);
   });
 
   it("makes it on Enter, closes and opens its document", async (t) => {
@@ -93,7 +95,7 @@ describe("the window of a new skill", () => {
     await fill(card);
     await card.about.press("Enter");
     await quiet(card.mine);
-    assert.deepEqual(sent(card.mine, "agents.createSkill"), [{ ...SKILL, everyone: true }]);
+    assert.deepEqual(sent(card.mine, "docs.create"), [{ text: skillText() }]);
     assert.equal(await open(card.frame), 0);
     assert.deepEqual(sent(card.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
   });
@@ -110,11 +112,11 @@ describe("the window of a new skill", () => {
   });
 
   it("says inside why it was not made", async (t) => {
-    const card = await skillWindow(t, { "agents.createSkill": no });
+    const card = await skillWindow(t, { "docs.create": no });
     await fill(card);
     await card.make.click();
     await quiet(card.mine);
-    assert.equal(called(card.mine, "agents.createSkill")[0]?.refused, "denied");
+    assert.equal(called(card.mine, "docs.create")[0]?.refused, "denied");
     await alerted(card.frame, "dialog");
     assert.equal(await count(card.frame, "main [role=alert]"), 0);
     assert.equal(await open(card.frame), 1);
@@ -149,7 +151,7 @@ describe("the window of a new skill", () => {
     assert.equal(await field(frame, 0).inputValue(), "");
     await inside("Cancel").click();
     await becomes(() => open(frame), 0);
-    assert.deepEqual(sent(mine, "agents.createSkill"), []);
+    assert.deepEqual(sent(mine, "docs.create"), []);
   });
 
   it("makes one for this computer alone when Tisty opens it so", async (t) => {
@@ -160,7 +162,7 @@ describe("the window of a new skill", () => {
     await field(page.frame, 1).fill("Sweeps up");
     await page.inside("Create skill").click();
     await quiet(page.mine);
-    assert.deepEqual(sent(page.mine, "agents.createSkill"), [{ ...SKILL, everyone: false }]);
+    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: skillText("global", false) }]);
   });
 
   it("stays as it is, with what it would write, when Tisty opens it again", async (t) => {
@@ -194,14 +196,28 @@ async function hookWindow(t: Parameters<typeof folderPage>[0], answers = {}) {
   };
 }
 
-const HOOK = {
-  kind: "new",
-  event: "before-tool",
-  tools: "shell",
-  timeoutSeconds: 10,
-  agents: ["claude-code"],
-  name: process.platform === "darwin" ? "guard.sh" : "guard.ps1",
-  everyone: false,
+const START = {
+  sh: "#!/bin/sh\nexit 0\n",
+  ps1: "exit 0\n",
+  py: "import sys\n\nsys.exit(0)\n",
+} as const;
+interface HookSaid {
+  readonly ending?: keyof typeof START;
+  readonly everyone?: boolean;
+  readonly event?: string;
+  readonly tools?: string;
+  readonly agent?: string;
+}
+const hookText = ({
+  ending = process.platform === "darwin" ? "sh" : "ps1",
+  everyone = false,
+  event = "before-tool",
+  tools = "shell",
+  agent = "claude-code",
+}: HookSaid = {}) => {
+  const name = `guard.${ending}`;
+  const address = `global/hook/${name}`;
+  return `---\nagent: ${everyone ? address : `[${address}, on-{computer}]`}\ntitle: ${name}\nhook-event: ${event}\nhook-tools: ${tools}\nhook-timeout: 10\nhook-agents: [${agent}]\n---\n\`\`\`${ending}\n${START[ending]}\`\`\`\n`;
 };
 
 const made = async (page: Page, name = "Create") => {
@@ -233,7 +249,7 @@ describe("the window of a new hook", () => {
     const page = await hookWindow(t, { "agents.check": { ...CHECKED, hookAgents } });
     await page.name.fill("guard");
     await made(page);
-    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ ...HOOK, agents: ["cursor"] }]);
+    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: hookText({ agent: "cursor" }) }]);
   });
 
   it("cannot make one with a bad name, no assistant or no time", async (t) => {
@@ -252,7 +268,7 @@ describe("the window of a new hook", () => {
     await frame.locator("dialog fieldset input").first().uncheck();
     assert.equal(await make.isDisabled(), true);
     await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.createHook"), []);
+    assert.deepEqual(sent(mine, "docs.create"), []);
   });
 
   it("sends what they chose, closes and opens its document", async (t) => {
@@ -262,8 +278,8 @@ describe("the window of a new hook", () => {
     await page.here.uncheck();
     await page.frame.locator("dialog label.field select").first().selectOption("stop");
     await made(page);
-    assert.deepEqual(sent(page.mine, "agents.createHook"), [
-      { ...HOOK, name: "guard.py", everyone: true, event: "stop", tools: "any" },
+    assert.deepEqual(sent(page.mine, "docs.create"), [
+      { text: hookText({ ending: "py", everyone: true, event: "stop", tools: "any" }) },
     ]);
     assert.equal(await open(page.frame), 0);
     assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
@@ -275,16 +291,16 @@ describe("the window of a new hook", () => {
     await page.name.fill("guard");
     await page.name.press("Enter");
     await quiet(page.mine);
-    assert.deepEqual(sent(page.mine, "agents.createHook"), [HOOK]);
+    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: hookText() }]);
     assert.equal(await open(page.frame), 1);
     assert.equal(await page.name.inputValue(), "guard");
   });
 
   it("says inside why it was not made", async (t) => {
-    const page = await hookWindow(t, { "agents.createHook": no });
+    const page = await hookWindow(t, { "docs.create": no });
     await page.name.fill("guard");
     await made(page);
-    assert.equal(called(page.mine, "agents.createHook")[0]?.refused, "denied");
+    assert.equal(called(page.mine, "docs.create")[0]?.refused, "denied");
     await alerted(page.frame, "dialog");
     assert.equal(await count(page.frame, "main [role=alert]"), 0);
   });
@@ -296,7 +312,7 @@ describe("the window of a new hook", () => {
     await press("New hook");
     await inside("Cancel").click();
     await becomes(() => open(frame), 0);
-    assert.deepEqual(sent(mine, "agents.createHook"), []);
+    assert.deepEqual(sent(mine, "docs.create"), []);
   });
 });
 
@@ -385,6 +401,25 @@ describe("the window that brings a hook", () => {
     assert.equal(called(mine, "agents.listHooks")[0]?.refused, "denied");
     await alerted(frame, "dialog");
     assert.equal(await offered(frame, "Bring it"), false);
+  });
+
+  it("is what the page offers of hooks without docs.add, and closes on Cancel", async (t) => {
+    const { mine, frame, press, inside } = await folderPage(t, two as Answers, { without: ["docs.add"] });
+    await press("New hook");
+    assert.deepEqual(await title(frame), [BRING]);
+    await inside("Bring it").click();
+    await quiet(mine);
+    assert.deepEqual(sent(mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
+    await press("New hook");
+    await inside("Cancel").click();
+    await becomes(() => open(frame), 0);
+  });
+
+  it("is not offered without agents.hooks", async (t) => {
+    const { frame, press } = await folderPage(t, two as Answers, { without: ["agents.hooks"] });
+    await press("New hook");
+    assert.equal(await offered(frame, "Create"), true);
+    assert.equal(await offered(frame, BRING), false);
   });
 
   it("goes back to the new hook on Cancel, and closes on Escape", async (t) => {

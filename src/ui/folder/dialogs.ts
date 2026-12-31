@@ -104,7 +104,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       });
   };
   const form = answers(() => act.ask(null), make);
-  return ({ read, busy, words }: FolderNow): Drawn => {
+  return ({ read, rights, busy, words }: FolderNow): Drawn => {
     const { t } = words;
     const { picked } = fields;
     const isNamed = hookNameFits(stem.value);
@@ -121,7 +121,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       save: t("agentHookMake"),
       maySave: !busy && isNamed && picked !== null && triggerFits(picked),
     };
-    const bring = found.draw({ label: t("agentHookBring") });
+    const bring = rights.hooks ? found.draw({ label: t("agentHookBring") }) : null;
     const inside = [said, bring, named, ...fields.draw(read.hookAgents, words), hereOnly];
     return [t("agentHookNew"), [form(now, ...inside)]];
   };
@@ -192,11 +192,13 @@ export function foundHooks({ act }: FolderWith) {
     },
   );
   const list = made("ul", { className: "found" });
-  const back = button("action", () => act.ask("hook"));
+  let backTo: "hook" | null = "hook";
+  const back = button("action", () => act.ask(backTo));
   const foot = made("div", { className: "actions" });
   const one = made("div", { className: "ask" });
-  return ({ found, busy, words }: FolderNow): Drawn => {
+  return ({ found, rights, busy, words }: FolderNow): Drawn => {
     const { t } = words;
+    backTo = rights.add ? "hook" : null;
     say(said, t("agentHookBringSaid"));
     say(none, t("agentHookBringNone"));
     place(list, rows(found ?? [], busy, words));

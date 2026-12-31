@@ -122,6 +122,23 @@ export function writtenHere({ state, rows, docs, folders: all }: FolderRead): re
   );
 }
 
+const heldHere = ({
+  state: { folder: root, home },
+  docs,
+  folders: all,
+}: Pick<FolderRead, "state" | "docs" | "folders">): ReadonlySet<string> => {
+  if (!root || !home) return new Set();
+  const folders = new Map(all.map((one) => [one.id, one]));
+  return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
+};
+
+/** What a new one for all, or for this computer alone, is told apart from by its name. */
+export function besideNew(read: FolderRead, everyone: boolean): readonly AgentRow[] {
+  if (everyone) return read.rows.filter((one) => one.everyone);
+  const here = heldHere(read);
+  return read.rows.filter((one) => !one.everyone && here.has(one.id));
+}
+
 const isAttached = ({ name, skill }: AgentRow): boolean => skill !== null && !name.endsWith("SKILL.md");
 
 /** The files a skill carries along, which may be hundreds, go after what the person writes. */
@@ -258,19 +275,12 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
-export function idleSkills({
-  state,
-  rows,
-  docs,
-  folders: all,
-  meters,
-}: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">): readonly AgentRow[] {
-  const { folder: root, home } = state;
-  if (!meters?.countsSkills || !root || !home) return [];
-  const folders = new Map(all.map((one) => [one.id, one]));
-  const here = new Set(
-    docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id),
-  );
+export function idleSkills(
+  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">,
+): readonly AgentRow[] {
+  const { rows, meters } = read;
+  if (!meters?.countsSkills) return [];
+  const here = heldHere(read);
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
   return rows.filter((row) => {
     if (row.kind !== "skill" || row.everyone || !here.has(row.id)) return false;

@@ -32,6 +32,10 @@ export const newRule = ({ choice }: { readonly choice?: string | null }) => {
   return unlessNot(opened(made).catch((why: unknown) => openThere(level, why)));
 };
 /** A skill or a hook needs words first: the page of the folder asks for them. */
-export const newSkill = () => asked("skill", "agents.write");
-export const newSkillHere = () => asked("skill-here", "agents.write");
-export const newHook = () => asked("hook", "agents.hooks");
+export const newSkill = () => asked("skill", "docs.add");
+export const newSkillHere = () => asked("skill-here", "docs.add");
+/** Without it, one of the assistants can still be brought. */
+export const newHook = async () => {
+  await allows.looked;
+  return allows.may("docs.add") ? asked("hook", "docs.add") : asked("found", "agents.hooks");
+};

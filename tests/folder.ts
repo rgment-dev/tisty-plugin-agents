@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDraft, AgentRow, AgentsState, DocListed } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, lacking, nap, opens, quiet, row, state, type World } from "./agents.ts";
+import { docCard, eventually, folder, nap, opens, quiet, row, state, type World } from "./agents.ts";
 import { HOOK_AGENTS } from "./answered.ts";
 
 export const AGENTS = [
@@ -64,14 +64,14 @@ export async function folderPage(
   const made = () => ({ answer: told.answer, id: "made" });
   const done = () => ({ answer: told.answer });
   const mine: Mine = await tisty(t, {
-    without: lacking(without, founds),
+    without: founds ? without : [...(without ?? []), "docs.organize"],
     answers: {
       "agents.check": CHECKED,
       "docs.listFolders": { items: FOLDERS, next: null },
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
       "agents.listDrafts": { items: [], next: null },
       "agents.get": null,
-      "agents.createSkill": made,
+      "docs.create": () => ({ ...made(), print: "", entry: null, review: null }),
       "agents.createHook": made,
       "agents.resolveDraft": made,
       "agents.openImport": () => ({ answer: told.answer, brought: 1 }),

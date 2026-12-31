@@ -44,8 +44,6 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
     "mirror.list": { items: [], next: null },
     "agents.openImport": { answer: "done", brought: 0 },
     "agents.createRule": created,
-    "agents.createSkill": created,
-    "agents.createHook": created,
   };
 };
 

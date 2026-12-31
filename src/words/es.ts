@@ -535,6 +535,7 @@ export const es: Words = {
   agentHookFoundNotText: "Su script no es texto.",
   agentHookFoundSecret: "Su script parece tener una credencial, así que Tisty no lo copia.",
   agentHookFoundNameBad: "El nombre de su archivo no sirve como nombre de hook: solo minúsculas, dígitos, puntos, guiones y guiones bajos.",
+  agentSkillTaken: "Ya hay una skill llamada {{name}} aquí.",
   agentHookFoundNameTaken: "Ya tienes un hook con ese nombre.",
   agentsName: "Agentes",
   agentsSync: "Sincronizar",

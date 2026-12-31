@@ -1,5 +1,6 @@
 /** What is asked for as it is used, each by a call that needs it. */
 export const USED_BY = {
+  "docs.add": "docs.create",
   "agents.write": "agents.setHere",
   "agents.hooks": "agents.getHook",
   "agents.resolve": "agents.getDiff",
