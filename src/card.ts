@@ -11,6 +11,7 @@ import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
+import { copyRule, type Known, moveSkill, setHeader } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
@@ -21,7 +22,7 @@ import type { FileCopy } from "./core/copies.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
-import { folderOf } from "./core/skill-head.ts";
+import { folderOf, headOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { Actions, Now } from "./ui/actions.ts";
@@ -358,6 +359,12 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       throw why;
     }
   };
+  const known = (): Known => ({ has: allows.has, rows: page.read?.card?.rows });
+  const headTrouble = () => {
+    const { doc, body } = page.read?.card ?? {};
+    const head = doc && headOf(doc, body ?? null);
+    return head ? head.trouble : "missing";
+  };
   const setHere = (here: boolean) =>
     withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
@@ -376,8 +383,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       const one = copyAt(path, copy);
       return done(one ? goBack(path, one) : agents.putBack(id, path, copy));
     },
-    copyRule: (to) => done(allows.using("agents.write", () => agents.copyRule(id, to))),
-    moveSkill: (to) => done(allows.using("agents.write", () => agents.moveSkill(id, to))),
+    copyRule: (to) => done(allows.using("agents.write", () => copyRule(id, to, page.read?.card?.copiesInto?.get(to)))),
+    moveSkill: (to) => done(allows.using("agents.write", () => moveSkill(id, to, known()))),
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
     takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
     resolve(what, leaning) {
@@ -388,7 +395,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     },
     keepTheirs: (path) => done(agents.keep(id, path, "theirs")),
     writeTisty: (path) => done(agents.keep(id, path, "tisty")),
-    setHeader: (header) => done(allows.using("agents.write", () => agents.setHeader(id, docPrint(), header))),
+    setHeader: (header) => done(allows.using("agents.write", () => setHeader(id, docPrint(), header, headTrouble(), allows.has))),
     setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
     setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),
     edit: (on) => tell(setEditing(on)),

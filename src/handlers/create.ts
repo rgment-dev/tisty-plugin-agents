@@ -1,11 +1,12 @@
 import { Refused } from "../../sdk/bridge.ts";
-import { agentRows, createRule } from "../api/agents.ts";
+import { agentRows } from "../api/agents.ts";
 import { openDoc, openPage } from "../api/docs.ts";
+import { createRule } from "../api/founding.ts";
 import { unlessNot } from "../api/permissions.ts";
 import type { Used } from "../core/used.ts";
 import { allows, showTree } from "./show-tree.ts";
 
-async function opened(creating: Promise<{ readonly id: string | null }>): Promise<void> {
+async function opened(creating: Promise<{ readonly id?: string | null }>): Promise<void> {
   const { id } = await creating;
   showTree();
   // It is made by now, and a command that fails has Tisty say that nothing was done.
@@ -27,7 +28,7 @@ async function openThere(level: string, why: unknown): Promise<void> {
 /** What each + of the sidebar makes. A rule is Tisty's to ask for, and what they accept opens. */
 export const newRule = ({ choice }: { readonly choice?: string | null }) => {
   const level = choice ?? "global";
-  const made = allows.using("agents.write", () => createRule(level));
+  const made = allows.using("agents.write", () => createRule(level, allows.has));
   return unlessNot(opened(made).catch((why: unknown) => openThere(level, why)));
 };
 /** A skill or a hook needs words first: the page of the folder asks for them. */

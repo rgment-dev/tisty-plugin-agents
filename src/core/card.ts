@@ -2,6 +2,7 @@ import type {
   AgentChanges,
   AgentDoc,
   AgentLine,
+  AgentRow,
   CardChangedArgs,
   HookAgent,
   HookLook,
@@ -12,6 +13,7 @@ import type {
   SkillMeter,
 } from "tisty-api";
 import type { FileCopies } from "./copies.ts";
+import type { CopyInto } from "./founded.ts";
 import type { Mirrored } from "./mirrors.ts";
 
 export interface Hooked {
@@ -39,6 +41,10 @@ export interface CardRead {
   readonly kept: Mirrored | null;
   /** The copies of its files that any file has. One that is not here is asked for as one of the assistants. */
   readonly copies: FileCopies;
+  /** What the folder holds, for a document whose change reaches others of it. */
+  readonly rows?: readonly AgentRow[];
+  /** Where a rule for every assistant would be copied, by assistant. One that is not here is asked for with the call of before. */
+  readonly copiesInto?: ReadonlyMap<string, CopyInto>;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];
 }

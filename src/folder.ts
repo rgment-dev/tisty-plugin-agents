@@ -3,7 +3,8 @@ import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
-import { bringHook, hooksFound, makeHook, makeSkill, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { giveShort, type Known, makeHook, makeSkill, moveSkill } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { allowed, NotGiven } from "./api/permissions.ts";
 import { asking } from "./core/asking.ts";
@@ -155,6 +156,7 @@ export async function start(into: HTMLElement): Promise<void> {
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
   const syncs = () => withKept(agents.runSync);
+  const known = (): Known => ({ has: allows.has, rows: page.read?.rows });
   // One place goes after another, so what was done before one failed is told too.
   const turned = async (on: boolean, agent?: string) => {
     try {
@@ -192,13 +194,13 @@ export async function start(into: HTMLElement): Promise<void> {
           : allows.using("agents.write", syncs),
       ),
     openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
-    makeSkill: (asked, everyone) => ask(allows.using("agents.write", () => makeSkill(asked, everyone))),
-    makeHook: (asked) => ask(allows.using("agents.hooks", () => makeHook(asked))),
+    makeSkill: (asked, everyone) => ask(allows.using("agents.write", () => makeSkill(asked, everyone, known()))),
+    makeHook: (asked) => ask(allows.using("agents.hooks", () => makeHook(asked, known()))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     runSync: () => void ask(allows.using("agents.write", syncs)),
-    resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => agents.resolveShort(ids, answer))),
+    resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => answer === "give" ? giveShort(ids, known()) : agents.resolveShort(ids, answer))),
     setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
-    giveAll: (id) => void ask(allows.using("agents.write", () => agents.moveSkill(id, "global"))),
+    giveAll: (id) => void ask(allows.using("agents.write", () => moveSkill(id, "global", known()))),
     resolveDraft: (draft, leaning) => void ask(allows.using("agents.write", () => agents.resolveDraft(draft, leaning))),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;

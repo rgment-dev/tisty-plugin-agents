@@ -5,8 +5,9 @@ import { docPausedIn, NOT_KEPT } from "../core/mirrors.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { copiesOf } from "./copies.ts";
-import { agentDoc, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
+import { agentDoc, agentRows, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
+import { copiesInto } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { reviewOf, wordsOf } from "./reviews.ts";
 
@@ -81,6 +82,21 @@ const reviewedOf = async (
     ? { review: await reviewOf(id, proposal).catch(() => undefined) }
     : {};
 
+/** What its changes write in other documents, read before the click that asks for them. */
+const reachingOf = async (
+  { kind, level, copyTo }: AgentDoc,
+  reading: Promise<Pick<CardRead, "body">>,
+  has: (permission: string) => boolean,
+): Promise<Pick<CardRead, "rows" | "copiesInto">> => {
+  const isMoved = kind === "skill" && has("docs.organize");
+  const isCopied = kind === "rule" && level === "global" && copyTo.length > 0 && has("docs.add");
+  if (!isMoved && !isCopied) return {};
+  const rows = await agentRows().catch(() => undefined);
+  if (!rows || !isCopied) return { rows };
+  const { body } = await reading;
+  return { rows, ...(body !== null && { copiesInto: await copiesInto(body, copyTo, rows) }) };
+};
+
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
 export async function readCard(
   id: string,
@@ -107,11 +123,12 @@ export async function readCard(
     (why: unknown) => ({ body: null, bodyFailed: why }),
   );
   const reviewed = reviewedOf(doc, id, seesReviews);
-  const [read, more, waiting, review] = await Promise.all([
+  const [read, more, waiting, review, reaching] = await Promise.all([
     words,
     moreOf(doc, id, seesHooks, period),
     waitingOf(doc, id, seesWaiting, reviewed),
     reviewed,
+    reachingOf(doc, words, has),
   ]);
-  return { doc, kept, copies, ...read, ...more, ...waiting, ...review };
+  return { doc, kept, copies, ...read, ...more, ...waiting, ...review, ...reaching };
 }

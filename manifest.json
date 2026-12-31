@@ -29,6 +29,18 @@
       "why": "Show your locked rules, skills, hooks and memory too, without changing them."
     },
     {
+      "id": "docs.add",
+      "required": false,
+      "root": "agents",
+      "why": "Make rules, skills and hooks, and copy a rule at the end of another, once you read it whole and say yes."
+    },
+    {
+      "id": "docs.organize",
+      "required": false,
+      "root": "agents",
+      "why": "Change whom a skill is for and what its header says, once you see what changes and say yes."
+    },
+    {
       "id": "agents.read",
       "required": true,
       "why": "Show how your rules, skills, hooks and memory stand on this computer, and how much your skills and hooks are used."

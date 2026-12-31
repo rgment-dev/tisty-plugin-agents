@@ -7,8 +7,6 @@ import {
   type FolderRead,
   type FoundHook,
   inTurn,
-  type NewHook,
-  type NewSkill,
   stillShort,
   writtenHere,
 } from "../core/folder.ts";
@@ -89,7 +87,4 @@ export const planFor = async (name: string, to: AgentWhom) =>
   (await call("agents.planSkill", { name, to })).items;
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const makeSkill = (asked: NewSkill, everyone: boolean) =>
-  call("agents.createSkill", { ...asked, everyone });
-export const makeHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
 export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });

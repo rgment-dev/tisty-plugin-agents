@@ -205,7 +205,14 @@ export const saying = (frame: Frame, said: string | null) =>
     };
   }, said);
 
+const FOUNDS = ["docs.add", "docs.organize"];
+/** What is not given: the general calls that make and move documents go with these two, and without them it asks as before. */
+export const lacking = (without: readonly string[] = [], founds = false): readonly string[] =>
+  founds ? without : [...without, ...FOUNDS];
+
 export interface How {
+  /** Whether it may make and move documents with the calls any plugin has. */
+  readonly founds?: boolean;
   readonly answers?: Answers | ((world: World) => Answers);
   readonly without?: readonly string[];
   readonly language?: string;
@@ -215,10 +222,10 @@ export interface How {
 
 export async function card(t: TestContext, over: Partial<World> = {}, how: How = {}) {
   const world = worldOf(over);
-  const { language, without, locked = false, rowsAbove = false } = how;
+  const { language, without, founds, locked = false, rowsAbove = false } = how;
   const mine = await tisty(t, {
     language,
-    without,
+    without: lacking(without, founds),
     answers: {
       ...answersOf(world),
       ...(typeof how.answers === "function" ? how.answers(world) : how.answers),

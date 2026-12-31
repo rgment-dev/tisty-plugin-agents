@@ -6,6 +6,8 @@
   "permissions": {
     "docs.read": "Leer las reglas, skills, hooks y memoria de la carpeta AGENTS.",
     "docs.locked": "Mostrar también tus reglas, skills, hooks y memoria bloqueados, sin cambiarlos.",
+    "docs.add": "Crear reglas, skills y hooks, y copiar una regla al final de otra, cuando la lees entera y dices que sí.",
+    "docs.organize": "Cambiar para quién es una skill y lo que dice su encabezado, cuando ves qué cambia y dices que sí.",
     "agents.read": "Mostrar cómo están tus reglas, skills, hooks y memoria en este equipo, y cuánto se usan tus skills y hooks.",
     "agents.resolve": "Comparar tus documentos con los archivos de tus asistentes, mostrarte sus copias guardadas y los cambios que esperan tu sí, y dejarte elegir cuál queda o reponer una copia.",
     "reviews.read": "Abrir la ventana donde decides sobre un cambio que un asistente propone en una regla o una skill.",
