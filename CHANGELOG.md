@@ -3,6 +3,20 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.6.0
+
+- Making a rule, a skill or a hook shows it whole before it is made, and copying a rule to
+  another assistant shows how that one's rule would read. Changing whom a skill is for, or what
+  its header says, shows each header before and after.
+- What an assistant proposes to a rule or a skill opens in the same window as any other change
+  that waits for you.
+- Each permission but the two it reads your documents with can be taken away by itself. What
+  needs one you did not give asks for it as you use it.
+- When Tisty answers no by itself to what you had already turned down, the page says so.
+- Asks for nothing new when you update: the new permissions only name apart what you had
+  already given.
+- Asks for Tisty 1.62, for the API 1.1.
+
 ## 0.5.14
 
 - The figures of a hook start at its last change, so what an earlier version of it did no longer
