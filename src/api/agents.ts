@@ -1,6 +1,5 @@
 import type {
   AgentDoc,
-  AgentDraft,
   AgentLeaning,
   AgentWaits,
   AgentWhom,
@@ -12,7 +11,6 @@ import type {
 import { call, Refused } from "../../sdk/bridge.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
-import type { NewHook, NewSkill } from "../core/folder.ts";
 import type { Side } from "../core/settling.ts";
 import type { Trigger } from "../core/trigger.ts";
 import type { Mirrored } from "../core/mirrors.ts";
@@ -45,9 +43,6 @@ export const hookOf = (id: string, distro?: string) =>
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
 export const createRule = (to: string) => call("agents.createRule", { to });
-export const createSkill = (asked: NewSkill, everyone: boolean) =>
-  call("agents.createSkill", { ...asked, everyone });
-export const createHook = (asked: NewHook) => call("agents.createHook", { kind: "new", ...asked });
 export const copyRule = (id: string, to: string) => call("agents.copyRule", { id, to });
 export const moveSkill = (id: string, to: AgentWhom) => call("agents.moveSkill", { id, to });
 /** A skill goes with all its documents, and what waits for its first yes is asked for: neither is only a pause. */
@@ -74,8 +69,6 @@ export const resolveChange = (
   leaning: AgentLeaning,
 ) => call("agents.resolveChange", { id, kind, print, leaning });
 export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
-export const resolveDraft = ({ id, print }: AgentDraft, leaning: AgentLeaning) =>
-  call("agents.resolveDraft", { id, print, leaning });
 export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
   call("agents.setHeader", { id, print, name, about: description });
 export const setTrigger = (id: string, print: string, trigger: Trigger) =>

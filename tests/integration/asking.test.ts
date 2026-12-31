@@ -20,11 +20,14 @@ import {
   text,
   turnedDown,
 } from "../agents.ts";
-import { folderPage } from "../folder.ts";
+import { proposed } from "../answered.ts";
+import { DRAFT, folderPage } from "../folder.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 /** What opens the way to each, as Tisty tells it by the call that needs it. */
 const OPENS: Readonly<Record<string, string>> = {
+  "docs.create": "docs.add",
+  "reviews.list": "reviews.read",
   "agents.setHere": "agents.write",
   "agents.getHook": "agents.hooks",
   "agents.getDiff": "agents.resolve",
@@ -35,7 +38,6 @@ const OPENS: Readonly<Record<string, string>> = {
 const NOTHING_GIVEN = [
   ...Object.values(OPENS),
   "docs.locked",
-  "reviews.read",
   "mirror.out",
   "mirror.in",
   "mirror.obeyed",
@@ -158,6 +160,26 @@ describe("a permission nobody asked for yet", () => {
     assert.equal(await offered(frame, "See changes and copies"), false);
   });
 
+  it("to see what is proposed is asked for before it can be chosen", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: skillDoc({ proposal: proposed() }) }, how(true));
+    assert.deepEqual(called(mine, "reviews.list"), []);
+    assert.equal(await offered(frame, "Approve the change"), false);
+    await press("See changes and copies");
+    assert.deepEqual(questions(mine), ["reviews.list"]);
+    assert.equal(called(mine, "reviews.list").length, 1);
+    assert.equal(await offered(frame, "Approve the change"), true);
+    assert.equal(await offered(frame, "See changes and copies"), false);
+  });
+
+  it("is asked for to settle what an assistant asks to make, which then goes on", async (t) => {
+    const answers = { ...unasked(true), "agents.listDrafts": { items: [DRAFT], next: null } };
+    const { mine, press } = await folderPage(t, answers, { without: ["reviews.read"] });
+    assert.deepEqual(called(mine, "reviews.list"), []);
+    await press("Approve");
+    assert.deepEqual(questions(mine), ["reviews.list"]);
+    assert.ok(called(mine, "reviews.list").length > 0);
+  });
+
   it("to see how a hook runs is asked for from its card", async (t) => {
     const { mine, press } = await card(t, { shown: hookDoc() }, how(true));
     assert.deepEqual(called(mine, "agents.getHook"), []);
@@ -169,7 +191,7 @@ describe("a permission nobody asked for yet", () => {
   it("is asked for before they write a new skill, and not after", async (t) => {
     const { mine, frame, press } = await folderPage(t, unasked(true), { without: NOTHING_GIVEN });
     await press("New skill");
-    assert.deepEqual(questions(mine), ["agents.setHere"]);
+    assert.deepEqual(questions(mine), ["docs.create"]);
     assert.equal(await count(frame, "dialog[open]"), 1);
   });
 
@@ -220,17 +242,17 @@ describe("a permission nobody asked for yet", () => {
 
   it("opens no window to write in when they say no", async (t) => {
     const { mine, frame, press } = await folderPage(t, unasked(false), { without: NOTHING_GIVEN });
-    await press("New hook");
-    assert.deepEqual(questions(mine), ["agents.getHook"]);
+    await press("New skill");
+    assert.deepEqual(questions(mine), ["docs.create"]);
     assert.equal(await count(frame, "dialog[open]"), 0);
     assert.equal(await count(frame, "[role=alert]"), 0);
-    assert.equal(await offered(frame, "New hook"), false);
+    assert.equal(await offered(frame, "New skill"), false);
   });
 
   for (const [command, asks, does] of [
     ["rule-new", ["agents.setHere"], "agents.createRule"],
-    ["skill-new", ["agents.setHere", "ui.open"], "ui.open"],
-    ["hook-new", ["agents.getHook", "ui.open"], "ui.open"],
+    ["skill-new", ["docs.create", "ui.open"], "ui.open"],
+    ["hook-new", ["docs.create", "ui.open"], "ui.open"],
     ["sync-all", ["agents.setHere"], "agents.setSync"],
     ["import", ["agents.openImport"], "agents.openImport"],
     ["look-again", ["agents.openImport"], "agents.openImport"],

@@ -72,7 +72,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("is asked to show at start, with the folders and every page of documents", async (t) => {
-    const { mine } = await sidebar(t);
+    const { mine } = await sidebar(t, { founds: true });
     assert.equal(shown(mine), 1);
     assert.deepEqual(sent(mine, "docs.listFolders"), [{}]);
     assert.deepEqual(sent(mine, "docs.list"), [
@@ -223,12 +223,11 @@ describe("making something new from the sidebar", () => {
     ["hook-new", "hook"],
   ] as const) {
     it(`opens the page of the folder at ${id} for ${command}, and makes nothing yet`, async (t) => {
-      const { mine, run } = await sidebar(t);
+      const { mine, run } = await sidebar(t, { founds: true });
       const said = await run(command);
       assert.equal(said.ok, true);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id }]);
-      assert.deepEqual(sent(mine, "agents.createSkill"), []);
-      assert.deepEqual(sent(mine, "agents.createHook"), []);
+      assert.deepEqual(sent(mine, "docs.create"), []);
     });
 
     it(`fails ${command} when the page does not open`, async (t) => {
@@ -236,6 +235,12 @@ describe("making something new from the sidebar", () => {
       assert.equal((await run(command)).refused?.message, "failed");
     });
   }
+
+  it("opens the page at the hooks that can be brought without docs.add", async (t) => {
+    const { mine, run } = await sidebar(t, { founds: true, without: ["docs.add"] });
+    assert.equal((await run("hook-new")).ok, true);
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id: "found" }]);
+  });
 
   const unfit = (...rows: ReturnType<typeof row>[]) => ({
     "agents.createRule": refuses("unfit"),

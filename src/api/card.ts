@@ -1,6 +1,6 @@
 import type { AgentDoc, MeterPeriod } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { CardRead, Hooked } from "../core/card.ts";
+import { type CardRead, type Hooked, isReviewed } from "../core/card.ts";
 import { docPausedIn, NOT_KEPT } from "../core/mirrors.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
@@ -52,18 +52,23 @@ const moreOf = async (
   return hookedOf(id, period).catch((why: unknown) => ({ hookFailed: why }));
 };
 
+type Reviewed = Pick<CardRead, "review" | "changesFailed">;
+
 const waitingOf = async (
   doc: AgentDoc,
   id: string,
   sees: boolean,
-  reviewed: Promise<Pick<CardRead, "review">>,
+  reviewed: Promise<Reviewed>,
 ): Promise<Pick<CardRead, "changes" | "changesFailed">> => {
   if (!doc.proposal && doc.here !== "not-agreed") return {};
-  const { review } = await reviewed;
-  // Only today's call tells the words the person has not approved.
-  if (review && doc.here !== "not-agreed") {
-    const proposal = await wordsOf(id, review).catch(() => null);
-    if (proposal) return { changes: { proposal, unagreed: null } };
+  // The words the person has not approved are told by one call alone, with the proposal beside them.
+  if (isReviewed(doc) && !(sees && doc.here === "not-agreed")) {
+    const { review, changesFailed } = await reviewed;
+    if (!review) return changesFailed === undefined ? {} : { changesFailed };
+    return wordsOf(id, review).then(
+      (proposal) => ({ changes: { proposal, unagreed: null } }),
+      (why: unknown) => ({ changesFailed: why }),
+    );
   }
   if (!sees) return {};
   return changesOf(id).then(
@@ -72,15 +77,13 @@ const waitingOf = async (
   );
 };
 
-// Once a yes has a hook run with its new words, it is still asked for with the call that registers it again.
-const reviewedOf = async (
-  { proposal, kind }: AgentDoc,
-  id: string,
-  sees: boolean,
-): Promise<Pick<CardRead, "review">> =>
-  sees && proposal && kind !== "hook"
-    ? { review: await reviewOf(id, proposal).catch(() => undefined) }
-    : {};
+const reviewedOf = async (doc: AgentDoc, id: string, sees: boolean): Promise<Reviewed> => {
+  if (!sees || !doc.proposal || !isReviewed(doc)) return {};
+  return reviewOf(id, doc.proposal).then(
+    (review) => ({ review }),
+    (why: unknown) => ({ changesFailed: why }),
+  );
+};
 
 /** What its changes write in other documents, read before the click that asks for them. */
 const reachingOf = async (
@@ -130,5 +133,5 @@ export async function readCard(
     reviewed,
     reachingOf(doc, words, has),
   ]);
-  return { doc, kept, copies, ...read, ...more, ...waiting, ...review, ...reaching };
+  return { doc, kept, copies, ...read, ...more, ...waiting, review: review.review, ...reaching };
 }

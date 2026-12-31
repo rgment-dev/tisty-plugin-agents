@@ -77,7 +77,17 @@ const scalar = (said: string): string => {
 const isSkill = (name: string) => (one: AgentRow) =>
   one.kind === "skill" && one.skill !== null && lower(one.skill) === lower(name);
 
-/** A new skill, or null when one is called so: Tisty says which it is. */
+/** One of that name is there already, so there is nothing to ask the person. */
+export class Taken extends Error {
+  readonly kind: "skill" | "hook";
+
+  constructor(kind: Taken["kind"], name: string) {
+    super(name);
+    this.kind = kind;
+  }
+}
+
+/** A new skill, or null when one of the rows it would be beside is called so. */
 export function newSkillText(
   { name, about, to }: NewSkill,
   everyone: boolean,
@@ -98,12 +108,11 @@ const STARTS: ReadonlyMap<string, string> = new Map([
   ["ps1", "exit 0\n"],
 ]);
 
-/** A new hook, or null when one is called so or it is of a kind this knows no start for. */
+/** A new hook, or null when one is called so. */
 export function newHookText(asked: NewHook, rows: readonly AgentRow[]): string | null {
   const { name, event, tools, timeoutSeconds, agents, everyone } = asked;
   const kind = name.slice(name.lastIndexOf(".") + 1);
-  const start = STARTS.get(kind);
-  if (!start || rows.some((one) => one.kind === "hook" && lower(one.name) === lower(name))) return null;
+  if (rows.some((one) => one.kind === "hook" && one.name === name)) return null;
   const trigger = [
     `hook-event: ${event}`,
     `hook-tools: ${tools}`,
@@ -112,7 +121,7 @@ export function newHookText(asked: NewHook, rows: readonly AgentRow[]): string |
     "",
   ].join("\n");
   const top = topped(`${ALL}/hook/${name}`, name, everyone, trigger);
-  return `${top}\`\`\`${kind}\n${start}\`\`\`\n`;
+  return `${top}\`\`\`${kind}\n${STARTS.get(kind) ?? ""}\`\`\`\n`;
 }
 
 /** Where a rule for every assistant is copied: at the end of a document, or in a new one. */

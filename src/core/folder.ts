@@ -12,6 +12,7 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  ReviewCard,
   SkillReader,
   SkillShort,
 } from "tisty-api";
@@ -48,6 +49,8 @@ export interface FolderRead {
   readonly docs: readonly DocCard[];
   readonly drafts: readonly AgentDraft[];
   readonly draftsFailed?: unknown;
+  /** All that waits to be made, as Tisty names it to open where the person decides. Empty when it could not be read. */
+  readonly reviews: readonly ReviewCard[];
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;
   /** How many of them came since the person last looked. */
@@ -120,6 +123,23 @@ export function writtenHere({ state, rows, docs, folders: all }: FolderRead): re
       within.has(id) &&
       (everyone || (state.home && topOf(within.get(id) ?? null, root, folders) === state.home)),
   );
+}
+
+const heldHere = ({
+  state: { folder: root, home },
+  docs,
+  folders: all,
+}: Pick<FolderRead, "state" | "docs" | "folders">): ReadonlySet<string> => {
+  if (!root || !home) return new Set();
+  const folders = new Map(all.map((one) => [one.id, one]));
+  return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
+};
+
+/** What a new one for all, or for this computer alone, is told apart from by its name. */
+export function besideNew(read: FolderRead, everyone: boolean): readonly AgentRow[] {
+  if (everyone) return read.rows.filter((one) => one.everyone);
+  const here = heldHere(read);
+  return read.rows.filter((one) => !one.everyone && here.has(one.id));
 }
 
 const isAttached = ({ name, skill }: AgentRow): boolean => skill !== null && !name.endsWith("SKILL.md");
@@ -258,19 +278,12 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
-export function idleSkills({
-  state,
-  rows,
-  docs,
-  folders: all,
-  meters,
-}: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">): readonly AgentRow[] {
-  const { folder: root, home } = state;
-  if (!meters?.countsSkills || !root || !home) return [];
-  const folders = new Map(all.map((one) => [one.id, one]));
-  const here = new Set(
-    docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id),
-  );
+export function idleSkills(
+  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">,
+): readonly AgentRow[] {
+  const { rows, meters } = read;
+  if (!meters?.countsSkills) return [];
+  const here = heldHere(read);
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
   return rows.filter((row) => {
     if (row.kind !== "skill" || row.everyone || !here.has(row.id)) return false;

@@ -9,6 +9,7 @@ import {
   newRuleText,
   newSkillText,
   skillsMoved,
+  Taken,
 } from "../core/founded.ts";
 import type { HeadTrouble, SkillHeader } from "../core/skill-head.ts";
 import * as agents from "./agents.ts";
@@ -41,9 +42,6 @@ const createOr = (text: string, before: () => Promise<Founded>): Promise<Founded
     throw why;
   });
 
-const mayAdd = ({ has, rows }: Known): readonly AgentRow[] | null =>
-  rows && has("docs.add") ? rows : null;
-
 /** Only a command makes one, and Tisty takes its questions for as long as it runs. */
 export async function createRule(to: string, has: Has): Promise<Founded> {
   const rows = has("docs.add") ? await agents.agentRows().catch(() => null) : null;
@@ -52,16 +50,20 @@ export async function createRule(to: string, has: Has): Promise<Founded> {
   return text === null ? before() : createOr(text, before);
 }
 
-export function makeSkill(asked: NewSkill, everyone: boolean, known: Known): Promise<Founded> {
-  const rows = mayAdd(known);
-  const text = rows && newSkillText(asked, everyone, rows);
-  return text ? create(text) : agents.createSkill(asked, everyone);
+export async function makeSkill(
+  asked: NewSkill,
+  everyone: boolean,
+  beside: readonly AgentRow[],
+): Promise<Founded> {
+  const text = newSkillText(asked, everyone, beside);
+  if (text === null) throw new Taken("skill", asked.name);
+  return create(text);
 }
 
-export function makeHook(asked: NewHook, known: Known): Promise<Founded> {
-  const rows = mayAdd(known);
-  const text = rows && newHookText(asked, rows);
-  return text ? create(text) : agents.createHook(asked);
+export async function makeHook(asked: NewHook, rows: readonly AgentRow[]): Promise<Founded> {
+  const text = newHookText(asked, rows);
+  if (text === null) throw new Taken("hook", asked.name);
+  return create(text);
 }
 
 /** Where each copy of a rule would go. One that is not here is left to the call of before, which says why it cannot. */

@@ -3,6 +3,14 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.6.1
+
+- What an assistant asks to make opens in the same window as any other change that waits for
+  you. To settle it, or what it proposes to a rule or a skill, the plugin needs only the
+  permission to open what waits, and asks for it as you use it.
+- Making a skill or a hook needs only the permission to make documents in the AGENTS folder.
+- When there is already a skill with that name where you make one, the page says so.
+
 ## 0.6.0
 
 - Making a rule, a skill or a hook shows it whole before it is made, and copying a rule to

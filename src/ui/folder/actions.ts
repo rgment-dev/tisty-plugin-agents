@@ -28,6 +28,10 @@ export interface FolderActions {
 }
 
 export interface FolderRights {
+  /** Whether it may make skills and hooks. */
+  readonly add: boolean;
+  /** Whether it may open what an assistant asks to make. */
+  readonly decide: boolean;
   readonly write: boolean;
   readonly hooks: boolean;
   readonly open: boolean;

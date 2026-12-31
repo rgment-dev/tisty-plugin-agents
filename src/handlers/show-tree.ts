@@ -23,14 +23,15 @@ async function show(): Promise<void> {
   await allows.ready;
   if (!allows.has("ui.trees")) return;
   const runs = allows.has("ui.commands");
-  const writes = runs && allows.may("agents.write");
   const opens = allows.may("ui.open");
+  const makes = runs && opens;
+  const adds = makes && allows.may("docs.add");
   const read = await readSidebar(allows.has("agents.hooks"), allows.has);
   await draw({
     ...read,
     opens: runs && opens,
     brings: runs && allows.may("agents.import"),
-    makes: { rules: writes, skills: writes && opens, hooks: runs && allows.may("agents.hooks") && opens },
+    makes: { rules: runs && allows.may("agents.write"), skills: adds, hooks: adds || (makes && allows.may("agents.hooks")) },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });
 }

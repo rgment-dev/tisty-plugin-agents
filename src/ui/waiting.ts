@@ -7,10 +7,11 @@ import type {
   MeterSignal,
   MeterSignalKind,
 } from "tisty-api";
+import { isReviewed } from "../core/card.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
-import { shutSaid } from "./allowing.ts";
+import { shutSaid, undecidedSaid } from "./allowing.ts";
 import { type Aside, type Change, notice, type Told } from "./notice.ts";
 
 const SIGNAL: Record<MeterSignalKind, Word> = {
@@ -84,6 +85,8 @@ export function proposal({ act, fold }: With) {
     const { read, rights, busy, words } = now;
     const { t, fill } = words;
     const waiting = read.changes?.proposal;
+    const isOpened = isReviewed(read.doc);
+    const maySettle = isOpened ? rights.decide : rights.choose;
     const isHook = one.against !== null;
     const watched = one.via
       ? fill("agentProposalHookWatch", one.via)
@@ -96,7 +99,7 @@ export function proposal({ act, fold }: With) {
     const told: Told = {
       title: one.via ? fill("agentProposalBy", one.via) : t("agentProposalSomeone"),
       at: stamped(words, one.at),
-      warnings: shutSaid(now),
+      warnings: isOpened ? undecidedSaid(now) : shutSaid(now),
       lead: "",
       changes: [
         alone({
@@ -113,8 +116,8 @@ export function proposal({ act, fold }: With) {
             t(one.against === "registered" ? "agentProposalRegistered" : "agentProposalApproved"),
             t("agentProposalProposed"),
           ),
-          approve: rights.choose && !one.unfit ? choice("approve", "agentApproveChange") : null,
-          discard: rights.choose ? choice("discard", "agentDiscardChange") : null,
+          approve: maySettle && !one.unfit ? choice("approve", "agentApproveChange") : null,
+          discard: maySettle ? choice("discard", "agentDiscardChange") : null,
         }),
       ],
     };

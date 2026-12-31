@@ -83,9 +83,9 @@ describe("a new rule, where the plugin may add documents", () => {
   });
 });
 
-describe("a new skill or hook, where the plugin may add documents", () => {
+describe("a new skill or hook", () => {
   async function skillWindow(t: Parameters<typeof folderPage>[0], answers: Answers = {}) {
-    const page = await folderPage(t, { "docs.create": founded(), ...answers }, { founds: true });
+    const page = await folderPage(t, answers);
     await page.press("New skill");
     const field = (at: number) => page.frame.locator("dialog input[type=text]").nth(at);
     await field(0).fill("sweep");
@@ -102,7 +102,6 @@ describe("a new skill or hook, where the plugin may add documents", () => {
         text: "---\nagent: global/skill/sweep/SKILL.md\ntitle: global · sweep/SKILL.md\n---\n---\nname: sweep\ndescription: Sweeps up\n---\n",
       },
     ]);
-    assert.deepEqual(called(mine, "agents.createSkill"), []);
     assert.equal(await frame.locator("dialog[open]").count(), 0);
   });
 
@@ -110,12 +109,34 @@ describe("a new skill or hook, where the plugin may add documents", () => {
     const { mine, frame } = await skillWindow(t, { "docs.create": no });
     await alerted(frame, "dialog");
     assert.equal(called(mine, "docs.create")[0]?.refused, "denied");
-    assert.deepEqual(called(mine, "agents.createSkill"), []);
   });
 
-  it("is asked for as before when one is called so, for Tisty to say it", async (t) => {
-    const { mine } = await skillWindow(t, { "agents.list": listed(skillRow("sweep")) });
-    await becomes(() => called(mine, "agents.createSkill").length, 1);
+  it("says inside that one for all is called so, without asking", async (t) => {
+    const { mine, frame } = await skillWindow(t, { "agents.list": listed(skillRow("sweep", { level: "claude" })) });
+    await becomes(
+      () => frame.locator("dialog [role=alert]").allTextContents(),
+      ["There is already a skill named sweep here."],
+    );
+    assert.deepEqual(called(mine, "docs.create"), []);
+  });
+
+  it("is made though one of a computer alone is called so", async (t) => {
+    const { mine } = await skillWindow(t, { "agents.list": listed(skillRow("sweep", { everyone: false })) });
+    await becomes(() => called(mine, "docs.create").length, 1);
+  });
+
+  it("says inside that a hook is called so, without asking", async (t) => {
+    const name = process.platform === "darwin" ? "guard.sh" : "guard.ps1";
+    const { mine, frame, press, inside } = await folderPage(t, {
+      "agents.list": listed(row("guard", { kind: "hook", name })),
+    });
+    await press("New hook");
+    await frame.locator("dialog input[type=text]").first().fill("guard");
+    await inside("Create").click();
+    await becomes(
+      () => frame.locator("dialog [role=alert]").allTextContents(),
+      ["You already have a hook with that name."],
+    );
     assert.deepEqual(called(mine, "docs.create"), []);
   });
 });

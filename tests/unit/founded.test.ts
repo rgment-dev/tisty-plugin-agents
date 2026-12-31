@@ -75,9 +75,8 @@ describe("the words of a new skill", () => {
       assert.ok(newSkillText({ ...asked, about }, true, [])?.includes(`\ndescription: ${said}\n`));
     });
 
-  it("are none when another is called so, for all or for one computer", () => {
-    for (const everyone of [true, false])
-      assert.equal(newSkillText(asked, true, [file("a", "claude", "Sweep/SKILL.md", everyone)]), null);
+  it("are none when one it would be beside is called so, whomever that one is for", () => {
+    assert.equal(newSkillText(asked, true, [file("a", "claude", "Sweep/SKILL.md")]), null);
   });
 });
 
@@ -99,11 +98,9 @@ describe("the words of a new hook", () => {
     assert.ok(newHookText({ ...asked, everyone: false }, [])?.includes("[global/hook/guard.sh, on-{computer}]"));
   });
 
-  it("are none for a name that is taken or an ending it does not know", () => {
+  it("are none for a name that is taken", () => {
     const taken = row("h", { kind: "hook", name: "guard.sh" });
     assert.equal(newHookText(asked, [taken]), null);
-    assert.equal(newHookText({ ...asked, name: "guard.rb" }, []), null);
-    assert.equal(newHookText({ ...asked, name: "constructor" }, []), null);
   });
 });
 

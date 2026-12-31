@@ -7,11 +7,21 @@ import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/f
 import { giveShort, type Known, makeHook, makeSkill, moveSkill } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { allowed, NotGiven } from "./api/permissions.ts";
+import { openDraft } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
-import { ASKS, type Asks, IDLE, type Awaited, type FolderRead, type FoundHook } from "./core/folder.ts";
+import {
+  ASKS,
+  type Asks,
+  type Awaited,
+  besideNew,
+  type FolderRead,
+  type FoundHook,
+  IDLE,
+} from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
+import { Taken } from "./core/founded.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import type { Used } from "./core/used.ts";
 import { showTree } from "./handlers/show-tree.ts";
@@ -50,10 +60,16 @@ const words = () => wordsIn(document.documentElement.lang);
 const said = (why: unknown): string => {
   if (why instanceof Unasked) return words().t("whyUnasked");
   if (why instanceof PausedByThem) return words().t("whyPausedByThem");
+  if (why instanceof Taken)
+    return why.kind === "hook"
+      ? words().t("agentHookFoundNameTaken")
+      : words().fill("agentSkillTaken", why.message);
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
 const rightsOf = (may: (permission: string) => boolean): FolderRights => ({
+  add: may("docs.add"),
+  decide: may("reviews.read"),
   write: may("agents.write"),
   hooks: may("agents.hooks"),
   open: may("ui.open"),
@@ -62,9 +78,9 @@ const rightsOf = (may: (permission: string) => boolean): FolderRights => ({
 
 /** What each window needs to do what it is for: asked for before the person writes anything in it. */
 const NEEDS: Partial<Record<Asks, Used>> = {
-  skill: "agents.write",
-  "skill-here": "agents.write",
-  hook: "agents.hooks",
+  skill: "docs.add",
+  "skill-here": "docs.add",
+  hook: "docs.add",
   found: "agents.hooks",
 };
 
@@ -194,14 +210,16 @@ export async function start(into: HTMLElement): Promise<void> {
           : allows.using("agents.write", syncs),
       ),
     openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
-    makeSkill: (asked, everyone) => ask(allows.using("agents.write", () => makeSkill(asked, everyone, known()))),
-    makeHook: (asked) => ask(allows.using("agents.hooks", () => makeHook(asked, known()))),
+    makeSkill: (asked, everyone) =>
+      ask(allows.using("docs.add", () => makeSkill(asked, everyone, page.read ? besideNew(page.read, everyone) : []))),
+    makeHook: (asked) => ask(allows.using("docs.add", () => makeHook(asked, page.read?.rows ?? []))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     runSync: () => void ask(allows.using("agents.write", syncs)),
     resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => answer === "give" ? giveShort(ids, known()) : agents.resolveShort(ids, answer))),
     setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
     giveAll: (id) => void ask(allows.using("agents.write", () => moveSkill(id, "global", known()))),
-    resolveDraft: (draft, leaning) => void ask(allows.using("agents.write", () => agents.resolveDraft(draft, leaning))),
+    resolveDraft: (draft, leaning) =>
+      void ask(allows.using("reviews.read", () => openDraft(draft, page.read?.reviews ?? [], leaning))),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
       void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);

@@ -319,7 +319,7 @@ describe("what Tisty refuses behind the sidebar", () => {
 
   for (const command of ["skill-new", "skill-new-here", "hook-new"])
     it(`tells Tisty ${command} was not done without ui.open`, async (t) => {
-      const { mine, run } = await sidebar(t, { without: ["ui.open"] });
+      const { mine, run } = await sidebar(t, { founds: true, without: ["ui.open"] });
       assert.equal((await run(command)).ok, false);
       await refused(mine, "ui.open");
     });

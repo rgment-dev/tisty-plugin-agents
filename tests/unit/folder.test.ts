@@ -19,6 +19,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   folders: [folder("root", null, "AGENTS"), folder("all", "root", "Global")],
   docs: [],
   drafts: [],
+  reviews: [],
   filesWaiting: 0,
   memoriesWaiting: [],
   filesNew: 0,

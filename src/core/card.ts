@@ -24,6 +24,9 @@ export interface Hooked {
   readonly period: MeterPeriod;
 }
 
+/** Whether what is proposed there is told and settled as any other change that waits. A yes to a hook also registers it, which only the calls of its own do. */
+export const isReviewed = ({ proposal, kind }: AgentDoc): boolean => proposal !== null && kind !== "hook";
+
 export interface CardRead {
   readonly doc: AgentDoc;
   /** Null when it could not be read, and why in `bodyFailed`: the rest of the card stands without it. */
@@ -77,10 +80,13 @@ export interface Rights {
   readonly hooks: boolean;
   readonly choose: boolean;
   readonly see: boolean;
+  /** Whether it may tell what is proposed to a rule or a skill, and open it to be settled. */
+  readonly review: boolean;
+  readonly decide: boolean;
   readonly copy: boolean;
   readonly open: boolean;
   /** What the person was never asked for, and the card shows only with it. */
-  readonly unasked: { readonly see: boolean; readonly hooks: boolean };
+  readonly unasked: { readonly see: boolean; readonly review: boolean; readonly hooks: boolean };
 }
 
 /** What is given, and what is offered since the person is asked for it as they use it. */
@@ -100,7 +106,9 @@ export const rightsOf = (
   hooks: has("agents.hooks"),
   choose: !locked && has("agents.resolve"),
   see: has("agents.resolve"),
+  review: has("reviews.read"),
+  decide: !locked && has("reviews.read"),
   copy: may("ui.copy"),
   open: may("ui.open"),
-  unasked: { see: asks("agents.resolve"), hooks: asks("agents.hooks") },
+  unasked: { see: asks("agents.resolve"), review: asks("reviews.read"), hooks: asks("agents.hooks") },
 });
