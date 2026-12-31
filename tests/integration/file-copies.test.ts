@@ -12,8 +12,8 @@ const PATH = "{home}/.claude/CLAUDE.md";
 const FIRST = "2026-06-01T09:05:00Z";
 const LATER = { ...FILE, version: "7" };
 const versions: VersionCard[] = [
-  { of: LATER, at: "2026-06-02T09:05:00Z", bytes: 20, by: null, name: null },
-  { of: { ...FILE, version: "1" }, at: FIRST, bytes: 10, by: null, name: null },
+  { of: LATER, at: "2026-06-02T09:05:00Z", bytes: 20, by: null, name: null, first: false },
+  { of: { ...FILE, version: "1" }, at: FIRST, bytes: 10, by: null, name: null, first: true },
 ];
 const end: MirrorEnd = {
   to: FILE,

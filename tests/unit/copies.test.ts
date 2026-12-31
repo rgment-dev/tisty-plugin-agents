@@ -49,12 +49,13 @@ describe("the file a place of a document is", () => {
 });
 
 describe("the copies told of a file", () => {
-  const version = (n: string, at: string, bytes = 10): VersionCard => ({
+  const version = (n: string, at: string, first = false): VersionCard => ({
     of: { place: "claude", file: "CLAUDE.md", version: n },
     at,
-    bytes,
+    bytes: 10,
     by: null,
     name: null,
+    first,
   });
   const FIRST = "2026-06-01T09:05:00Z";
 
@@ -65,7 +66,7 @@ describe("the copies told of a file", () => {
 
   it("take their place, the latest with the highest number, and keep which one stays for good", () => {
     const at = place({ copies: [{ copy: 1, bytes: 10, pinned: true, savedAt: FIRST }] });
-    const told = [version("9", ""), version("1", "2026-06-01T09:05:00.000Z")];
+    const told = [version("9", ""), version("1", "2026-06-01T09:05:00.000Z", true)];
     const { at: now, copies } = withCopies(at, told);
     assert.deepEqual(now.copies, [
       { copy: 2, bytes: 10, pinned: false, savedAt: null },

@@ -46,11 +46,10 @@ export function withCopies(
   const all = told.map((one, i) => {
     const same = at.copies.filter(({ bytes, savedAt }) => bytes === one.bytes && sameTime(savedAt, one.at));
     const was = same.length === 1 ? same[0] : null;
-    // Nothing else says yet which one is kept for good.
     const shown: AgentBackup = {
       copy: told.length - i,
       bytes: one.bytes,
-      pinned: was?.pinned ?? false,
+      pinned: one.first,
       savedAt: one.at || null,
     };
     return { shown, copy: { of: one.of, was: was?.copy ?? null } };

@@ -10,7 +10,7 @@ import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
 import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, behind, misnamed, read, real, tooEarly, unfiled } from "./reading.mjs";
+import { ADDS, added, behind, misnamed, read, real, startsWhole, tooEarly, unfiled } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 import { besideKinds, idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
@@ -88,7 +88,7 @@ export function unmatched(told, calls) {
     }
   }
   for (const { id } of told.permissions) {
-    if (heldTo(id, told.contributes, calls, asked)) continue;
+    if (heldTo(id, told.contributes, calls, asked) || (id === "ui.commands" && startsWhole(told.contributes))) continue;
     const spare = (why) => wrong.push(`manifest.json asks for ${id} and ${why}`);
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);

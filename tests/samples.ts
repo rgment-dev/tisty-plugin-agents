@@ -3,7 +3,7 @@ import type {
   AgentDoc,
   AgentLine,
   AgentRow,
-  DocCard,
+  DocListed,
   FolderCard,
   HookLook,
   Look,
@@ -204,8 +204,8 @@ export const hook = (id: string, over: Partial<AgentHook> = {}): AgentHook => ({
 export const folder = (id: string, parent: string | null, name = id): FolderCard =>
   ({ id, parent, name, color: null, icon: null }) as FolderCard;
 
-export const docCard = (id: string, inside: string, over: Partial<DocCard> = {}): DocCard =>
-  ({ id, folder: inside, archived: false, pageOf: null, ...over }) as DocCard;
+export const docCard = (id: string, inside: string, over: Partial<DocListed> = {}): DocListed =>
+  ({ id, folder: inside, archived: false, pageOf: null, ...over }) as DocListed;
 
 export const skillDoc = (over: Partial<AgentDoc> = {}) =>
   doc({

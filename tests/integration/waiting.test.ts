@@ -61,6 +61,7 @@ describe("what an assistant proposes", () => {
     const review = (over: Partial<ReviewCard> = {}): ReviewCard => ({
       review: "agent-change:1",
       kind: "change",
+  docKind: "doc",
       by: { kind: "agent", name: "claude-code" },
       at: "2026-06-10T09:00:00Z",
       of: { doc: DOC },
@@ -74,7 +75,7 @@ describe("what an assistant proposes", () => {
     });
     const listing = (...items: ReviewCard[]) => ({
       "reviews.list": { items, next: null },
-      "reviews.open": { answer: "done" as const },
+      "reviews.open": { answer: "done" as const, things: [] },
     });
 
     for (const [name, suggest] of [

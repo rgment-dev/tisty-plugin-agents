@@ -17,6 +17,7 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
   docs: {
     createFolder: "writes",
     move: "writes",
+    removeEntries: "writes",
     setFields: "writes",
   },
   drafts: {
@@ -28,7 +29,10 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
   files: {
     add: "writes",
     list: "reads",
+    listAside: "reads",
+    putBack: "asks",
     read: "asks",
+    setAside: "asks",
   },
   history: {
     compare: "asks",
@@ -57,12 +61,15 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
     list: "reads",
   },
   processes: {
+    drop: "writes",
     keep: "asks",
+    list: "reads",
   },
   reviews: {
     drop: "writes",
     list: "reads",
     open: "asks",
+    outcome: "reads",
     propose: "writes",
   },
   store: {
@@ -71,6 +78,10 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
   tasks: {
     close: "writes",
     update: "writes",
+  },
+  texts: {
+    draw: "reads",
+    openLink: "asks",
   },
 };
 

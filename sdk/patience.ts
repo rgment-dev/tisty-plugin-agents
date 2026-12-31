@@ -44,6 +44,7 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "deleteEntry",
     "move",
     "moveEntry",
+    "removeEntries",
     "setFields",
     "unflag",
     "update",
@@ -56,7 +57,9 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   ],
   files: [
     "add",
+    "putBack",
     "read",
+    "setAside",
   ],
   history: [
     "compare",
@@ -87,6 +90,7 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "ask",
   ],
   processes: [
+    "drop",
     "keep",
     "run",
   ],
@@ -104,6 +108,9 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "close",
     "create",
     "update",
+  ],
+  texts: [
+    "openLink",
   ],
   ui: [
     "save",
