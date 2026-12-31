@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "api": "1.1.0",
   "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
   "icon": "robot",
@@ -54,7 +54,7 @@
       "id": "reviews.read",
       "required": false,
       "root": "agents",
-      "why": "Open the window where you decide on a change an assistant proposes to a rule or a skill."
+      "why": "Show what an assistant proposes to a rule or a skill, and open the window where you decide on that or on what it asks to make."
     },
     {
       "id": "history.read",
@@ -88,12 +88,12 @@
     {
       "id": "agents.write",
       "required": false,
-      "why": "Make, copy and move rules and skills, also those an assistant proposes, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
+      "why": "Make rules, copy and move rules and skills, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",
       "required": false,
-      "why": "Make hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
+      "why": "Bring hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
     },
     {
       "id": "agents.import",
