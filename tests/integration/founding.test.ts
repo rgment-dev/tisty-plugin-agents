@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow } from "tisty-api";
-import type { Answers } from "../../sdk/simulated.mjs";
+import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import {
   asked,
   becomes,
@@ -71,6 +71,14 @@ describe("a new rule, where the plugin may add documents", () => {
     await run("rule-new", "codex");
     assert.deepEqual(called(mine, "docs.create"), []);
     assert.deepEqual(sent(mine, "agents.createRule"), [{ to: "codex" }]);
+  });
+
+  it("is asked for as before when what the folder holds cannot be read, or another one goes to its file", async (t) => {
+    for (const over of [{ "agents.list": refuses("busy") }, { "docs.create": refuses("unfit") }]) {
+      const { mine, run } = await sidebar(t, { founds: true, answers: answers(over) });
+      assert.equal((await run("rule-new", "codex")).ok, true);
+      assert.deepEqual(sent(mine, "agents.createRule"), [{ to: "codex" }]);
+    }
   });
 });
 
@@ -143,6 +151,17 @@ describe("a rule copied to another assistant, where the plugin may add documents
     assert.deepEqual(sent(mine, "docs.create"), [
       { text: "---\nagent: codex/rule/AGENTS.md\ntitle: codex · AGENTS.md\n---\nUse tabs\n" },
     ]);
+  });
+
+  it("says why as before when that assistant has a file nobody brought", async (t) => {
+    const { mine, frame, press } = await open(t, {
+      "agents.list": listed(),
+      "docs.create": refuses("unfit"),
+      "agents.copyRule": refuses("missing"),
+    });
+    await press(COPY);
+    assert.deepEqual(asked(mine), [{ method: "agents.copyRule", args: { id: DOC, to: "codex" } }]);
+    await says(frame, "What Tisty says of missing");
   });
 
   it("says why when it is denied, and does not say it was added", async (t) => {

@@ -1,5 +1,5 @@
 import type { AgentRow, AgentWhom, Answer, Outcome } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
+import { call, Refused } from "../../sdk/bridge.ts";
 import type { NewHook, NewSkill } from "../core/folder.ts";
 import {
   type CopyInto,
@@ -34,13 +34,22 @@ async function create(text: string): Promise<Founded> {
   return { answer: ended(answer), id: id || null };
 }
 
+/** The call of before makes some that this one cannot, and says why when it makes none either. */
+const createOr = (text: string, before: () => Promise<Founded>): Promise<Founded> =>
+  create(text).catch((why: unknown) => {
+    if (why instanceof Refused && why.why === "unfit") return before();
+    throw why;
+  });
+
 const mayAdd = ({ has, rows }: Known): readonly AgentRow[] | null =>
   rows && has("docs.add") ? rows : null;
 
 /** Only a command makes one, and Tisty takes its questions for as long as it runs. */
 export async function createRule(to: string, has: Has): Promise<Founded> {
-  const text = has("docs.add") ? newRuleText(to, await agents.agentRows()) : null;
-  return text === null ? agents.createRule(to) : create(text);
+  const rows = has("docs.add") ? await agents.agentRows().catch(() => null) : null;
+  const text = rows && newRuleText(to, rows);
+  const before = () => agents.createRule(to);
+  return text === null ? before() : createOr(text, before);
 }
 
 export function makeSkill(asked: NewSkill, everyone: boolean, known: Known): Promise<Founded> {
@@ -76,8 +85,9 @@ export async function copiesInto(
 }
 
 export async function copyRule(id: string, to: string, into: CopyInto | undefined): Promise<Founded> {
-  if (!into) return agents.copyRule(id, to);
-  if (into.doc === null) return create(into.text);
+  const before = () => agents.copyRule(id, to);
+  if (!into) return before();
+  if (into.doc === null) return createOr(into.text, before);
   const { answer } = await call("docs.append", { id: into.doc, text: into.text });
   return { answer: ended(answer) };
 }
