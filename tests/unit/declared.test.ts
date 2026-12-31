@@ -34,9 +34,7 @@ const GIVEN = [
 // What Tisty takes as given by whoever had given those: it asks for any other, and the plugin stays closed until then.
 const CARRIED = [
   "files.read",
-  "mirror.in",
   "mirror.obeyed",
-  "mirror.out",
   "mirror.runnable",
   "processes.keep",
   "store.own",
@@ -48,6 +46,8 @@ const CARRIED_IN_AGENTS = [
   "docs.organize",
   "history.read",
   "history.restore",
+  "mirror.in",
+  "mirror.out",
   "reviews.read",
 ];
 

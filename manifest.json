@@ -71,6 +71,7 @@
     {
       "id": "mirror.out",
       "required": false,
+      "root": "agents",
       "why": "Write your rules and skills to your assistants' files and keep them up to date, once you say yes to each place."
     },
     {
@@ -81,6 +82,7 @@
     {
       "id": "mirror.in",
       "required": false,
+      "root": "agents",
       "why": "Bring to your documents what changes in your assistants' files, once you say yes."
     },
     {
