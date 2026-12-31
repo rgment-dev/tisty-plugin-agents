@@ -290,12 +290,29 @@ export function behind({ api, icon, permissions = [], uses = [], contributes = {
     ...["filter", "folder", "mirror"].filter((one) => waits.has(one)).map((one) => [`an option that waits for a ${one}`, "1.1"]),
     ...(icons.some(isDrawn) ? [["an icon of its own", "1.1"]] : []),
     ...["trees", "cards"].filter(isChosen).map((kind) => [`${kind} over the folders the person chooses`, "1.1"]),
+    ...(added(contributes, "cards").some(({ root }) => root === "type") ? [["a card over a type of document", "1.1"]] : []),
     ...uses.flatMap((one) => (RULES.lent?.[one] && !draws(RULES.lent[one].draws) ? [[`${one} and draws none of its blocks`, RULES.lent[one].since]] : [])),
     ...[...calls].map((name) => [name, RULES.came?.[name]]),
   ];
   return used
     .filter(([, since]) => since && isOlder(api, since))
     .map(([what, since]) => `the plugin uses ${what}, which came with the API ${since}, and manifest.json asks for ${api}: say "api": "${since}.0" and "tisty": ">=${RULES.since[since]}"`);
+}
+
+/// The files that are a program for some system, by their ending or by how they begin. A script in text is none: Tisty runs nothing of a package.
+const programsIn = (bytes, { endings, starts }) => {
+  const begins = (one, { hex, zero_within: within }) => {
+    const start = Buffer.from(hex, "hex");
+    return one.subarray(0, start.length).equals(start) && (within === undefined || one.subarray(0, within).includes(0));
+  };
+  return [...bytes].filter(([name, one]) => endings.includes(name.split(".").slice(1).pop()?.toLowerCase()) || starts.some((start) => begins(one, start))).map(([name]) => name);
+};
+
+/// The programs it carries: refused in a plugin of the API that forbids them, and told ahead to one of an older API.
+export function carried({ api }, bytes, programs = RULES.programs) {
+  const names = programsIn(bytes, programs);
+  if (isOlder(api, programs.since)) return { refused: [], warned: names.map((name) => `${name} is a program: Tisty refuses it in a plugin of the API ${programs.since} or later, so leave it out before you ask for one`) };
+  return { refused: names.map((name) => `${name} is a program, and a plugin brings only what its page loads`), warned: [] };
 }
 
 export function read(built) {
@@ -323,7 +340,7 @@ export function read(built) {
   for (const { id, required } of said.permissions) {
     if (required && known.get(id)?.optional_only) refused.push(`${id} is one the person may always refuse: ask for it with "required": false`);
   }
-  refused.push(...misfit(said), ...behind(said));
+  refused.push(...misfit(said), ...behind(said), ...carried(said, bytes).refused);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
     ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || asks.has("clock.own") || asks.has("files.hear") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),

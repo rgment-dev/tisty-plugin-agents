@@ -67,9 +67,8 @@ export function draftFor(
     } while (last !== line);
   }
 
-  /** Lets go of what there was as this call began, once it is done. What is typed meanwhile waits in line. */
-  function letGo(asked: Promise<Pick<Settled, "answer">>, goesOn: boolean): Promise<void> {
-    const before = latest;
+  /** Lets go of `before`, once this call is done. What is typed meanwhile waits in line. */
+  function letGo(asked: Promise<Pick<Settled, "answer">>, goesOn: boolean, before: typeof latest): Promise<void> {
     line = asked.then(({ answer }) => {
       if (answer !== "done") return;
       const isAll = latest === before;
@@ -106,13 +105,16 @@ export function draftFor(
       await caughtUp(send);
       if (name === null) return null;
       const saving = ask(name);
-      await letGo(saving, true);
+      await letGo(saving, true, latest);
       return saving;
     },
     async drop() {
+      const before = latest;
       await caughtUp(() => {});
-      if (name === null) latest = null;
-      else await letGo(call("drafts.drop", { draft: name }).catch(goneAlready), false);
+      const isLater = latest !== before;
+      if (name !== null) await letGo(call("drafts.drop", { draft: name }).catch(goneAlready), false, before);
+      else if (!isLater) latest = null;
+      if (isLater) await send();
     },
   };
 }
