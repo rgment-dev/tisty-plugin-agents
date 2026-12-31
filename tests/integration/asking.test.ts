@@ -20,12 +20,14 @@ import {
   text,
   turnedDown,
 } from "../agents.ts";
-import { folderPage } from "../folder.ts";
+import { proposed } from "../answered.ts";
+import { DRAFT, folderPage } from "../folder.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 /** What opens the way to each, as Tisty tells it by the call that needs it. */
 const OPENS: Readonly<Record<string, string>> = {
   "docs.create": "docs.add",
+  "reviews.list": "reviews.read",
   "agents.setHere": "agents.write",
   "agents.getHook": "agents.hooks",
   "agents.getDiff": "agents.resolve",
@@ -36,7 +38,6 @@ const OPENS: Readonly<Record<string, string>> = {
 const NOTHING_GIVEN = [
   ...Object.values(OPENS),
   "docs.locked",
-  "reviews.read",
   "mirror.out",
   "mirror.in",
   "mirror.obeyed",
@@ -157,6 +158,26 @@ describe("a permission nobody asked for yet", () => {
     assert.deepEqual(asked(mine), []);
     assert.ok((await text(frame)).includes("Agents has no permission"));
     assert.equal(await offered(frame, "See changes and copies"), false);
+  });
+
+  it("to see what is proposed is asked for before it can be chosen", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: skillDoc({ proposal: proposed() }) }, how(true));
+    assert.deepEqual(called(mine, "reviews.list"), []);
+    assert.equal(await offered(frame, "Approve the change"), false);
+    await press("See changes and copies");
+    assert.deepEqual(questions(mine), ["reviews.list"]);
+    assert.equal(called(mine, "reviews.list").length, 1);
+    assert.equal(await offered(frame, "Approve the change"), true);
+    assert.equal(await offered(frame, "See changes and copies"), false);
+  });
+
+  it("is asked for to settle what an assistant asks to make, which then goes on", async (t) => {
+    const answers = { ...unasked(true), "agents.listDrafts": { items: [DRAFT], next: null } };
+    const { mine, press } = await folderPage(t, answers, { without: ["reviews.read"] });
+    assert.deepEqual(called(mine, "reviews.list"), []);
+    await press("Approve");
+    assert.deepEqual(questions(mine), ["reviews.list"]);
+    assert.ok(called(mine, "reviews.list").length > 0);
   });
 
   it("to see how a hook runs is asked for from its card", async (t) => {

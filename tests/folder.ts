@@ -1,9 +1,9 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDraft, AgentRow, AgentsState, DocListed } from "tisty-api";
+import type { AgentDraft, AgentRow, AgentsState, DocListed, ReviewCard } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
 import { docCard, eventually, folder, nap, opens, quiet, row, state, type World } from "./agents.ts";
-import { HOOK_AGENTS } from "./answered.ts";
+import { HOOK_AGENTS, review } from "./answered.ts";
 
 export const AGENTS = [
   { id: "claude", name: "Claude", on: true },
@@ -36,6 +36,10 @@ export const DRAFT: AgentDraft = {
   at: "2026-06-10T09:00:00Z",
   via: "claude-code",
 };
+
+/** What Tisty lists of that draft among all that waits. */
+export const asksToMake = (over: Partial<ReviewCard> = {}): ReviewCard =>
+  review({ review: "agent-draft:1", kind: "new", of: null, print: DRAFT.print, at: DRAFT.at, ...over });
 
 export const holding = (rows: readonly AgentRow[], docs: readonly DocListed[]) => ({
   "agents.list": { items: rows, next: null },
@@ -73,7 +77,8 @@ export async function folderPage(
       "agents.get": null,
       "docs.create": () => ({ ...made(), print: "", entry: null, review: null }),
       "agents.createHook": made,
-      "agents.resolveDraft": made,
+      "reviews.list": { items: [asksToMake()], next: null },
+      "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
       "agents.openImport": () => ({ answer: told.answer, brought: 1 }),
       "agents.moveSkill": done,
       "agents.resolveShort": done,

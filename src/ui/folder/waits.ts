@@ -43,8 +43,8 @@ function draftBox({ act }: FolderWith, fold: Folding) {
           sides: null,
           whole: null,
           reaches: [],
-          approve: rights.write ? choice("approve", "agentDraftApprove") : null,
-          discard: rights.write ? choice("discard", "agentDiscardChange") : null,
+          approve: rights.decide ? choice("approve", "agentDraftApprove") : null,
+          discard: rights.decide ? choice("discard", "agentDiscardChange") : null,
         },
       ],
     });

@@ -15,9 +15,9 @@ import { copyRule, type Known, moveSkill, setHeader } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { openReview, openWaiting } from "./api/reviews.ts";
+import { openProposal, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
-import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
+import { type CardRead, type Compared, isReviewed, type Plan, rightsOf } from "./core/card.ts";
 import type { FileCopy } from "./core/copies.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
@@ -400,8 +400,9 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
     takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
     resolve(what, leaning) {
-      const review = page.read?.card?.review;
-      if (what === "proposal" && review) return done(openReview(review, leaning));
+      const { doc, review } = page.read?.card ?? {};
+      if (what === "proposal" && doc?.proposal && isReviewed(doc))
+        return done(openProposal(id, doc.proposal, review, leaning));
       const print = printOf(what);
       return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },

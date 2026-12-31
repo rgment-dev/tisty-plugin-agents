@@ -1,6 +1,5 @@
 import type {
   AgentDoc,
-  AgentDraft,
   AgentLeaning,
   AgentWaits,
   AgentWhom,
@@ -70,8 +69,6 @@ export const resolveChange = (
   leaning: AgentLeaning,
 ) => call("agents.resolveChange", { id, kind, print, leaning });
 export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
-export const resolveDraft = ({ id, print }: AgentDraft, leaning: AgentLeaning) =>
-  call("agents.resolveDraft", { id, print, leaning });
 export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
   call("agents.setHeader", { id, print, name, about: description });
 export const setTrigger = (id: string, print: string, trigger: Trigger) =>

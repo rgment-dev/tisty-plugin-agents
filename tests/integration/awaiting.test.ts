@@ -16,6 +16,7 @@ import {
 import { alerted, no, proposed } from "../answered.ts";
 import { doc, place } from "../samples.ts";
 import {
+  asksToMake,
   CHECKED,
   DRAFT,
   FOLDERS,
@@ -59,9 +60,10 @@ describe("what an assistant asks to make", () => {
   for (const name of ["Approve", "Discard"]) {
     it(`sends its print with «${name}», and opens what was made`, async (t) => {
       const { mine, press } = await folderPage(t, drafts(DRAFT));
+      assert.deepEqual(sent(mine, "reviews.list"), [{ kinds: ["new"] }]);
       await press(name);
-      assert.deepEqual(sent(mine, "agents.resolveDraft"), [
-        { id: "d1", print: "dp", leaning: name === "Approve" ? "approve" : "discard" },
+      assert.deepEqual(sent(mine, "reviews.open"), [
+        { review: "agent-draft:1", print: "dp", suggest: name === "Approve" ? "take" : "leave" },
       ]);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
     });
@@ -74,16 +76,49 @@ describe("what an assistant asks to make", () => {
     });
 
     it(`says why «${name}» was denied`, async (t) => {
-      const answers = { ...drafts(DRAFT), "agents.resolveDraft": no };
+      const answers = { ...drafts(DRAFT), "reviews.open": no };
       const { mine, frame, press } = await folderPage(t, answers);
       await press(name);
-      assert.equal(called(mine, "agents.resolveDraft")[0]?.refused, "denied");
+      assert.equal(called(mine, "reviews.open")[0]?.refused, "denied");
       await alerted(frame, "main");
     });
   }
 
-  it("is told without buttons without agents.write", async (t) => {
-    const { frame } = await folderPage(t, drafts(DRAFT), { without: ["agents.write"] });
+  it("is found on a later page, among what others ask to make", async (t) => {
+    const others = [asksToMake({ at: "2026-06-11T09:00:00Z" }), asksToMake({ by: { kind: "plugin", name: "x" } })];
+    const { mine, press } = await folderPage(t, {
+      ...drafts(DRAFT),
+      "reviews.list": ({ after }: { after?: string }) =>
+        after ? { items: [asksToMake({ review: "agent-draft:2" })], next: null } : { items: others, next: "p2" },
+    });
+    await press("Approve");
+    assert.deepEqual(
+      sent(mine, "reviews.open").map((one) => (one as { review: string }).review),
+      ["agent-draft:2"],
+    );
+  });
+
+  it("is looked for again as they press when it could not be read", async (t) => {
+    let shut = true;
+    const { mine, press } = await folderPage(t, {
+      ...drafts(DRAFT),
+      "reviews.list": () => (shut ? no() : { items: [asksToMake()], next: null }),
+    });
+    shut = false;
+    await press("Approve");
+    assert.equal(called(mine, "reviews.open").length, 1);
+  });
+
+  it("says so when it no longer waits", async (t) => {
+    const answers = { ...drafts(DRAFT), "reviews.list": { items: [], next: null } };
+    const { mine, frame, press } = await folderPage(t, answers);
+    await press("Approve");
+    assert.deepEqual(sent(mine, "reviews.open"), []);
+    assert.equal(await count(frame, "main [role=alert]"), 1);
+  });
+
+  it("is told without buttons without reviews.read", async (t) => {
+    const { frame } = await folderPage(t, drafts(DRAFT), { without: ["reviews.read"] });
     assert.equal((await boxes(frame)).length, 1);
     assert.equal(await offered(frame, "Approve"), false);
     assert.equal(await offered(frame, "Discard"), false);
@@ -491,7 +526,8 @@ describe("the page without a permission", () => {
 
   for (const [permission, gone] of [
     ["docs.add", ["New skill"]],
-    ["agents.write", ["Look again", "Stop syncing", "Pause Claude", "Give it to all", "Approve"]],
+    ["agents.write", ["Look again", "Stop syncing", "Pause Claude", "Give it to all"]],
+    ["reviews.read", ["Approve", "Discard"]],
     ["agents.hooks", []],
     ["agents.import", ["Bring another file"]],
   ] as const)

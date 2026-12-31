@@ -12,6 +12,7 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  ReviewCard,
   SkillReader,
   SkillShort,
 } from "tisty-api";
@@ -48,6 +49,8 @@ export interface FolderRead {
   readonly docs: readonly DocCard[];
   readonly drafts: readonly AgentDraft[];
   readonly draftsFailed?: unknown;
+  /** All that waits to be made, as Tisty names it to open where the person decides. Empty when it could not be read. */
+  readonly reviews: readonly ReviewCard[];
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;
   /** How many of them came since the person last looked. */

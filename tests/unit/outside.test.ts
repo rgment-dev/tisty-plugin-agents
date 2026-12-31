@@ -110,10 +110,12 @@ describe("what may be pressed on a change", () => {
     hooks: true,
     choose: true,
     see: true,
+    review: true,
+    decide: true,
     copy: true,
           isLocked: false,
           open: true,
-    unasked: { see: false, hooks: false },
+    unasked: { see: false, review: false, hooks: false },
   };
   const version = (barred: Version["barred"]): Version => ({
     places: [at("a")],
