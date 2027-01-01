@@ -1,6 +1,8 @@
-import type { AgentRow, AgentWhom, PlaceCard } from "tisty-api";
+import type { AgentWhom, PlaceCard } from "tisty-api";
 import { assistantNamed } from "./assistants.ts";
+import type { Row } from "./held.ts";
 import { skillPlaces } from "./links.ts";
+import { keepersIn } from "./mirrors.ts";
 import { heads } from "./skill-folders.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
 
@@ -20,13 +22,6 @@ export interface ShortSkill {
 
 const SHARED = "agents";
 const READ_SHARED = ["codex", "copilot", "gemini", "cursor", "dsh"];
-const READER: Readonly<Record<string, string>> = {
-  kiro: "Kiro",
-  cline: "Cline",
-  antigravity: "Antigravity",
-  "antigravity-skills": "Antigravity",
-  "antigravity-own": "Antigravity",
-};
 
 /** The folders Tisty may write in on this computer. */
 export const written = (places: readonly PlaceCard[]): ReadonlyMap<string, PlaceCard> =>
@@ -36,7 +31,7 @@ export const written = (places: readonly PlaceCard[]): ReadonlyMap<string, Place
 export const readersIn = (place: string, here: ReadonlyMap<string, PlaceCard>): readonly string[] =>
   place === SHARED
     ? READ_SHARED.filter((one) => here.has(one)).map(assistantNamed)
-    : [READER[place] ?? assistantNamed(place)];
+    : [assistantNamed([...keepersIn([place])][0] ?? place)];
 
 /** Where the folder is by default. Of one the person keeps elsewhere, Tisty only tells its name. */
 export const folderOf = ({ place, title }: PlaceCard): string => {
@@ -66,7 +61,7 @@ export function copiesOfSkill(
 }
 
 /** The skills for every computer that Claude does not get, when it is used here. `rows` are the ones that reach this computer. */
-export function shortOfClaude(rows: readonly AgentRow[], places: readonly PlaceCard[]): readonly ShortSkill[] {
+export function shortOfClaude(rows: readonly Row[], places: readonly PlaceCard[]): readonly ShortSkill[] {
   const here = written(places);
   if (!here.has("claude")) return [];
   const skills = rows.flatMap((row) => (row.skill === null ? [] : [{ ...row, skill: row.skill }]));

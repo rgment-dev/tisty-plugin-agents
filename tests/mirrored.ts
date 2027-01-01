@@ -17,7 +17,7 @@ import type { Here } from "../src/core/here.ts";
 import { leadOf, mirrorOf } from "../src/core/links.ts";
 import { keptIn, type Told } from "../src/core/mirrors.ts";
 import { SYNCED_PLACES } from "../src/core/suggested.ts";
-import { DOC } from "./samples.ts";
+import { DOC, folder } from "./samples.ts";
 import { ALL_FOLDERS, type Place, place, type Shown } from "./shown.ts";
 
 type Compared = TistyMethods["history.compare"]["value"];
@@ -132,20 +132,16 @@ export const placesFor = (shown: Shown | null): readonly PlaceCard[] => {
   ];
 };
 
-const COMPUTERS: readonly FolderCard[] = (["this", "other"] as const).map((computer) => ({
-  id: `of-${computer}`,
-  name: computer === "this" ? "Here" : "Pear",
-  parent: null,
-  computer,
-  color: null,
-  icon: null,
-  shown: true,
-}));
+const ROOT = folder("root", null, "AGENTS");
+const COMPUTERS: readonly FolderCard[] = (["this", "other"] as const).map((computer) =>
+  folder(`of-${computer}`, ROOT.id, computer === "this" ? "Here" : "Pear", computer),
+);
 
 export const foldersFor = (shown: Shown | null): readonly FolderCard[] => [
+  ROOT,
   ...COMPUTERS,
   ...(shown?.rivals ?? []).flatMap(({ of, name }, at) =>
-    of === "other" ? [{ ...COMPUTERS[1], id: `of-${rivalId(at)}`, name: name ?? "Pear" }] : [],
+    of === "other" ? [folder(`of-${rivalId(at)}`, ROOT.id, name ?? "Pear", "other")] : [],
   ),
 ];
 

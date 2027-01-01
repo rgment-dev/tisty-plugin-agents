@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AgentRow, TreeRow } from "tisty-api";
+import type { TreeRow } from "tisty-api";
+import type { Row } from "../../src/core/held.ts";
 import { becomes, doc, factOf, founded, opens, place, places, quiet, readOf, roomy, row, sent } from "../agents.ts";
+import { listed } from "../held.ts";
 import { mirroredOf } from "../mirrored.ts";
 import { sidebar, told } from "../sidebar.ts";
 
@@ -17,10 +19,10 @@ const rulesOf = (rows: readonly TreeRow[]): readonly string[] =>
   ]);
 
 test("a new rule made from the sidebar opens, shows in the rows and has its card", async (t) => {
-  const rows: AgentRow[] = [row("a")];
+  const rows: Row[] = [row("a")];
   const { mine, run } = await sidebar(t, {
     answers: {
-      "agents.list": () => ({ items: [...rows], next: null }),
+      "docs.list": () => listed(...rows),
       "docs.create": () => {
         rows.push(row(MADE, { level: "codex" }));
         return founded("done", MADE);

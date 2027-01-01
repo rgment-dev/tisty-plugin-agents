@@ -13,7 +13,7 @@ export function triggerAsk({ act, redraw }: With, fold: Fold<true>, from: Trigge
   };
   const said = line("");
   const form = answers(() => fold.close(), () => void save());
-  return ({ read, busy, words }: Now): HTMLElement => {
+  return ({ busy, words }: Now): HTMLElement => {
     const { t } = words;
     const { picked } = fields;
     said.textContent = t("agentHookWhenRunsSaid");
@@ -25,7 +25,7 @@ export function triggerAsk({ act, redraw }: With, fold: Fold<true>, from: Trigge
           !busy && picked !== null && triggerFits(picked) && !sameTrigger(settled(picked), from),
       },
       said,
-      ...fields.draw(read.hookAgents ?? [], words),
+      ...fields.draw(words),
     );
   };
 }

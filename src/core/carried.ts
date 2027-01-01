@@ -41,7 +41,7 @@ export interface Carried {
   readonly print: string | null;
 }
 
-const leafOf = (name: string): string => name.slice(name.lastIndexOf("/") + 1);
+export const leafOf = (name: string): string => name.slice(name.lastIndexOf("/") + 1);
 const isSkillFile = (kind: Kind, name: string): boolean =>
   kind === "skill" && name.includes("/") && leafOf(name).toLowerCase() === SKILL_FILE;
 
@@ -97,24 +97,20 @@ function ownIn(words: string, fields: FieldsRead | null, skipsName: boolean): Ow
   };
 }
 
-/** What that document carries, or null for one that carries nothing of an assistant. */
-export function carriedIn({
-  body,
-  fields,
-  wordsFields,
-  print,
-}: Pick<DocRead, "fields" | "wordsFields" | "print"> & { readonly body: string }): Carried | null {
+interface Head extends Pick<Carried, "kind" | "level" | "name" | "address" | "flags" | "isMarked" | "isCode"> {
+  /** What a skill calls itself in the file it opens with, or null for any other document. */
+  readonly called: string | null;
+}
+
+/** What the headers of that document say it carries, or null for one that carries nothing of an assistant. */
+export function headedIn({ fields, wordsFields }: Pick<DocRead, "fields" | "wordsFields">): Head | null {
   const [address = "", ...flags] = listed(fields ? fieldOf(fields, "agent") : undefined);
   const [, asked = "", made, name = ""] = ADDRESS.exec(address) ?? [];
   const kind = KINDS.find((one) => one === made);
   if (!kind || ODD.test(name) || name.trim() !== name || !name.split("/").every(isStep)) return null;
   const marks = flags.filter((one) => one.startsWith(ON));
   if (flags.some((one) => !FLAGS.includes(one) && !marks.includes(one)) || (kind === "hook" && asked !== ALL)) return null;
-  const words = unfronted(body);
-  const isOpening = isSkillFile(kind, name);
-  const isCode = kind === "hook" || !MARKDOWN.test(name);
-  const called = isOpening && wordsFields ? listed(fieldOf(wordsFields, "name"))[0]?.trim() : undefined;
-  const label = isOpening ? plainly(called ?? "") || name.split("/")[0] : isCode ? null : headingIn(unfronted(words));
+  const said = wordsFields ? listed(fieldOf(wordsFields, "name"))[0]?.trim() : undefined;
   return {
     kind,
     level: kind === "skill" && asked === SHARED_LEVEL ? "shared" : asked,
@@ -122,9 +118,27 @@ export function carriedIn({
     address,
     flags: flags.filter((one) => !marks.includes(one)),
     isMarked: marks.length > 0,
-    label: label ?? leafOf(name),
-    isCode,
-    own: ownIn(words, wordsFields, isOpening),
+    isCode: kind === "hook" || !MARKDOWN.test(name),
+    called: isSkillFile(kind, name) ? plainly(said ?? "") || name.split("/")[0] : null,
+  };
+}
+
+/** What that document carries, or null for one that carries nothing of an assistant. */
+export function carriedIn({
+  body,
+  fields,
+  wordsFields,
+  print,
+}: Pick<DocRead, "fields" | "wordsFields" | "print"> & { readonly body: string }): Carried | null {
+  const head = headedIn({ fields, wordsFields });
+  if (!head) return null;
+  const { called, ...rest } = head;
+  const words = unfronted(body);
+  const heading = rest.isCode ? null : headingIn(unfronted(words));
+  return {
+    ...rest,
+    label: called ?? heading ?? leafOf(rest.name),
+    own: ownIn(words, wordsFields, called !== null),
     print,
   };
 }

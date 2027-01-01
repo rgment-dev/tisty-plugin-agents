@@ -1,6 +1,6 @@
-import type { AgentRow } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { type Asks, IDLE, shelvesOf, stageOf } from "../../core/folder.ts";
+import type { Row } from "../../core/held.ts";
 import type { FolderActions, FolderNow } from "./actions.ts";
 import { bringing } from "./bringing.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
@@ -78,11 +78,11 @@ function firstTime({ act }: Tools) {
 function idle({ act }: Tools) {
   const title = made("h2");
   const rows = each(
-    ({ id }: AgentRow) => id,
+    ({ id }: Row) => id,
     ({ id }) => {
       const name = linked(() => act.openDoc(id));
       const one = made("li");
-      return ({ label }: AgentRow, { rights }: FolderNow): HTMLElement => {
+      return ({ label }: Row, { rights }: FolderNow): HTMLElement => {
         place(one, [name(label, rights.open)]);
         return one;
       };

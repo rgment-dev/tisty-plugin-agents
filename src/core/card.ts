@@ -1,9 +1,7 @@
 import type {
   AgentLine,
-  AgentRow,
   CardChangedArgs,
   FieldsRead,
-  HookAgent,
   HookLook,
   ReviewCard,
 } from "tisty-api";
@@ -11,6 +9,7 @@ import type { CardFile } from "./card-files.ts";
 import type { Carried } from "./carried.ts";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto, NotCopied } from "./founded.ts";
+import type { Row } from "./held.ts";
 import type { Here, Rival, Whose } from "./here.ts";
 import type { Figures } from "./hook-figures.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
@@ -68,11 +67,9 @@ export interface CardRead {
   readonly keptFailed?: unknown;
   readonly copies: FileCopies;
   /** What reaches this computer, for a document whose change reaches others of it. */
-  readonly rows?: readonly AgentRow[];
+  readonly rows?: readonly Row[];
   /** Where a rule for every assistant would be copied, by assistant, or why not. One that is not here could not be read. */
   readonly copiesInto?: ReadonlyMap<string, CopyInto | NotCopied>;
-  /** The assistants a hook can be for. */
-  readonly hookAgents?: readonly HookAgent[];
 }
 
 /** How one thing differs from another. */

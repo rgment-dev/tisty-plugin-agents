@@ -11,7 +11,7 @@ import { type Reach, reachIn } from "../core/reach.ts";
 import { skillUseOf } from "../core/skill-use.ts";
 import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { agentsState, hookOf } from "./agents.ts";
+import { hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto, rowsHere } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
@@ -46,17 +46,13 @@ const hookedOf = async (
   id: string,
   period: Period,
   has: Has,
-): Promise<Pick<CardRead, "hook" | "hookAgents" | "figuresDenied">> => {
-  const [look, ran, known] = await Promise.all([
+): Promise<Pick<CardRead, "hook" | "figuresDenied">> => {
+  const [look, ran] = await Promise.all([
     hookOf(id),
     counted(has, async () => ({ figures: await figuresOf(id, period, has) })),
-    agentsState().then(
-      ({ hookAgents }) => hookAgents,
-      () => [],
-    ),
   ]);
-  if (!("figures" in ran)) return { hook: { look, figures: null }, hookAgents: known, ...ran };
-  return { hook: { look, ...ran }, hookAgents: known };
+  if (!("figures" in ran)) return { hook: { look, figures: null }, ...ran };
+  return { hook: { look, ...ran } };
 };
 
 const moreOf = async (

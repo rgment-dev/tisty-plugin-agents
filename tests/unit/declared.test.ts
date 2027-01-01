@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { AgentsState, TreeRow } from "tisty-api";
+import type { TreeRow } from "tisty-api";
 import { ASKS, IDLE } from "../../src/core/folder.ts";
-import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, treeOf } from "../../src/core/tree.ts";
+import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, treeOf } from "../../src/core/tree.ts";
 import { docCard, folder, hook, hookLook, row, slowActivity, state } from "../samples.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -66,9 +66,10 @@ const THEIRS = [
   row("their-memory", { everyone: false, kind: "memory" }),
 ];
 const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
-const full = (own: AgentsState["own"] = "on", idleFirst = false) =>
+const full = (own: Seen["own"] = "on", idleFirst = false) =>
   treeOf({
-    state: state({ home: "mine", folder: "root", own }),
+    state: state({ home: "mine", folder: "root" }),
+    own,
     rows: [
       ...KINDS.flatMap((kind) =>
         levelsOf(kind).flatMap((level) => [

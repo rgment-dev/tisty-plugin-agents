@@ -1,18 +1,20 @@
 import type {
   Activity,
-  AgentRow,
-  AgentsState,
-  DocCard,
+  DocListed,
   FolderCard,
   HookListed,
   HookLook,
+  OwnState,
   TreeAdd,
   TreeRow,
 } from "tisty-api";
-import { ASSISTANTS, assistantNamed } from "./assistants.ts";
+import { assistantNamed, byRank } from "./assistants.ts";
+import { hasRules } from "./founded.ts";
+import type { Row } from "./held.ts";
 import { warnedOf } from "./hook-figures.ts";
 import { mends, missedBy, registrable, runsNowhere } from "./hook-rules.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
+import type { Stance } from "./stance.ts";
 
 export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
 
@@ -24,12 +26,14 @@ export interface SeenHook {
 }
 
 export interface Seen {
-  readonly state: AgentsState;
-  readonly rows: readonly AgentRow[];
+  readonly state: Stance;
+  /** How what Tisty has of its own for the assistants stands, or null when there is nothing to show of it. */
+  readonly own: OwnState | null;
+  readonly rows: readonly Row[];
   readonly hooks: readonly SeenHook[];
   readonly folders: readonly FolderCard[];
   /** Those under AGENTS neither archived nor a page of another. */
-  readonly docs: readonly DocCard[];
+  readonly docs: readonly DocListed[];
   /** This computer's folder, when Tisty says which one it is. */
   readonly home: string | null;
   readonly makes: Makes;
@@ -40,7 +44,7 @@ export interface Seen {
   /** How many skills for all some assistant does not get, but for the ones left so. */
   readonly short: number;
   /** The skills nobody used in a month. */
-  readonly idle: readonly AgentRow[];
+  readonly idle: readonly Row[];
   /** Whether those go first, apart from the rest. */
   readonly idleFirst: boolean;
   /** The folders whose memories have not been brought. */
@@ -62,15 +66,6 @@ export const MOST_LEVELS = 6;
 const LONGEST_NAME = 100;
 const ALL = "global";
 
-const rank = (level: string): number => {
-  if (level === ALL) return -1;
-  const at = ASSISTANTS.findIndex(([id]) => id === level);
-  return at < 0 ? ASSISTANTS.length : at;
-};
-
-const byRank = (one: string, two: string): number =>
-  rank(one) - rank(two) || one.localeCompare(two);
-
 const named = (level: string, forAll: string): string =>
   level === ALL ? forAll : assistantNamed(level);
 
@@ -87,13 +82,13 @@ const noteOf = (level: string) => {
 
 interface SkillGroup {
   readonly name: string;
-  readonly docs: readonly AgentRow[];
+  readonly docs: readonly Row[];
 }
 
-const skillGroups = (rows: readonly AgentRow[], docs: readonly DocCard[]): SkillGroup[] => {
+const skillGroups = (rows: readonly Row[], docs: readonly DocListed[]): SkillGroup[] => {
   const folders = new Map(docs.map((one) => [one.id, one.folder]));
   const skills = skillsIn(rows);
-  const groups = new Map<string, { name: string; docs: AgentRow[] }>();
+  const groups = new Map<string, { name: string; docs: Row[] }>();
   for (const row of rows) {
     const skill = skills.get(row.id) ?? row.name;
     const key = `${folders.get(row.id) ?? ""}:${row.level}:${skill}`;
@@ -119,10 +114,10 @@ const skillRow = ({ name, docs }: SkillGroup): TreeRow => {
   };
 };
 
-const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow[] =>
+const skillRows = (rows: readonly Row[], docs: readonly DocListed[]): TreeRow[] =>
   skillGroups(rows, docs).map(skillRow);
 
-const ruleRows = (rows: readonly AgentRow[], forAll: string): TreeRow[] => {
+const ruleRows = (rows: readonly Row[], forAll: string): TreeRow[] => {
   const levels = [...new Set(rows.map((one) => one.level))].sort(byRank);
   return levels.map((level) => ({
     kind: "group" as const,
@@ -131,12 +126,9 @@ const ruleRows = (rows: readonly AgentRow[], forAll: string): TreeRow[] => {
   }));
 };
 
-// Cursor keeps its rules in its own settings, so it has no rules file to write.
-const RULELESS = ["cursor"];
-
-const ruleChoices = ({ state, forAll }: Seen, rules: readonly AgentRow[]) => {
+const ruleChoices = ({ state, forAll }: Seen, rules: readonly Row[]) => {
   const paused = state.agents.filter((one) => !one.on).map((one) => one.id);
-  const found = state.agents.map((one) => one.id).filter((one) => !RULELESS.includes(one));
+  const found = state.agents.map((one) => one.id).filter(hasRules);
   const levels = [...new Set([ALL, ...found, ...rules.map((one) => one.level)])]
     .filter((one) => !paused.includes(one))
     .sort(byRank);
@@ -189,7 +181,7 @@ const counted = (id: string, many: number, note = "count"): TreeRow[] =>
   many > 0 ? [{ kind: "action", id, note: { id: note, name: String(many) } }] : [];
 
 /** The skills of this computer, under how many nobody used. */
-const ownSkills = ({ docs, idle, idleFirst }: Seen, skills: readonly AgentRow[]): TreeRow[] => {
+const ownSkills = ({ docs, idle, idleFirst }: Seen, skills: readonly Row[]): TreeRow[] => {
   const unused = new Set(idle.map((one) => one.id));
   const groups = skillGroups(skills, docs);
   const isIdle = (one: SkillGroup) => idleFirst && one.docs.some(({ id }) => unused.has(id));
@@ -201,8 +193,7 @@ const ownSkills = ({ docs, idle, idleFirst }: Seen, skills: readonly AgentRow[])
 };
 
 const everyones = (seen: Seen): TreeRow[] => {
-  const { rows, docs, hooks, makes, forAll, opens, short } = seen;
-  const { own } = seen.state;
+  const { rows, docs, hooks, makes, forAll, opens, short, own } = seen;
   const shared = rows.filter((one) => one.everyone);
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
@@ -249,7 +240,7 @@ const KINDS = [
 ] as const;
 
 /** What a folder holds, a section for each kind. Null with one kind alone, or with a document of none. */
-const kindsOf = (docs: readonly DocCard[], own: ReadonlyMap<string, AgentRow>): TreeRow[] | null => {
+const kindsOf = (docs: readonly DocListed[], own: ReadonlyMap<string, Row>): TreeRow[] | null => {
   const rows = docs.flatMap((one) => own.get(one.id) ?? []);
   const kinds = KINDS.filter(([kind]) => rows.some((one) => one.kind === kind));
   if (kinds.length < 2 || rows.length < docs.length) return null;
@@ -266,7 +257,7 @@ const levelsOf = (rows: readonly TreeRow[]): number =>
   Math.max(0, ...rows.map((one) => 1 + levelsOf(one.rows ?? [])));
 
 /** What goes under the sections for all, wherever its document is: no other row may name it again. */
-const forEveryone = (rows: readonly AgentRow[]): ReadonlySet<string> =>
+const forEveryone = (rows: readonly Row[]): ReadonlySet<string> =>
   new Set(rows.filter((one) => one.everyone && one.kind !== "memory").map((one) => one.id));
 
 /** A folder with what it holds by kind, or null where Tisty draws it by itself: the same, or past the levels it takes. */
@@ -314,7 +305,7 @@ const homes = (seen: Seen): TreeRow[] => {
     (one) => one.folder && under.has(one.folder) && !shared.has(one.id),
   );
   const own = new Map(rows.map((one) => [one.id, one]));
-  const isSkill = (one: DocCard) => own.get(one.id)?.kind === "skill";
+  const isSkill = (one: DocListed) => own.get(one.id)?.kind === "skill";
   const held = new Set(mineDocs.map((one) => one.id));
   const skills = rows.filter((one) => one.kind === "skill" && held.has(one.id));
   const apart = new Set([

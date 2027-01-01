@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { MirrorPaused } from "tisty-api";
-import { type End, keptIn, NOT_KEPT, partsOf, pausedIn, type Told } from "../../src/core/mirrors.ts";
-import { state } from "../samples.ts";
+import { type End, goesOn, keepersIn, keptIn, NOT_KEPT, partsOf, type Told } from "../../src/core/mirrors.ts";
 
 const card = (mirror: string, paused?: readonly MirrorPaused[]): Told => ({
   mirror,
@@ -18,7 +17,6 @@ const card = (mirror: string, paused?: readonly MirrorPaused[]): Told => ({
 const whole: MirrorPaused = { by: "person", of: null, place: null };
 const at = (where: string): MirrorPaused => ({ ...whole, place: where });
 const alone = (id: string, where: string | null = null): MirrorPaused => ({ ...whole, of: { doc: id }, place: where });
-const AGENTS = ["claude", "codex", "dsh", "antigravity"].map((id) => ({ id, name: id, on: true }));
 
 describe("what the mirrors keep", () => {
   it("is nothing with no mirror, and untold while Tisty does not tell the pauses", () => {
@@ -37,33 +35,26 @@ describe("what the mirrors keep", () => {
 });
 
 describe("the assistants that are paused", () => {
-  const off = (...cards: Told[]) => {
-    const { allOn, agents } = pausedIn(state({ agents: AGENTS }), keptIn(cards));
-    return { allOn, off: agents.filter((one) => !one.on).map(({ id }) => id) };
-  };
+  const AGENTS = ["claude", "codex", "dsh", "antigravity"];
+  const off = (...cards: Told[]) => AGENTS.filter((one) => !goesOn(one, keptIn(cards)));
 
   for (const [what, cards, told] of [
-    ["one of its places", [card("claude-main", [at("claude")])], { allOn: true, off: ["claude"] }],
-    ["a place of all", [card("all-rules", [at("antigravity")])], { allOn: true, off: ["antigravity"] }],
-    ["its skills in the folder several read", [card("dsh-skills", [at("agents")])], { allOn: true, off: ["dsh"] }],
-    ["those of all in that folder", [card("all-skills", [at("agents")])], { allOn: true, off: ["codex"] }],
-    ["everything", [card("claude-main", [whole])], { allOn: false, off: [] }],
-    ["one document", [card("claude-main", [alone("x"), alone("x", "claude")])], { allOn: true, off: [] }],
+    ["one of its places", [card("claude-main", [at("claude")])], ["claude"]],
+    ["a place of all", [card("all-rules", [at("antigravity")])], ["antigravity"]],
+    ["its skills in the folder several read", [card("dsh-skills", [at("agents")])], ["dsh"]],
+    ["those of all in that folder", [card("all-skills", [at("agents")])], ["codex"]],
+    ["everything", [card("claude-main", [whole])], []],
+    ["one document", [card("claude-main", [alone("x"), alone("x", "claude")])], []],
   ] as const)
     it(`are told by ${what}`, () => assert.deepEqual(off(...cards), told));
 
-  it("stay off while Tisty says so and the person has yet to say where they go", () => {
-    const agents = [{ id: "claude", name: "Claude", on: false }];
+  it("are off too while the person has yet to say where they go", () => {
     const end = { state: "unplaced", to: { place: "claude" } } as unknown as Told["ends"][number];
-    const away = keptIn([{ ...card("claude-main", []), ends: [end] }]);
-    const isOn = (kept: typeof away) => pausedIn(state({ agents }), kept).agents[0].on;
-    assert.equal(isOn(away), false);
-    assert.equal(isOn(keptIn([card("claude-main", [])])), true);
+    assert.deepEqual(off({ ...card("claude-main", []), ends: [end] }), ["claude"]);
   });
 
-  it("are left as Tisty says where it does not tell the pauses", () => {
-    const told = state({ allOn: false, agents: AGENTS });
-    assert.equal(pausedIn(told, NOT_KEPT), told);
+  it("are those whose folder was given, and the one several read names none", () => {
+    assert.deepEqual([...keepersIn(["claude", "agents", "antigravity-own", "antigravity", "other"])], ["claude", "antigravity"]);
   });
 
   it("are asked for by all their places, and only theirs in the folder several read", () => {

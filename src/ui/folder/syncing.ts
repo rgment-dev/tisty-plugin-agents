@@ -1,6 +1,6 @@
-import type { AgentFound } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { type Kept, keptOf, lacksAny, stageOf, waitedIn } from "../../core/folder.ts";
+import type { Assistant } from "../../core/stance.ts";
 import type { Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { button, fact } from "../parts.ts";
@@ -20,11 +20,11 @@ export function syncing({ act }: FolderWith) {
   const whole = made("dd");
   const head = made("div", { className: "fact all" }, title, whole);
   const agents = each(
-    ({ id, on }: AgentFound) => `${id}:${on}`,
+    ({ id, on }: Assistant) => `${id}:${on}`,
     ({ id, on }) => {
       const row = fact();
       const turn = button("link", () => act.setSync(!on, id));
-      return (agent: AgentFound, { read, rights, busy, words }: FolderNow) => {
+      return (agent: Assistant, { read, rights, busy, words }: FolderNow) => {
         const { name } = agent;
         const kept = keptOf(agent, waitedIn(read));
         return row(

@@ -7,8 +7,8 @@ import type { AgentHook } from "../core/tree.ts";
 
 export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 
-export const agentsState = () => call("agents.check", {});
-export const agentRows = async () => (await call("agents.list", {})).items;
+/** How what Tisty has of its own for the assistants stands, as its Settings tell it. */
+export const ownState = async () => (await call("agents.check", {})).own;
 
 export const hooksHeld = async (): Promise<readonly AgentHook[]> => {
   const { items } = await call("agents.listHooks", { kind: "tisty" });

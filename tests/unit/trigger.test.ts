@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { hookAgents, hookAgentsIn } from "../../src/core/assistants.ts";
 import {
   hookEndings,
   hookNameFits,
@@ -18,8 +19,6 @@ const trigger = (over: Partial<Trigger> = {}): Trigger => ({
   agents: ["claude-code", "codex"],
   ...over,
 });
-
-const claude = { id: "claude-code", name: "Claude Code", connected: true };
 
 describe("when a hook runs", () => {
   for (const [over, fits] of [
@@ -62,16 +61,15 @@ describe("when a hook runs", () => {
 });
 
 describe("the assistants to choose from", () => {
-  it("are none where none is known or named", () => {
-    assert.deepEqual(toChooseFrom([], []), []);
+  it("are those that run hooks, and the ones the hook names besides", () => {
+    assert.deepEqual(toChooseFrom([]), hookAgents);
+    assert.deepEqual(toChooseFrom(["codex", "other"]), [...hookAgents, "other"]);
   });
 
-  it("keeps one the hook names and Tisty no longer finds, as not connected", () => {
-    assert.deepEqual(toChooseFrom([claude], ["claude-code", "codex", "other"]), [
-      claude,
-      { id: "codex", name: "Codex", connected: false },
-      { id: "other", name: "other", connected: false },
-    ]);
+  it("are picked by the folders that were given", () => {
+    const given = (...all: string[]) => hookAgentsIn(all.map((place) => ({ place })));
+    assert.deepEqual(given("gemini", "claude", "agents"), ["claude-code", "gemini-cli"]);
+    assert.deepEqual(given(), []);
   });
 });
 

@@ -1,6 +1,7 @@
-import type { AgentRow, AgentWhom } from "tisty-api";
+import type { AgentWhom } from "tisty-api";
 import type { NewHook, NewSkill } from "./folder.ts";
 import { unfronted } from "./front.ts";
+import type { Row } from "./held.ts";
 
 const ALL = "global";
 
@@ -22,6 +23,8 @@ const RULES: Readonly<Record<string, Rules>> = {
   gemini: { main: "tisty-rules.md" },
   dsh: { main: "AGENTS.md" },
 };
+/** Whether that assistant reads a file of rules. Cursor keeps its own in its settings. */
+export const hasRules = (level: string): boolean => level in RULES;
 const MOST_NAMES = 999;
 /** What the mark of a document only for this computer says. Tisty puts its name in. */
 export const HERE = "on-{computer}";
@@ -39,7 +42,7 @@ const topped = (address: string, title: string, everyone: boolean, more = ""): s
   headed(everyone ? [address] : [address, HERE], title, more);
 
 /** The name a new rule for all the computers takes, or null when that assistant has no room for one more. */
-export function ruleNamed(level: string, rows: readonly AgentRow[]): string | null {
+export function ruleNamed(level: string, rows: readonly Row[]): string | null {
   const rules = RULES[level];
   if (!rules?.main) return null;
   const { main, more } = rules;
@@ -63,7 +66,7 @@ const ruleTop = (level: string, name: string): string =>
   topped(`${level}/rule/${name}`, `${level} · ${name}`, true);
 
 /** A new empty rule, or null when that assistant has no room for one more. */
-export function newRuleText(level: string, rows: readonly AgentRow[]): string | null {
+export function newRuleText(level: string, rows: readonly Row[]): string | null {
   const name = ruleNamed(level, rows);
   return name && ruleTop(level, name);
 }
@@ -78,7 +81,7 @@ const scalar = (said: string): string => {
   return isPlain ? flat : `'${flat.split("'").join("''")}'`;
 };
 
-const isSkill = (name: string) => (one: AgentRow) =>
+const isSkill = (name: string) => (one: Row) =>
   one.kind === "skill" && one.skill !== null && lower(one.skill) === lower(name);
 
 /** One is there already, so there is nothing to ask the person. */
@@ -95,7 +98,7 @@ export class Taken extends Error {
 export function newSkillText(
   { name, about, to }: NewSkill,
   everyone: boolean,
-  rows: readonly AgentRow[],
+  rows: readonly Row[],
 ): string | null {
   if (rows.some(isSkill(name))) return null;
   const level = levelOf(to);
@@ -113,7 +116,7 @@ const STARTS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** A new hook, or null when one is called so. */
-export function newHookText(asked: NewHook, rows: readonly AgentRow[]): string | null {
+export function newHookText(asked: NewHook, rows: readonly Row[]): string | null {
   const { name, event, tools, timeoutSeconds, agents, everyone } = asked;
   const kind = name.slice(name.lastIndexOf(".") + 1);
   if (rows.some((one) => one.kind === "hook" && one.name === name)) return null;
@@ -158,7 +161,7 @@ export class NotCopied extends Error {
 }
 
 /** The rule of that assistant a copy goes to, the one of this computer before the one for all, or null when there is none. */
-export function copiedTo(to: string, rows: readonly AgentRow[]): string | null {
+export function copiedTo(to: string, rows: readonly Row[]): string | null {
   const main = RULES[to]?.main;
   const all = rows.filter((one) => one.kind === "rule" && one.level === to && one.name === main);
   return (all.find((one) => !one.everyone) ?? all[0])?.id ?? null;
@@ -168,7 +171,7 @@ export function copiedTo(to: string, rows: readonly AgentRow[]): string | null {
 export function copyOf(
   body: string,
   to: string,
-  rows: readonly AgentRow[],
+  rows: readonly Row[],
   into: { readonly doc: string; readonly body: string } | null,
 ): CopyInto | NotCopied | null {
   const text = wordsOf(body).trim();
@@ -189,7 +192,7 @@ export const MOST_MOVED = 50;
 /** A skill goes whole or not at all, and that one has more files than Tisty changes at once. */
 export class TooMany extends Error {}
 
-const skillOf = ({ kind, skill, name }: AgentRow): string | null => (kind === "skill" ? lower(skill ?? name) : null);
+const skillOf = ({ kind, skill, name }: Row): string | null => (kind === "skill" ? lower(skill ?? name) : null);
 
 /**
  * Every file of those skills that are not for them yet, and what each would be for: as many whole skills as Tisty changes
@@ -198,7 +201,7 @@ const skillOf = ({ kind, skill, name }: AgentRow): string | null => (kind === "s
 export function skillsMoved(
   ids: readonly string[],
   to: AgentWhom,
-  rows: readonly AgentRow[],
+  rows: readonly Row[],
 ): readonly Moved[] {
   const moved = new Map<string, Moved>();
   let tooMany: string | null = null;

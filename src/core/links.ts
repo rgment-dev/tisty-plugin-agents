@@ -1,5 +1,6 @@
-import type { AgentRow, AgentWhom, MirrorAsked, MirrorState, MirrorTo } from "tisty-api";
+import type { AgentWhom, MirrorAsked, MirrorState, MirrorTo } from "tisty-api";
 import { HERE } from "./founded.ts";
+import type { Row } from "./held.ts";
 
 /** Those whose files come back to Tisty too, or only what Tisty writes. */
 export type Ways = "both" | "out";
@@ -104,13 +105,13 @@ const LED: readonly string[] = ["tisty-rules.md", "tisty-memory.md"];
 const RULE_FOR_ALL = /^[^/]+\.md$/;
 
 /** The file of that document that Gemini reads only through a line of its own, or null when there is none. */
-function ledFile({ kind, level, name }: Pick<AgentRow, "kind" | "level" | "name">): string | null {
+function ledFile({ kind, level, name }: Pick<Row, "kind" | "level" | "name">): string | null {
   if (kind !== "rule") return null;
   if (level === "gemini") return LED.includes(name) ? name : null;
   return level === "global" && RULE_FOR_ALL.test(name) ? `shared-${name}` : null;
 }
 
-export const leadsFor = (rows: readonly AgentRow[]): readonly string[] => [
+export const leadsFor = (rows: readonly Row[]): readonly string[] => [
   ...new Set(rows.flatMap((one) => ledFile(one) ?? [])),
 ];
 

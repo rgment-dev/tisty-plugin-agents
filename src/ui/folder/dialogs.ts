@@ -1,14 +1,13 @@
 import type { AgentWhom, HookUnfit, HookWarning } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { onMac } from "../../../sdk/keys.ts";
-import { hookAgentNamed } from "../../core/assistants.ts";
+import { hookAgentNamed, hookAgents, hookAgentsIn } from "../../core/assistants.ts";
 import { skillNameFits } from "../../core/skill-head.ts";
 import {
   hookEndings,
   hookNameFits,
   SECONDS,
   settled,
-  toChooseFrom,
   triggerFits,
 } from "../../core/trigger.ts";
 import type { Speech, Word } from "../../words/index.ts";
@@ -66,14 +65,13 @@ export function newSkill({ act, redraw }: FolderWith, everyone: boolean) {
 }
 
 export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
-  const known = first.read.hookAgents;
-  const connected = known.filter((one) => one.connected).map((one) => one.id);
+  const here = hookAgentsIn(first.read.places);
   const fields = triggerFields(redraw);
   fields.start({
     event: "before-tool",
     tools: "shell",
     timeoutSeconds: SECONDS,
-    agents: connected.length > 0 ? connected : toChooseFrom(known, []).slice(0, 1).map(({ id }) => id),
+    agents: here.length > 0 ? here : hookAgents.slice(0, 1),
   });
   const stem = made("input", { type: "text", spellcheck: false });
   stem.oninput = () => {
@@ -104,7 +102,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       });
   };
   const form = answers(() => act.ask(null), make);
-  return ({ read, rights, busy, words }: FolderNow): Drawn => {
+  return ({ rights, busy, words }: FolderNow): Drawn => {
     const { t } = words;
     const { picked } = fields;
     const isNamed = hookNameFits(stem.value);
@@ -122,7 +120,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       maySave: !busy && isNamed && picked !== null && triggerFits(picked),
     };
     const bring = rights.hooks ? found.draw({ label: t("agentHookBring") }) : null;
-    const inside = [said, bring, named, ...fields.draw(read.hookAgents, words), hereOnly];
+    const inside = [said, bring, named, ...fields.draw(words), hereOnly];
     return [t("agentHookNew"), [form(now, ...inside)]];
   };
 }

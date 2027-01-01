@@ -84,7 +84,7 @@ describe("what keeps this computer from writing a document", () => {
   const inFolder = (computer: FolderCard["computer"]): Partial<World> => ({
     shown: doc({ here: "apart", level: "claude", name: "rules/style.md", print: "p-doc", places: [] }),
     held: { folder: "inner", fields: { agent: ["claude/rule/rules/style.md", "on-b2"] } },
-    folders: [{ ...folder("home", "root", "Home"), computer }, folder("inner", "home", "Claude")],
+    folders: [folder("home", "root", "Home", computer), folder("inner", "home", "Claude", computer)],
   });
   const SETTLE = "Go by its folder";
 

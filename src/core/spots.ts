@@ -1,6 +1,7 @@
-import type { AgentKind, AgentRow, FileCard, FolderCard, PlaceCard } from "tisty-api";
+import type { AgentKind, FileCard, FolderCard, PlaceCard } from "tisty-api";
 import { assistantNamed } from "./assistants.ts";
 import { levelOf } from "./founded.ts";
+import type { Row } from "./held.ts";
 import type { Mirrored } from "./mirrors.ts";
 import { SYNCED_PLACES, type SuggestedPlace } from "./suggested.ts";
 
@@ -197,13 +198,13 @@ const textsOf = (seen: Seen): readonly Offered[] => {
     }));
 };
 
-const addressOf = ({ level, kind, name }: Pick<AgentRow, "level" | "kind" | "name">): string =>
+const addressOf = ({ level, kind, name }: Pick<Row, "level" | "kind" | "name">): string =>
   `${levelOf(level)}/${kind}/${name}`.toLowerCase();
 
 /** What could be brought: no document says it, and no file of it is one Tisty writes. */
 export function offeredIn(
   seen: readonly Seen[],
-  rows: readonly AgentRow[],
+  rows: readonly Row[],
   { files: kept }: Pick<Mirrored, "files">,
 ): readonly Offered[] {
   const held = new Set(rows.map(addressOf));

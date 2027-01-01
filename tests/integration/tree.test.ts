@@ -11,8 +11,9 @@ import {
   quiet,
   row,
   sent,
-  state,
 } from "../agents.ts";
+import { synced } from "../folder.ts";
+import { docsOf } from "../held.ts";
 import { shown, sidebar, sidebarAnswers, told } from "../sidebar.ts";
 
 const AT_ONCE = 4;
@@ -55,12 +56,9 @@ describe("what the sidebar is told", () => {
 
   it("offers no new rule for an assistant once it is paused, and offers it again once it is back", async (t) => {
     let on = true;
-    const agents = () => [
-      { id: "claude", name: "claude", on: true },
-      { id: "codex", name: "codex", on },
-    ];
+    const kept = () => synced(on ? { on: ["claude", "codex"], off: [] } : {});
     const { mine, changed } = await sidebar(t, {
-      answers: { "agents.check": () => state({ home: "mine", agents: agents() }) },
+      answers: { ...kept(), "mirror.list": () => kept()["mirror.list"] },
     });
     const offered = () => JSON.stringify(told(mine).at(-1)).includes('"value":"codex"');
     assert.equal(offered(), true);
@@ -77,8 +75,8 @@ describe("what the sidebar is told", () => {
     assert.equal(shown(mine), 1);
     assert.deepEqual(sent(mine, "docs.listFolders"), [{}]);
     assert.deepEqual(sent(mine, "docs.list"), [
-      { folder: "root" },
-      { folder: "root", after: "d2" },
+      { folder: "root", fields: true },
+      { folder: "root", fields: true, after: "d2" },
     ]);
     const [drawn] = told(mine);
     assert.equal(drawn?.tree, "agents");
@@ -150,9 +148,9 @@ describe("what the sidebar is told", () => {
     const held = new Promise<void>((done) => {
       free = done;
     });
-    const check = sidebarAnswers()["agents.check"] as () => never;
+    const folders = sidebarAnswers()["docs.listFolders"] as never;
     const { mine, changed } = await sidebar(t, {
-      answers: { "agents.check": () => held.then(check) },
+      answers: { "docs.listFolders": () => held.then(() => folders) },
     });
     for (let time = 0; time < 3; time += 1) await changed("docs");
     assert.equal(shown(mine), 0);
@@ -176,9 +174,9 @@ describe("what the sidebar is told", () => {
 
   it("can be asked again after a reading that failed", async (t) => {
     let broken = true;
-    const check = sidebarAnswers()["agents.check"] as () => never;
+    const folders = sidebarAnswers()["docs.listFolders"] as never;
     const { mine, changed } = await sidebar(t, {
-      answers: { "agents.check": () => (broken ? refuses("agents-off")() : check()) },
+      answers: { "docs.listFolders": () => (broken ? refuses("agents-off")() : folders) },
     });
     await nap(AFTER_MS);
     assert.equal(shown(mine), 0);
@@ -249,7 +247,7 @@ describe("making something new from the sidebar", () => {
 
   const unfit = (...rows: ReturnType<typeof row>[]) => ({
     "docs.create": refuses("unfit"),
-    "agents.list": { items: rows, next: null },
+    "docs.list": { items: docsOf(rows, "mine"), apart: [], next: null },
   });
   const others = [
     row("other", { level: "claude" }),
@@ -282,10 +280,10 @@ describe("making something new from the sidebar", () => {
       "docs.create": refuses("failed"),
     };
     const { mine, run } = await sidebar(t, { answers });
-    const listed = called(mine, "agents.list").length;
+    const listed = called(mine, "docs.list").length;
     const said = await run("rule-new", "codex");
     assert.equal(said.ok, false);
-    assert.equal(called(mine, "agents.list").length, listed + 1, "only to name the new one");
+    assert.equal(called(mine, "docs.list").length, listed + 1, "only to name the new one");
     assert.deepEqual(called(mine, "ui.open"), []);
   });
 

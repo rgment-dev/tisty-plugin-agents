@@ -1,7 +1,7 @@
-import type { AgentRow, AgentWhom, Answer, PlaceCard } from "tisty-api";
+import type { AgentWhom, Answer, PlaceCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import type { Kind } from "../core/carried.ts";
-import { besideNew } from "../core/folder.ts";
+import { reachingHere, type Row } from "../core/held.ts";
 import { leadOf, leadsFor, linksFor } from "../core/links.ts";
 import type { Mirrored } from "../core/mirrors.ts";
 import { copiesOfSkill, type SkillCopy } from "../core/skill-copies.ts";
@@ -9,9 +9,8 @@ import { wholeSkill } from "../core/skill-folders.ts";
 import { ended } from "../core/settling.ts";
 import { unreadIn } from "../core/spots.ts";
 import { SYNCED_PLACES } from "../core/suggested.ts";
-import { agentRows, agentsState } from "./agents.ts";
 import { applyHere, pauseMirrors, type Round, runMirrors, takeOutHere } from "./mirrors.ts";
-import { docsIn, foldersHeld } from "./docs.ts";
+import { agentsHeld } from "./docs.ts";
 import { keepOwn } from "./store.ts";
 
 type Has = (permission: string) => boolean;
@@ -28,12 +27,7 @@ export const letRead = (places: readonly PlaceCard[]) =>
 export const skillCopies = async (name: string, to: AgentWhom, from?: AgentWhom): Promise<readonly SkillCopy[]> =>
   copiesOfSkill(await placesGiven(), name, to, from);
 
-const ledHere = async (): Promise<readonly string[]> => {
-  const [state, rows, folders] = await Promise.all([agentsState(), agentRows(), foldersHeld()]);
-  const docs = state.folder ? await docsIn(state.folder) : [];
-  const read = { state, rows, folders, docs };
-  return leadsFor([...besideNew(read, true), ...besideNew(read, false)]);
-};
+const ledHere = async (): Promise<readonly string[]> => leadsFor(reachingHere(await agentsHeld()));
 
 /** The most Tisty takes in one question. */
 const MOST_MIRRORS = 50;
@@ -75,7 +69,7 @@ export const setSync = (has: Has, on: boolean, { isKept }: Mirrored, agent?: str
 /** Has a document apply on this computer, or not. */
 export function setHere(
   here: boolean,
-  { id, kind, rows }: { readonly id: string; readonly kind: Kind | null; readonly rows: readonly AgentRow[] },
+  { id, kind, rows }: { readonly id: string; readonly kind: Kind | null; readonly rows: readonly Row[] },
   kept: Mirrored,
 ): Promise<{ readonly answer: Answer }> {
   const skill = kind === "skill" ? wholeSkill(id, rows) : null;

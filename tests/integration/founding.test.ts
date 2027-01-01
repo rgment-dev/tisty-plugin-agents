@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentRow } from "tisty-api";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import {
   docOf,
@@ -12,7 +11,6 @@ import {
   card,
   DOC,
   doc,
-  docCard,
   eventually,
   folder,
   founded,
@@ -27,15 +25,14 @@ import {
 } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
 import { folderPage, skillRow } from "../folder.ts";
+import { listed } from "../held.ts";
 import { sidebar, told } from "../sidebar.ts";
-
-const listed = (...items: readonly AgentRow[]) => ({ items, next: null });
 
 const RULE = "---\nagent: claude/rule/CLAUDE.md\ntitle: claude · CLAUDE.md\n---\n";
 
 describe("a new rule", () => {
   const answers = (over: Answers = {}): Answers => ({
-    "agents.list": listed(),
+    "docs.list": listed(),
     "docs.create": founded(),
     ...over,
   });
@@ -63,14 +60,14 @@ describe("a new rule", () => {
 
   it("opens the one that assistant has where there is no room for one more", async (t) => {
     const there = row("there", { level: "codex", name: "AGENTS.md" });
-    const { mine, run } = await sidebar(t, { answers: answers({ "agents.list": listed(there) }) });
+    const { mine, run } = await sidebar(t, { answers: answers({ "docs.list": listed(there) }) });
     assert.equal((await run("rule-new", "codex")).ok, true);
     assert.deepEqual(called(mine, "docs.create"), []);
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "there" }]);
   });
 
   it("is not made when what the folder holds cannot be read, nor for an assistant with no rule of its own", async (t) => {
-    const unread = await sidebar(t, { answers: answers({ "agents.list": refuses("busy") }) });
+    const unread = await sidebar(t, { answers: answers({ "docs.list": refuses("busy") }) });
     assert.equal((await unread.run("rule-new", "codex")).ok, false);
     const none = await sidebar(t, { answers: answers() });
     assert.equal((await none.run("rule-new", "cursor")).ok, false);
@@ -107,7 +104,7 @@ describe("a new skill or hook", () => {
   });
 
   it("says inside that one for all is called so, without asking", async (t) => {
-    const { mine, frame } = await skillWindow(t, { "agents.list": listed(skillRow("sweep", { level: "claude" })) });
+    const { mine, frame } = await skillWindow(t, { "docs.list": listed(skillRow("sweep", { level: "claude" })) });
     await becomes(
       () => frame.locator("dialog [role=alert]").allTextContents(),
       ["There is already a skill named sweep here."],
@@ -116,14 +113,14 @@ describe("a new skill or hook", () => {
   });
 
   it("is made though one of a computer alone is called so", async (t) => {
-    const { mine } = await skillWindow(t, { "agents.list": listed(skillRow("sweep", { everyone: false })) });
+    const { mine } = await skillWindow(t, { "docs.list": listed(skillRow("sweep", { everyone: false })) });
     await becomes(() => called(mine, "docs.create").length, 1);
   });
 
   it("says inside that a hook is called so, without asking", async (t) => {
     const name = process.platform === "darwin" ? "guard.sh" : "guard.ps1";
     const { mine, frame, press, inside } = await folderPage(t, {
-      "agents.list": listed(row("guard", { kind: "hook", name })),
+      "docs.list": listed(row("guard", { kind: "hook", name })),
     });
     await press("New hook");
     await frame.locator("dialog input[type=text]").first().fill("guard");
@@ -140,7 +137,7 @@ describe("a rule copied to another assistant", () => {
   const CODEX = row("codex-main", { level: "codex", name: "AGENTS.md" });
   const MINE = row("codex-mine", { level: "codex", name: "AGENTS.md", everyone: false });
   const answers = (over: Answers = {}): Answers => ({
-    "agents.list": listed(CODEX),
+    "docs.list": listed(CODEX),
     "docs.get": ({ id }) => (id === DOC ? docOf(worldOf()) : readOf("---\nagent: codex/rule/AGENTS.md\n---\nMine\n")),
     ...over,
   });
@@ -158,9 +155,8 @@ describe("a rule copied to another assistant", () => {
   it("goes to the one of this computer before the one for all, and to none of another computer", async (t) => {
     for (const [computer, id] of [["this", "codex-mine"], ["other", "codex-main"]] as const) {
       const { mine, press } = await open(t, {
-        "agents.list": listed(CODEX, MINE),
-        "docs.listFolders": { items: [{ ...folder("home", "root"), computer }], next: null },
-        "docs.list": { items: [docCard("codex-mine", "home")], apart: [], next: null },
+        "docs.list": listed(CODEX, MINE),
+        "docs.listFolders": { items: [folder("root", null), folder("home", "root", "home", computer)], next: null },
       });
       await press(COPY);
       assert.deepEqual(sent(mine, "docs.append"), [{ id, text: "Use tabs" }]);
@@ -168,7 +164,7 @@ describe("a rule copied to another assistant", () => {
   });
 
   it("is a new document where it has none", async (t) => {
-    const { mine, press } = await open(t, { "agents.list": listed() });
+    const { mine, press } = await open(t, { "docs.list": listed() });
     await press(COPY);
     assert.deepEqual(sent(mine, "docs.create"), [
       { text: "---\nagent: codex/rule/AGENTS.md\ntitle: codex · AGENTS.md\n---\nUse tabs\n" },
@@ -181,7 +177,7 @@ describe("a rule copied to another assistant", () => {
       [false, "What Tisty says of unfit"],
     ] as const) {
       const { frame, press } = await open(t, {
-        "agents.list": listed(),
+        "docs.list": listed(),
         "docs.create": (args) => (args.try && tries ? founded() : refuses("unfit")()),
       });
       await press(COPY);
@@ -231,7 +227,7 @@ describe("whom a skill is for", () => {
     ],
   };
   const open = async (t: Parameters<typeof card>[0], over: Answers = {}) => {
-    const page = await card(t, { shown: skillDoc() }, { answers: { "agents.list": listed(...rows), ...over } });
+    const page = await card(t, { shown: skillDoc() }, { answers: { "docs.list": listed(...rows), ...over } });
     await page.press("Change");
     await radio(page.frame, "Only Claude Code").click();
     await becomes(() => button(page.frame, "Save").isDisabled(), false);
@@ -246,9 +242,8 @@ describe("whom a skill is for", () => {
 
   it("changes alike in one of this computer", async (t) => {
     const { mine } = await open(t, {
-      "agents.list": listed(...rows.map((one) => ({ ...one, everyone: false }))),
-      "docs.listFolders": { items: [{ ...folder("home", "root"), computer: "this" }], next: null },
-      "docs.list": { items: rows.map(({ id }) => docCard(id, "home")), apart: [], next: null },
+      "docs.list": listed(...rows.map((one) => ({ ...one, everyone: false }))),
+      "docs.listFolders": { items: [folder("root", null), folder("home", "root", "home", "this")], next: null },
     });
     assert.deepEqual(asked(mine), [{ method: "docs.setFields", args: moved }]);
   });
@@ -266,7 +261,7 @@ describe("whom a skill is for", () => {
       [[twin], "There is already a skill named tidy here."],
       [many, "The skill tidy has more than 50 files"],
     ] as const) {
-      const { mine, frame } = await open(t, { "agents.list": listed(...rows, ...more) });
+      const { mine, frame } = await open(t, { "docs.list": listed(...rows, ...more) });
       assert.deepEqual(asked(mine), []);
       await says(frame, said);
     }
@@ -276,7 +271,7 @@ describe("whom a skill is for", () => {
 describe("the skills some assistant does not get", () => {
   const two = ["tidy", "plan"].map((name) => skillRow(name, { level: "shared" }));
   const short = {
-    "agents.list": listed(...two),
+    "docs.list": listed(...two),
     ...gave("claude", "agents", "codex"),
   };
   const all = two.map(({ id }) => ({ id, fields: { agent: `global/skill/${id}/SKILL.md` } }));

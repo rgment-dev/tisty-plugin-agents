@@ -1,5 +1,6 @@
-import type { HookAgent, HookEvent, HookTools } from "tisty-api";
+import type { HookEvent, HookTools } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
+import { hookAgentNamed } from "../core/assistants.ts";
 import { isShort, onTools, SHORT_ON_EVERY_TOOL } from "../core/hook-rules.ts";
 import {
   HOOK_EVENTS,
@@ -114,8 +115,8 @@ export function triggerFields(changed: () => void) {
   const [when, around, most] = [field(event), field(family), field(seconds)];
   const legend = made("legend");
   const agents = each(
-    ({ id }: HookAgent) => id,
-    ({ id }) => {
+    (id: string) => id,
+    (id) => {
       const flip = () => {
         const now = picked?.agents ?? [];
         set({ agents: box.checked ? [...now, id] : now.filter((one) => one !== id) });
@@ -123,8 +124,8 @@ export function triggerFields(changed: () => void) {
       const box = made("input", { type: "checkbox", onchange: flip });
       const name = made("span");
       const one = made("label", {}, box, name);
-      return (now: HookAgent) => {
-        say(name, now.name);
+      return () => {
+        say(name, hookAgentNamed(id));
         box.checked = picked?.agents.includes(id) ?? false;
         return one;
       };
@@ -139,7 +140,7 @@ export function triggerFields(changed: () => void) {
       picked = from;
       seconds.value = String(from.timeoutSeconds);
     },
-    draw(known: readonly HookAgent[], words: Speech): readonly (HTMLElement | null)[] {
+    draw(words: Speech): readonly (HTMLElement | null)[] {
       if (!picked) return [];
       const { t, fill } = words;
       events.draw((one) => eventNamed(one, words));
@@ -147,7 +148,7 @@ export function triggerFields(changed: () => void) {
       event.value = picked.event;
       family.value = picked.tools;
       say(legend, t("agentHookAgents"));
-      place(all, [legend, ...agents(toChooseFrom(known, picked.agents))]);
+      place(all, [legend, ...agents(toChooseFrom(picked.agents))]);
       return [
         when(t("agentHookWhen")),
         onTools(picked.event) ? around(t("agentHookTools")) : null,

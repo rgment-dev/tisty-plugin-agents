@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { activityBy, becomes, called, doc, filesIn, folder, gave, row, sent, skillActivity, state } from "../agents.ts";
+import { activityBy, becomes, called, doc, filesIn, folder, gave, row, sent, skillActivity } from "../agents.ts";
+import { synced } from "../folder.ts";
+import { docsOf } from "../held.ts";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { mirroredOf } from "../mirrored.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
@@ -112,23 +114,29 @@ describe("the menu of the folder", () => {
 });
 
 const waits = {
-  "agents.check": () => state({ home: "mine" }),
-  "agents.list": {
-    items: [
+  "docs.list": {
+    items: docsOf([
       row("tidy", { kind: "skill", name: "tidy/SKILL.md", skill: "tidy", level: "shared" }),
       row("old", { kind: "skill", name: "old/SKILL.md", skill: "old", level: "shared" }),
       row("first", { kind: "skill", name: "plan/SKILL.md", skill: "plan", everyone: false }),
-    ],
+    ], "mine"),
+    apart: [],
     next: null,
   },
   "activity.get": activityBy(() => skillActivity(0)),
+  ...synced(),
   ...filesIn({ "claude/projects/one/memory/likes.md": "Tabs\n" }),
   "store.getAll": ({ key = "" }: { key?: string }) => ({
     items: key === "left-short" ? [{ key, of: { doc: "old" }, value: true, synced: false }] : [],
     next: null,
   }),
   "docs.listFolders": {
-    items: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine", "Claude")],
+    items: [
+      folder("root", null, "AGENTS"),
+      folder("g", "root", "Global"),
+      folder("mine", "root", "This computer", "this"),
+      folder("claude", "mine", "Claude", "this"),
+    ],
     next: null,
   },
 };
