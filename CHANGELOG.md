@@ -3,6 +3,20 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## Next
+
+- You choose the folder of each assistant. Until you give one, nothing of it is read, and the
+  card of a document tells only the files in the folders you gave.
+- Each file of a document says by itself how it stands, and what waits for you in it opens
+  there, one deleted outside Tisty included.
+- Bringing what an assistant already had needs the permission to make documents, and shows
+  what it brings before it does.
+- «N new» is gone from the folder of each assistant: what it has and Tisty does not is listed
+  when you let its folder be read.
+- A skill you had chosen to leave as it was is asked about once more.
+- The menu of the sidebar may not see, for up to 30 days, that you had its figures count from
+  a day.
+
 ## 0.6.1
 
 - What an assistant asks to make opens in the same window as any other change that waits for

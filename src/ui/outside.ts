@@ -1,50 +1,27 @@
-import type { AgentDoc, AgentHand, AgentPlace, AgentWrote } from "tisty-api";
-import { type Barred, choicesOf, type Version, versionsOf } from "../core/outside.ts";
+import type { MirrorState } from "tisty-api";
+import type { CardFile } from "../core/card-files.ts";
+import { choicesOf, type Version, versionsOf } from "../core/outside.ts";
 import { reachOf, wroteOf } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
-import type { Counted, Speech, Word } from "../words/index.ts";
+import type { Counted, Speech } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { uncomparedSaid } from "./allowing.ts";
 import { type Change, notice, type Told } from "./notice.ts";
 import { differsSaid } from "./saying/differs.ts";
 import { fileSaid } from "./saying/places.ts";
 
-const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
-  here: "agentSideHere",
-  elsewhere: "agentSideElsewhere",
-  earlier: "agentSideEarlier",
-  outside: "agentSideUnknown",
-};
-
-const BARRED: Record<Barred, Word> = {
-  gone: "agentBarredGone",
-  together: "agentBarredTogether",
-};
-
 const TITLE = {
   outside: "agentOutsideSaid",
   gone: "agentGoneSaid",
   both: "agentBothSaid",
-  unproven: "agentUnprovenSaid",
 } as const satisfies Record<string, Counted>;
 
-const kindOf = ({ state }: AgentPlace): keyof typeof TITLE => {
-  if (state.kind === "both" || state.kind === "unproven") return state.kind;
-  return state.kind === "outside" && state.gone ? "gone" : "outside";
-};
+const KIND: Partial<Record<MirrorState, keyof typeof TITLE>> = { "changed-both": "both", missing: "gone" };
+const kindOf = ({ state }: CardFile) => KIND[state] ?? "outside";
 
-function titleOf(changed: readonly AgentPlace[], { perCount }: Speech): string {
+function titleOf(changed: readonly CardFile[], { perCount }: Speech): string {
   const [first, ...others] = new Set(changed.map(kindOf));
   return perCount(TITLE[others.length > 0 ? "outside" : first], changed.length);
-}
-
-function inTisty({ hand, via, at }: AgentWrote, words: Speech): string {
-  const who =
-    hand === "agent"
-      ? words.fill("agentSideAgent", via ?? words.t("anAssistant"))
-      : words.t(HAND[hand]);
-  const said = at ? words.fill("agentSideWhen", who, stamped(words, at)) : who;
-  return words.fill("agentSideTisty", said);
 }
 
 /** What each button does, before it is pressed, and what the lines below are. */
@@ -52,30 +29,30 @@ function leadOf(one: Version, { read, rights, words }: Now): string {
   const { doc } = read;
   const { approves, discards } = choicesOf(one, doc, rights);
   const { t, perCount } = words;
-  const isBoth = one.places[0].state.kind === "both";
+  const isBoth = one.files[0].state === "changed-both";
   const discarded = one.isGone ? "agentDiscardGone" : "agentDiscardOutside";
   const { lines = [] } = one.found ?? {};
   return [
     ...(approves ? [t(isBoth ? "agentApproveBoth" : "agentApproveOutside")] : []),
-    ...(discards ? [perCount(discarded, one.places.length)] : []),
+    ...(discards ? [perCount(discarded, one.files.length)] : []),
     ...(rights.choose && doc.kind === "memory" ? [t("agentMemoryStays")] : []),
     ...(lines.length > 0 ? [t("agentLinesChange")] : []),
   ].join(" ");
 }
 
-function warningsOf({ barred, found, places }: Version, { read, rights, words }: Now): string[] {
+function warningsOf({ isGone, found, files }: Version, { read, rights, words }: Now): string[] {
   const { t } = words;
-  const { wrote } = read.doc;
+  const { changedAt } = read;
   return [
-    ...(rights.choose && barred ? [t(BARRED[barred])] : []),
-    ...(places[0].state.kind === "both" && wrote ? [inTisty(wrote, words)] : []),
+    ...(rights.choose && isGone ? [t("agentBarredGone")] : []),
+    ...(files[0].state === "changed-both" && changedAt ? [words.fill("agentSideTisty", stamped(words, changedAt))] : []),
     ...(found?.unseen ? [found.unseen] : []),
     ...(found ? differsSaid(found, words) : []),
   ];
 }
 
-function reachesOf({ places }: Version, doc: AgentDoc, { fill }: Speech): string[] {
-  const { also, waits } = reachOf(doc, places);
+function reachesOf({ files }: Version, all: readonly CardFile[], { fill }: Speech): string[] {
+  const { also, waits } = reachOf(all, files);
   return [
     ...(also ? [fill("agentApproveAlso", also)] : []),
     ...(waits ? [fill("agentApproveWaits", waits)] : []),
@@ -98,17 +75,17 @@ export function outside({ act }: With) {
     const { t } = words;
     const { doc } = read;
     const { approves, discards } = choicesOf(one, doc, rights);
-    const paths = one.places.map(({ path }) => path);
+    const paths = one.files.map(({ path }) => path);
     const [first] = paths;
     const disabled = busy || (rights.see && !one.found);
     return {
       key: first,
-      files: doc.places.length > 1 ? paths.map(fileSaid) : [],
+      files: read.files.length > 1 ? paths.map(fileSaid) : [],
       warnings: warningsOf(one, now),
       lead,
       asides: [],
       sides: sidesOf(one, words),
-      reaches: approves ? reachesOf(one, doc, words) : [],
+      reaches: approves ? reachesOf(one, read.files, words) : [],
       approve: approves
         ? { label: t("agentApproveChange"), disabled, press: () => void act.bringIn(first) }
         : null,
@@ -118,13 +95,9 @@ export function outside({ act }: With) {
     };
   };
 
-  return (changed: readonly AgentPlace[], now: Now): HTMLElement => {
-    const { read, compared, words } = now;
-    const versions = versionsOf(
-      changed,
-      (path) => compared(path)?.answer ?? null,
-      (path) => read.waits.get(path) ?? null,
-    );
+  return (changed: readonly CardFile[], now: Now): HTMLElement => {
+    const { compared, words } = now;
+    const versions = versionsOf(changed, (path) => compared(path)?.answer ?? null);
     const leads = versions.map((one) => leadOf(one, now));
     const isShared = versions.length > 1 && new Set(leads).size === 1;
     const when = wroteOf(changed);

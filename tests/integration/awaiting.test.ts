@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { ReviewCard, TistyMethods } from "tisty-api";
+import type { ReviewCard } from "tisty-api";
 import {
   called,
   count,
   filesIn,
   folder,
   gave,
-  nap,
   offered,
   quiet,
   row,
@@ -16,13 +15,15 @@ import {
   sent,
 } from "../agents.ts";
 import { alerted, no, review } from "../answered.ts";
-import { activityBy, doc, place } from "../samples.ts";
+import { hook } from "../samples.ts";
+import { outside, type Shown } from "../shown.ts";
 import {
   asksToMake,
   CHECKED,
   FOLDERS,
   folderPage,
   holding,
+  keptWith,
   paper,
   skillRow,
 } from "../folder.ts";
@@ -43,7 +44,7 @@ describe("what an assistant asks to make", () => {
         asksToMake({
           review: "agent-draft:2",
           title: "keys.ps1",
-          fields: { agent: ["claude/hook/keys.ps1", "on-{computer}"] },
+          fields: { agent: ["global/hook/keys.ps1", "on-{computer}"] },
           by: { kind: "agent", name: null },
         }),
         asksToMake({ review: "agent-draft:3", title: null, fields: { agent: "global/skill/tidy/SKILL.md" } }),
@@ -171,8 +172,8 @@ const left = (...ids: readonly string[]) => ({
   }),
 });
 
-const OUTSIDE = { kind: "outside", gone: false, mine: true } as const;
-const outside = {
+const CHANGED = { places: [outside()] };
+const changedOutside = {
   ...holding(
     [
       row("style", { label: "Style" }),
@@ -181,19 +182,18 @@ const outside = {
     ],
     [paper("style", "all"), paper("seeds", "claude"), paper("far", "other")],
   ),
-  "docs.listFolders": { items: [...FOLDERS, folder("other", "root", "Another computer")], next: null },
-  "agents.get": ({ id }: { id: string }) =>
-    doc({ label: id, places: [place(id === "seeds" ? { state: OUTSIDE } : {})] }),
-};
-const kept = (frame: Frame) => texts(frame, "dl dd > span");
+  "docs.listFolders": { items: [...FOLDERS, { ...folder("other", "root", "Another computer"), computer: "other" }], next: null },
+  ...keptWith({ style: {}, seeds: CHANGED, far: CHANGED }),
+} as const;
+const said = (frame: Frame) => texts(frame, "dl dd > span");
 
 describe("files that changed outside Tisty", () => {
   it("are told with what waits, open their document, and the assistant is not said to be kept up", async (t) => {
-    const { mine, frame, press } = await folderPage(t, outside);
+    const { mine, frame, press } = await folderPage(t, changedOutside);
     await says(frame, "The file changed outside Tisty");
-    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["seeds"]);
-    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
-    await press("seeds");
+    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["Seeds"]);
+    assert.deepEqual(await said(frame), ["Changed outside", "Paused"]);
+    await press("Seeds");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "seeds" }]);
   });
 
@@ -204,135 +204,50 @@ describe("files that changed outside Tisty", () => {
         Object.keys(waits).map((id) => row(id, { label: id })),
         Object.keys(waits).map((id) => paper(id, "all")),
       ),
-      "agents.get": ({ id }) =>
-        doc({ label: id, here: waits[id as keyof typeof waits], places: [] }),
+      ...keptWith(Object.fromEntries(Object.entries(waits).map(([id, here]) => [id, { here }]))),
     });
     assert.deepEqual(await texts(frame, ".waits .files-waiting"), [
       "To approvestyle",
       "To apply on this computerseeds",
       "To decidetidy",
     ]);
-    assert.deepEqual(await kept(frame), ["Something waits for you", "Paused"]);
+    assert.deepEqual(await said(frame), ["Something waits for you", "Paused"]);
     await press("seeds");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "seeds" }]);
   });
 
   it("are beside what an agent proposes for a file that is there already", async (t) => {
     const { mine, frame, press } = await folderPage(t, {
-      "agents.get": () => doc({ label: "Style", here: "applied" }),
+      ...keptWith({ style: {} }),
       "reviews.list": { items: [review({ of: { doc: "style" } })], next: null },
     });
     assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveStyle"]);
-    assert.deepEqual(await kept(frame), ["Something waits for you", "Paused"]);
+    assert.deepEqual(await said(frame), ["Something waits for you", "Paused"]);
     await press("Style");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "style" }]);
   });
 
-  it("are looked for only in what this computer writes", async (t) => {
-    const { mine } = await folderPage(t, outside);
-    assert.deepEqual(sent(mine, "agents.get"), [{ id: "style" }, { id: "seeds" }]);
+  it("are beside the hooks that wait, and says nothing of an assistant when those could not be read", async (t) => {
+    const hooks = holding([row("guard", { kind: "hook", name: "guard.ps1", label: "guard" })], [paper("guard", "home")]);
+    const { frame } = await folderPage(t, { ...hooks, "agents.listHooks": { items: [hook("guard", { state: "not-agreed" })], next: null } });
+    assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveguard"]);
+    const unread = await folderPage(t, { ...hooks, "agents.listHooks": no });
+    assert.deepEqual(await said(unread.frame), ["", "Paused"]);
   });
 
-  it("are looked for once the page had the time to show, which Tisty gives it when it stops reading", async (t) => {
-    const at = { read: 0, looked: 0 };
-    await folderPage(t, {
-      ...holding([skillRow("tidy", { everyone: false })], [paper("tidy", "home")]),
-      "activity.get": ({ of }: TistyMethods["activity.get"]["args"]) => {
-        at.read = Date.now();
-        return activityBy(() => null)({ of });
-      },
-      "agents.get": () => {
-        at.looked ||= Date.now();
-        return doc({});
-      },
-    });
-    assert.ok(at.looked - at.read >= 250, `${at.looked - at.read} ms`);
-  });
-
-  it("are told as they are found, and before the files that skills carry along are looked at", async (t) => {
-    const asked: string[] = [];
-    let answers = () => {};
-    const held = new Promise<void>((done) => {
-      answers = done;
-    });
-    const { mine, frame } = await folderPage(t, {
-      ...holding(
-        [
-          skillRow("bees", { id: "photo", name: "bees/photo.txt" }),
-          skillRow("bees", { id: "bees" }),
-          row("style", { label: "Style" }),
-        ],
-        [paper("photo", "all"), paper("bees", "all"), paper("style", "all")],
-      ),
-      "agents.get": async ({ id }: { id: string }) => {
-        asked.push(id);
-        if (id === "photo") await held;
-        return doc({ label: id, places: [place(id === "style" ? { state: OUTSIDE } : {})] });
-      },
-    });
-    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
-    assert.deepEqual(asked, ["bees", "style", "photo"]);
-    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
-    answers();
-    await quiet(mine);
-    assert.deepEqual(await texts(frame, ".waits .files-waiting button"), ["style"]);
-  });
-
-  it("leave no assistant said to be kept up when one is settled, until the rest is looked at again", async (t) => {
-    const world = { style: OUTSIDE as object, held: Promise.resolve() };
-    let answers = () => {};
-    const { mine, frame, askedToOpen } = await folderPage(t, {
-      ...holding(
-        [row("style", { label: "Style" }), row("late", { label: "Late" })],
-        [paper("style", "all"), paper("late", "all")],
-      ),
-      "agents.get": async ({ id }: { id: string }) => {
-        if (id === "late") await world.held;
-        return doc({ label: id, places: [place((id === "style" ? { state: world.style } : {}) as object)] });
-      },
-    });
-    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
-    world.style = { kind: "synced" };
-    world.held = new Promise((done) => {
-      answers = done;
-    });
-    await askedToOpen(null);
-    assert.equal(await count(frame, ".waits"), 0);
-    assert.deepEqual(await kept(frame), ["", "Paused"]);
-    answers();
-    await quiet(mine);
-    assert.deepEqual(await kept(frame), ["Kept up to date", "Paused"]);
+  it("are read once, however many documents there are", async (t) => {
+    const { mine } = await folderPage(t, changedOutside);
+    assert.equal(called(mine, "mirror.list").length, 1);
   });
 
   it("are looked for again when the folder changes", async (t) => {
-    const world = { state: OUTSIDE as object };
-    const { frame, askedToOpen } = await folderPage(t, {
-      "agents.get": () => doc({ places: [place(world as object)] }),
-    });
-    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
-    world.state = { kind: "synced" };
+    const world = { style: CHANGED as Partial<Shown> };
+    const { frame, askedToOpen } = await folderPage(t, { "mirror.list": () => keptWith(world)["mirror.list"] });
+    assert.deepEqual(await said(frame), ["Changed outside", "Paused"]);
+    world.style = {};
     await askedToOpen(null);
-    assert.deepEqual(await kept(frame), ["Kept up to date", "Paused"]);
+    assert.deepEqual(await said(frame), ["Kept up to date", "Paused"]);
     assert.equal(await count(frame, ".waits"), 0);
-  });
-
-  it("are told though the folder goes on changing while they are looked for", async (t) => {
-    const world = { asked: 0 };
-    const { mine, frame } = await folderPage(t, {
-      "agents.get": async () => {
-        world.asked += 1;
-        await nap(120);
-        return doc({ places: [place({ state: OUTSIDE })] });
-      },
-    });
-    const before = world.asked;
-    for (let at = 0; at < 6; at += 1) {
-      await mine.ask(frame, "folder.changed", { folder: "root", open: null });
-      await nap(40);
-    }
-    await quiet(mine);
-    assert.deepEqual(await kept(frame), ["Changed outside", "Paused"]);
-    assert.ok(world.asked - before < 6, `${world.asked - before} passes`);
   });
 
   it("leave the boxes of what is proposed one line under the other", async (t) => {
@@ -341,14 +256,9 @@ describe("files that changed outside Tisty", () => {
     assert.equal(shown, "flow-root");
   });
 
-  it("leave an assistant with nothing said when one could not be read", async (t) => {
-    const { frame } = await folderPage(t, { "agents.get": no });
-    assert.deepEqual(await kept(frame), ["", "Paused"]);
-  });
-
-  it("are not looked for while the folder does not sync", async (t) => {
-    const { mine } = await folderPage(t, checked({ consented: true, allOn: false }));
-    assert.deepEqual(called(mine, "agents.get"), []);
+  it("leave an assistant with nothing said when they could not be read", async (t) => {
+    const { frame } = await folderPage(t, { "mirror.list": no });
+    assert.deepEqual(await said(frame), ["", "Paused"]);
   });
 });
 

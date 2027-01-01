@@ -189,12 +189,17 @@ export function hookFacts(tools: With) {
     const { read, words } = now;
     const { hook } = read;
     const { t } = words;
-    if (!hook) return [alone({ label: t("agentHookSeatHere"), value: syncsOf(read, words) })];
+    if (!hook) {
+      const isUnknown = read.here === "applied" && !read.isOff;
+      return isUnknown ? [] : [alone({ label: t("agentHookSeatHere"), value: syncsOf(read, words) })];
+    }
     const { look } = hook;
     const missed = missedBy(look);
+    const isUnagreed = look.state === "not-agreed" || look.state === "placed-by-agent";
+    const stands = isUnagreed ? ({ ...read, here: "not-agreed" } as const) : read;
     const seated: Seat = {
       label: t("agentHookSeatHere"),
-      value: registrable(look.state) ? seatSaid(look, missed, words) : syncsOf(read, words),
+      value: registrable(look.state) ? seatSaid(look, missed, words) : syncsOf(stands, words),
       look,
       missed,
       registers: asks(look),

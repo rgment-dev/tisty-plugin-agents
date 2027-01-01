@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
 import { lookIn } from "../../sdk/simulated.mjs";
 import { es } from "../../src/words/es.ts";
+import type { Shown } from "../shown.ts";
 import {
   asked,
   becomes,
@@ -26,7 +26,6 @@ import {
   sent,
   settled,
   skillDoc,
-  type World,
 } from "../agents.ts";
 import { mirroredOf } from "../mirrored.ts";
 
@@ -45,16 +44,16 @@ type Card = Awaited<ReturnType<typeof card>>;
 /** Tells the card again, with something new to say so that it is seen to have drawn it. */
 async function toldAgain(
   { mine, frame, world, tell }: Card,
-  shown: (over: Partial<AgentDoc>) => AgentDoc,
+  shown: (over: Partial<Shown>) => Shown,
   language = "en",
-  label = "Not given to",
 ) {
   for (let time = 1; time <= TIMES; time += 1) {
     const marker = `Told ${time} in ${world.answer} ${mine.calls.length}`;
-    world.shown = shown({ missed: [marker] });
+    world.shown = shown({});
+    world.body = `---\nagent: x\n---\n---\nmarker: ${marker}\n---\nUse tabs\n`;
     await mine.ask(frame, "look.changed", lookIn(language));
     await tell();
-    await becomes(() => factOf(frame, label), marker);
+    await becomes(() => factOf(frame, "marker"), marker);
   }
 }
 
@@ -108,7 +107,7 @@ describe("told again while the person is in it", () => {
   it("goes on in the other language with the same choice", async (t) => {
     const one = await changing(t);
     const { frame } = one;
-    await toldAgain(one, skillDoc, "es", es.agentMissed);
+    await toldAgain(one, skillDoc, "es");
     assert.ok((await chosen(frame)).startsWith(es.skillWhomClaude), await chosen(frame));
     assert.equal(await radio(frame, es.skillWhomClaude).isChecked(), true);
     assert.equal(await button(frame, es.skillSave).isDisabled(), false);
@@ -125,7 +124,7 @@ describe("told again while the person is in it", () => {
   });
 
   it("keeps the focus on a button, and Enter still works", async (t) => {
-    const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [outside()], ...over });
+    const shown = (over: Partial<Shown> = {}) => doc({ places: [outside()], ...over });
     const one = await card(t, { shown: shown(), lines: changed });
     await tabTo(one.frame, "Discard");
     await toldAgain(one, shown);
@@ -136,7 +135,7 @@ describe("told again while the person is in it", () => {
 
   it("leaves a kept copy where it was scrolled to, and what is selected in it", async (t) => {
     const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
-    const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [place({ copies })], ...over });
+    const shown = (over: Partial<Shown> = {}) => doc({ places: [place({ copies })], ...over });
     const one = await card(
       t,
       { shown: shown() },
@@ -158,7 +157,7 @@ describe("told again while the person is in it", () => {
   });
 
   it("leaves the compared lines where they were scrolled to, and what is selected", async (t) => {
-    const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [outside()], ...over });
+    const shown = (over: Partial<Shown> = {}) => doc({ places: [outside()], ...over });
     const one = await card(t, { shown: shown(), lines: MANY_LINES });
     const lines = one.frame.locator(".lines pre");
     await lines.evaluate((pre, down) => {
@@ -176,7 +175,7 @@ describe("told again while the person is in it", () => {
 
   it("keeps the copies open, and Escape shuts them and gives the focus back", async (t) => {
     const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
-    const shown = (over: Partial<AgentDoc> = {}) => doc({ places: [place({ copies })], ...over });
+    const shown = (over: Partial<Shown> = {}) => doc({ places: [place({ copies })], ...over });
     const one = await card(t, { shown: shown() });
     const { frame, shut } = one;
     await tabTo(frame, "See");
@@ -191,11 +190,10 @@ describe("told again while the person is in it", () => {
 
   it("leaves nothing of the first document open on another, where Escape does nothing", async (t) => {
     const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
-    const skill = skillDoc({ places: [outside({ copies, folder: "{home}/.claude/skills" })] });
-    const byId = (world: World) => ({
-      "agents.get": ({ id }: { id: string }) => (id === DOC ? world.shown : skill),
+    const skill = skillDoc({ places: [outside({ copies })] });
+    const byId = {
       "mirror.list": { items: [DOC, OTHER].flatMap((id) => mirroredOf(skill, id)), next: null },
-    });
+    };
     const { mine, frame, press, tell } = await card(
       t,
       { shown: skill, lines: changed },
@@ -236,7 +234,7 @@ async function waiting(t: TestContext) {
     answer = () => done(settled());
   });
   const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
-  const places = [outside({ copies, folder: "{home}/.claude/skills" })];
+  const places = [outside({ copies })];
   const shown = skillDoc({ here: "applied", places });
   const one = await card(
     t,
@@ -305,11 +303,10 @@ describe("while something asked is on its way", () => {
     const one = await card(t, { shown: skillDoc({ here: "applied" }) });
     const { frame, world } = one;
     await tabTo(frame, "Take it out of this computer");
-    world.shown = skillDoc({ here: "away" });
+    world.shown = skillDoc({ here: "declined" });
     await frame.page().keyboard.press("Enter");
     await becomes(() => offered(frame, "Take it out of this computer"), false);
-    const stops = await frame.locator("button, input").allTextContents();
-    assert.equal(await focused(frame), stops.at(-1));
+    assert.equal(await focused(frame), "Apply here");
   });
 
   it("shuts with Escape only the last thing opened", async (t) => {

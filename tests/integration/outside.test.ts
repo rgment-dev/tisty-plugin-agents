@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc, AgentLine, AgentPlace } from "tisty-api";
+import type { AgentLine } from "tisty-api";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
+import type { Shown } from "../shown.ts";
 import {
   asked,
   becomes,
@@ -17,14 +18,15 @@ import {
   onScreen,
   outside,
   place,
+  RULE_PATH,
   says,
   sent,
   text,
 } from "../agents.ts";
 import { mirroredOf, runsOf } from "../mirrored.ts";
 
-const PATH = "{home}/.claude/CLAUDE.md";
-const OTHER = "{home}/.gemini/GEMINI.md";
+const PATH = RULE_PATH;
+const OTHER = "{home}/.gemini/shared-style.md";
 const APPROVE = "Approve the change";
 const DISCARD = "Discard";
 const NOT_YET = "None of this gets into Tisty until you approve it.";
@@ -33,11 +35,10 @@ const CHANGES = "What changes:";
 const CUT = "Only the first 2,000 lines are compared.";
 const ENDINGS = "The lines say the same: only the line endings change.";
 const SHOWN = ["  one", "− two", "+ three"];
-const other = (over: Partial<AgentPlace> = {}) =>
-  outside({ name: "Gemini", path: OTHER, ...over });
-const both = (shared = 1) => outside({ state: { kind: "both" }, shared });
-const gone = () => outside({ state: { kind: "outside", mine: true, gone: true } });
-const edited = (over: Partial<AgentDoc> = {}) => ({
+const other = () => outside({ path: OTHER });
+const both = () => outside({ state: "changed-both" });
+const gone = () => outside({ state: "missing" });
+const edited = (over: Partial<Shown> = {}) => ({
   shown: doc({ places: [outside()], ...over }),
   lines: changed,
 });
@@ -85,12 +86,12 @@ describe("a file changed outside Tisty", () => {
     assert.match(when ?? "", /^· .*\d{1,2}:\d{2}/);
   });
 
-  it("says who wrote this document when both sides changed", async (t) => {
-    const wrote = { hand: "agent", via: "Codex", at: null } as const;
-    const over = { shown: doc({ places: [both()], wrote }), lines: changed };
+  it("says when this document was last written when both sides changed", async (t) => {
+    const held = { changedAt: "2026-06-10T09:00:00Z" };
+    const over = { shown: doc({ places: [both()] }), lines: changed, held };
     const { mine, frame, press } = await card(t, over);
     assert.deepEqual(await title(frame), ["The file and this document both changed"]);
-    await says(frame, "In Tisty: last written by Codex");
+    assert.match(await text(frame), /In Tisty: [^.]*\d{1,2}:\d{2}/);
     assert.deepEqual(await lead(frame), [
       `If you approve it, this document says what the file says, and what it says now stays in its history. ${BACK} ${CHANGES}`,
     ]);
@@ -108,32 +109,11 @@ describe("a file changed outside Tisty", () => {
     assert.equal(await count(frame, ".lines"), 0);
   });
 
-  it("compares an unproven file too, and lets it in", async (t) => {
-    const places = [outside({ state: { kind: "unproven" } })];
-    const { frame } = await card(t, { shown: doc({ places }), lines: changed });
-    assert.deepEqual(await title(frame), ["An earlier Tisty wrote this file"]);
-    assert.deepEqual(await shownLines(frame), SHOWN);
-    assert.deepEqual(await offers(frame), [true, true]);
-  });
-
   it("never discards a memory, and says why", async (t) => {
     const { frame } = await card(t, edited({ kind: "memory" }));
     await says(frame, "so it can't be discarded from here.");
     assert.deepEqual(await offers(frame), [true, false]);
   });
-
-  for (const [how, one] of [
-    ["both sides changed", both(2)],
-    [
-      "it holds what is not this document's",
-      outside({ state: { kind: "outside", mine: false, gone: false }, shared: 2 }),
-    ],
-  ] as const)
-    it(`only discards a file of several documents when ${how}`, async (t) => {
-      const { frame } = await card(t, { shown: doc({ places: [one] }), lines: changed });
-      await says(frame, "This file holds several documents");
-      assert.deepEqual(await offers(frame), [false, true]);
-    });
 
   it("says when the comparison is cut, and still lets it in", async (t) => {
     const { frame } = await card(t, { ...edited(), more: true });
@@ -189,9 +169,9 @@ describe("a file changed outside Tisty", () => {
 
   it("marks neither side where the window may be of another file of the same mirror", async (t) => {
     const shown = doc({ places: [outside(), other()] });
-    const [one, two] = mirroredOf(shown);
+    const [one] = mirroredOf(shown);
     // A Tisty that does not tell yet which of its files each review is of.
-    const untold = [...one.ends, ...two.ends].map((end) => ({ ...end, review: undefined }));
+    const untold = one.ends.map((end) => ({ ...end, review: undefined }));
     const kept = { ...one, ends: untold };
     const answers: Answers = { "mirror.list": { items: [kept], next: null } };
     const { mine, frame, press } = await card(t, { shown }, { answers });
@@ -224,19 +204,19 @@ describe("a file changed outside Tisty", () => {
   });
 
   it("says which other copies approving reaches, and which wait", async (t) => {
-    const synced = place({ name: "Codex", path: "{home}/c.md" });
-    const shown = doc({ places: [outside(), synced, other({ name: "Copilot" })] });
+    const synced = place({ path: "{home}/.copilot/instructions/style.instructions.md" });
+    const shown = doc({ places: [outside(), synced, other()] });
     const { frame } = await card(t, { shown }, { answers: apart });
-    await says(frame, "When you approve it, Tisty writes it to these too: Codex.");
-    await says(frame, "Copilot also changed outside: it stays as it is until you choose.");
+    await says(frame, "When you approve it, Tisty writes it to these too: Copilot.");
+    await says(frame, "Gemini also changed outside: it stays as it is until you choose.");
   });
 
   it("names the file only when its document is in more than one place", async (t) => {
     const { frame } = await card(t, edited());
     assert.equal(await count(frame, ".change .files"), 0);
-    const places = [outside(), place({ path: "{home}/b.md" })];
+    const places = [outside(), place({ path: "{home}/.gemini/shared-style.md" })];
     const two = await card(t, { shown: doc({ places }), lines: changed });
-    assert.deepEqual(await paths(two.frame), [onScreen("~/.claude/CLAUDE.md")]);
+    assert.deepEqual(await paths(two.frame), [onScreen("~/.claude/rules/style.md")]);
   });
 });
 
@@ -246,8 +226,8 @@ describe("files that changed alike", () => {
     assert.equal(await count(frame, ".change"), 1);
     assert.deepEqual(await title(frame), ["2 files changed outside Tisty"]);
     assert.deepEqual(await paths(frame), [
-      onScreen("~/.claude/CLAUDE.md"),
-      onScreen("~/.gemini/GEMINI.md"),
+      onScreen("~/.claude/rules/style.md"),
+      onScreen("~/.gemini/shared-style.md"),
     ]);
     assert.deepEqual(await lead(frame), [
       `${NOT_YET} If you discard it, the files go back to what Tisty has, and a copy of each is kept. Tisty asks you about each file. ${CHANGES}`,
@@ -270,8 +250,8 @@ describe("files that changed differently", () => {
     assert.equal(await count(frame, "section.notice"), 1);
     assert.equal(await count(frame, ".change"), 2);
     assert.deepEqual(await texts(frame, ".change .files"), [
-      onScreen("~/.claude/CLAUDE.md"),
-      onScreen("~/.gemini/GEMINI.md"),
+      onScreen("~/.claude/rules/style.md"),
+      onScreen("~/.gemini/shared-style.md"),
     ]);
     assert.deepEqual(await texts(frame, ".notice > p:not(.about)"), [
       `${NOT_YET} ${BACK} ${CHANGES}`,

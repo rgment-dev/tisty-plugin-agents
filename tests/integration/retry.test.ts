@@ -2,6 +2,7 @@ import { describe, it, type TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  docOf,
   becomes,
   button,
   card,
@@ -37,9 +38,8 @@ const PLACES = [
   [
     "a first reading",
     async (t: TestContext) => {
-      const { shown } = worldOf();
-      const { answer, settle } = flaky(shown);
-      const one = await card(t, {}, { answers: { "agents.get": answer } });
+      const { answer, settle } = flaky(docOf(worldOf()));
+      const one = await card(t, {}, { answers: { "docs.get": answer } });
       return { ...one, settle };
     },
   ],
@@ -54,9 +54,19 @@ const PLACES = [
   [
     "the plan of a skill",
     async (t: TestContext) => {
-      const { answer, settle } = flaky(places("claude"));
+      const planned = places("claude");
+      const { answer, settle } = flaky(planned);
+      let isOfTheCard = true;
       const shown = skillDoc({ level: "shared" });
-      const one = await card(t, { shown }, { answers: { "places.list": answer } });
+      const one = await card(t, { shown }, {
+        answers: {
+          "places.list": () => {
+            if (!isOfTheCard) return answer();
+            isOfTheCard = false;
+            return planned;
+          },
+        },
+      });
       await one.press("Give it to all");
       return { ...one, settle };
     },

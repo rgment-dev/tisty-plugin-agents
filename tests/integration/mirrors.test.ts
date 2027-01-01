@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc, MirrorAsked, MirrorCard, MirrorEnd, MirrorPaused } from "tisty-api";
+import type { MirrorCard, MirrorEnd, MirrorPaused } from "tisty-api";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import type { Told } from "../../src/core/mirrors.ts";
 import { refuses } from "../../sdk/simulated.mjs";
-import { linksFor } from "../../src/core/links.ts";
-import { called, DOC, doc, gives, offered, sent, skillDoc } from "../agents.ts";
+import type { Shown } from "../shown.ts";
+import { mirroredOf, rivalId } from "../mirrored.ts";
+import { called, DOC, doc, offered, sent, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 import { sidebar } from "../sidebar.ts";
@@ -175,14 +176,14 @@ describe("pausing, once the mirrors keep the files of the assistants", () => {
 
 describe("whether a document applies here, once the mirrors keep it", () => {
   const still: MirrorPaused = { by: "person", of: { doc: DOC }, place: null };
-  const setHere = (shown: AgentDoc, paused: readonly MirrorPaused[] = []) =>
-    [{ shown }, pausing(paused)] as const;
+  const setHere = (shown: Shown) =>
+    [{ shown }, { ...pausing(), "mirror.list": { items: mirroredOf(shown), next: null } }] as const;
 
   it("is a pause of it alone for a rule, and goes on the same way", async (t) => {
     const waits = await answered(t, ...setHere(doc({ here: "waiting" })));
     await waits.press("Not on this computer");
     assert.deepEqual(sent(waits.mine, "mirror.pause"), [{ paused: true, of: { doc: DOC } }]);
-    const back = await answered(t, ...setHere(doc({ here: "applied" }), [still]));
+    const back = await answered(t, ...setHere(doc({ here: "declined" })));
     await back.press("Apply here");
     assert.deepEqual(sent(back.mine, "mirror.pause"), [{ paused: false, of: { doc: DOC } }]);
   });
@@ -228,24 +229,16 @@ describe("whether a document applies here, once the mirrors keep it", () => {
   it("gives way to the one they choose of two that go to the same file", async (t) => {
     const shown = doc({
       here: "contested",
-      rivals: [{ title: "Other", of: { kind: "everyone" } }],
-      called: { title: "Style", of: { kind: "mine" } },
+      rivals: [{ title: "Other", of: "everyone" }],
+      of: "this",
     });
-    const { mine, press } = await answered(t, { shown }, goes({}, { rivals: [{ doc: "other" }] }));
+    const { mine, press } = await answered(t, ...setHere(shown));
     await press("Use «Style» from this computer");
     await press("Use «Other» for all your computers");
     assert.deepEqual(sent(mine, "mirror.pause"), [
-      { paused: true, of: { doc: "other" } },
+      { paused: true, of: { doc: rivalId(0) } },
       { paused: false, of: { doc: DOC } },
       { paused: true, of: { doc: DOC } },
     ]);
-  });
-
-  it("asks for the folder of its assistant while no mirror keeps it", async (t) => {
-    const { mine, press } = await answered(t, { shown: doc({ here: "waiting" }) }, { ...pausing(), ...gives("claude") });
-    await press("Apply here");
-    assert.deepEqual(sent(mine, "places.ask"), [{ ...ASKS[0], uses: ["out", "obeyed", "in", "read"] }]);
-    const [{ mirrors }] = sent(mine, "mirror.set") as [{ mirrors: readonly MirrorAsked[] }];
-    assert.deepEqual(mirrors, linksFor(new Set(["claude"]), "both"));
   });
 });

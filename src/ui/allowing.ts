@@ -1,7 +1,6 @@
-import type { AgentDoc } from "tisty-api";
 import { made, place } from "../../sdk/draw.ts";
-import { isProposable } from "../core/card.ts";
-import { touched } from "../core/places.ts";
+import { type CardRead, isProposable } from "../core/card.ts";
+import { isTouched } from "../core/card-files.ts";
 import type { Now, With } from "./actions.ts";
 import { button, line, readOnly } from "./parts.ts";
 
@@ -16,7 +15,7 @@ export const shutSaid = ({ rights, words }: Now): string[] =>
 /** Why what the document says now cannot be approved here, or not compared. */
 export const unagreedSaid = ({ read, rights, words }: Now): string[] => {
   if (!rights.choose) return [words.t(rights.isLocked ? "agentChoiceShut" : "agentChoiceDenied")];
-  return rights.files || !read.unagreed || read.doc.agreeing?.approved !== "kept" ? [] : [words.t("agentCompareDenied")];
+  return rights.files || !read.unagreed ? [] : [words.t("agentCompareDenied")];
 };
 /** The same of a file that changed outside, unless the person is still to be asked for it. */
 export const uncomparedSaid = ({ rights, words }: Now): string[] =>
@@ -28,14 +27,14 @@ export const uncomparedSaid = ({ rights, words }: Now): string[] =>
 export const figuresDenied = ({ read, rights, words }: Now): string | null =>
   read.figuresDenied && !rights.unasked.figures ? words.t("agentFiguresDenied") : null;
 
-const isUsed = ({ kind, here }: AgentDoc): boolean =>
+const isUsed = ({ doc: { kind }, here }: CardRead): boolean =>
   kind === "hook" || (kind === "skill" && here !== "other-computer");
 
-const differs = ({ places }: AgentDoc): boolean => places.some(touched);
+const differs = ({ files }: CardRead): boolean => files.some(isTouched);
 
 /** What its assistants propose, which cannot be known to wait until it may be read. */
-const proposedDenied = ({ read: { doc }, rights, words }: Now): string[] =>
-  rights.review || rights.unasked.review || !isProposable(doc) || differs(doc)
+const proposedDenied = ({ read, rights, words }: Now): string[] =>
+  rights.review || rights.unasked.review || !isProposable(read.doc) || differs(read)
     ? []
     : [words.t("agentProposedDenied")];
 
@@ -55,11 +54,11 @@ export function allowing({ act }: With) {
       rights.unasked.hooks && read.doc.kind === "hook"
         ? hooks.draw({ label: words.t("agentAllowHooks"), disabled: busy })
         : null,
-      rights.unasked.figures && isUsed(read.doc)
+      rights.unasked.figures && isUsed(read)
         ? figures.draw({ label: words.t("agentAllowFigures"), disabled: busy })
         : null,
-      rights.unasked.review && (isProposable(read.doc) || differs(read.doc))
-        ? see.draw({ label: words.t(differs(read.doc) ? "agentAllowSee" : "agentAllowProposed"), disabled: busy })
+      rights.unasked.review && (isProposable(read.doc) || differs(read))
+        ? see.draw({ label: words.t(differs(read) ? "agentAllowSee" : "agentAllowProposed"), disabled: busy })
         : null,
       lacksCopies && rights.unasked.copies
         ? copies.draw({ label: words.t("agentAllowCopies"), disabled: busy })

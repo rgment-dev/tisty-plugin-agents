@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc, HookOverride, HookTried } from "tisty-api";
+import type { HookOverride, HookTried } from "tisty-api";
 import { hookAgentNamed } from "../../src/core/assistants.ts";
 import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
@@ -12,7 +12,11 @@ import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
 import { wordsIn } from "../../src/words/index.ts";
 import { weigh } from "../../src/words/weigh.ts";
-import { doc, hookLook, place, quietActivity, skillActivity, skillBody, skillDoc } from "../samples.ts";
+import type { Shown } from "../shown.ts";
+import type { CardFile } from "../../src/core/card-files.ts";
+import { carriedOf, filesOf } from "../mirrored.ts";
+import { cardFile, hookLook, quietActivity, skillActivity, skillBody } from "../samples.ts";
+import { doc, place, skillDoc } from "../shown.ts";
 import { review } from "../answered.ts";
 
 const words = wordsIn("en");
@@ -72,7 +76,7 @@ describe("the header of a skill", () => {
 
   it("is faulted only for what keeps the skill from being chosen", () => {
     const chosen = use({ byAgent: 0, byPerson: 3 });
-    const kinds = (body: string, over: AgentDoc = skillDoc()) =>
+    const kinds = (body: string, over: Shown = skillDoc()) =>
       faultsOf(over, body, chosen).map((one) => one.kind);
     assert.deepEqual(kinds(skillBody()), ["never-chosen"]);
     const forThePerson = skillBody().replace("name:", "disable-model-invocation: true\nname:");
@@ -93,47 +97,50 @@ describe("what is said of a file", () => {
   it("tells its format with its line ends, mark and missing newline", () => {
     const body = "---\nagent: [a/guard.sh, crlf, bom, open-end]\n---\n";
     assert.equal(
-      formatOf(doc({ code: true }), body, words),
+      formatOf(carriedOf(doc({ name: "guard.sh" })), body, words),
       "SH · CRLF · BOM · no newline at the end",
     );
-    assert.equal(formatOf(doc({ code: true }), "", words), "Plain text · LF");
+    assert.equal(formatOf(carriedOf(doc({ name: "guard.sh" })), "", words), "Plain text · LF");
     assert.equal(
-      formatOf(doc(), "---\nagent: [a.md, as-is]\n---\n", words),
+      formatOf(carriedOf(doc()), "---\nagent: [a.md, as-is]\n---\n", words),
       "Markdown · line endings as written",
     );
   });
 
   it("warns past what Antigravity reads, and weighs other kinds without warning", () => {
-    const heavy = place({ agent: "antigravity", bytes: 25_000 });
-    assert.equal(sizeOf(doc(), heavy, words)?.tone, "red");
-    assert.deepEqual(sizeOf(doc({ kind: "skill" }), heavy, words), { value: "25.0 kB" });
-    assert.equal(sizeOf(doc(), place({ bytes: null }), words), null);
+    const heavy = cardFile({ agent: "antigravity", bytes: 25_000 });
+    assert.equal(sizeOf(carriedOf(doc()), heavy, words)?.tone, "red");
+    assert.deepEqual(sizeOf(carriedOf(skillDoc()), heavy, words), { value: "25.0 kB" });
+    assert.equal(sizeOf(carriedOf(doc()), cardFile({ bytes: null }), words), null);
   });
 
   it("notes how a place takes the rule", () => {
-    const note = (over: Parameters<typeof place>[0]) => noteOf(doc(), place(over), words);
-    assert.equal(note({ state: { kind: "fronted" } }), "Not for this agent");
+    const note = (over: Partial<CardFile>, body = "Use tabs\n") => noteOf(carriedOf(doc(), body), cardFile(over), words);
+    assert.equal(note({ state: "cannot" }, "---\npaths: src\n---\nUse tabs\n"), "Not for this agent");
+    assert.equal(note({ state: "cannot" }), null);
     assert.match(note({ agent: "copilot" }) ?? "", /^Copilot CLI reads it/);
-    assert.equal(note({ shared: 2 }), "together with one other document");
-    assert.equal(note({ shared: 4 }), "together with 3 other documents");
     assert.equal(note({}), null);
   });
 
   it("says whether it syncs here, and why not", () => {
-    const paused = place({ state: { kind: "off" }, name: "Codex" });
-    const barred = place({ state: { kind: "no-consent" } });
-    const cases: readonly (readonly [Partial<AgentDoc>, string])[] = [
-      [{ folderOff: true }, "No, Agents does not sync"],
+    const paused = place({ state: "paused", path: "{home}/.gemini/shared-style.md" });
+    const barred = place({ state: "unplaced" });
+    const standing = (over: Partial<Shown> = {}) => {
+      const shown = doc(over);
+      return { doc: carriedOf(shown), files: filesOf(shown), here: shown.here, isOff: shown.isOff };
+    };
+    const cases: readonly (readonly [Partial<Shown>, string])[] = [
+      [{ isOff: true }, "No, Agents does not sync"],
       [{ here: "declined" }, "No: not on this computer"],
       [{ places: [] }, "No"],
       [{ places: [barred] }, "Not allowed"],
       [{ places: [paused] }, "Paused"],
-      [{ places: [place(), paused] }, "Yes, except Codex (paused)"],
+      [{ places: [place(), paused] }, "Yes, except Gemini (paused)"],
       [{ kind: "memory" }, "Tisty only reads it"],
     ];
-    for (const [over, said] of cases) assert.equal(syncsOf({ doc: doc(over) }, words), said);
+    for (const [over, said] of cases) assert.equal(syncsOf(standing(over), words), said);
     assert.equal(
-      syncsOf({ doc: doc(), proposed: review() }, words),
+      syncsOf({ ...standing(), proposed: review() }, words),
       "Yes · an agent's change waits for your approval",
     );
   });

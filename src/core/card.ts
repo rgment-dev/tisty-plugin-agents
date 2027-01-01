@@ -1,5 +1,4 @@
 import type {
-  AgentDoc,
   AgentLine,
   AgentRow,
   CardChangedArgs,
@@ -8,10 +7,14 @@ import type {
   HookLook,
   ReviewCard,
 } from "tisty-api";
+import type { CardFile } from "./card-files.ts";
+import type { Carried } from "./carried.ts";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto, NotCopied } from "./founded.ts";
+import type { Here, Rival, Whose } from "./here.ts";
 import type { Figures } from "./hook-figures.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
+import type { Reach } from "./reach.ts";
 import type { SkillCopy } from "./skill-copies.ts";
 import type { SkillUse } from "./skill-use.ts";
 
@@ -22,15 +25,26 @@ export interface Hooked {
 }
 
 /** Whether an assistant may propose a change to it: a memory it writes by itself. */
-export const isProposable = ({ kind }: AgentDoc): boolean => kind !== "memory";
+export const isProposable = ({ kind }: Carried): boolean => kind !== "memory";
 
 export interface CardRead {
-  readonly doc: AgentDoc;
-  /** Null when it could not be read, and why in `bodyFailed`: the rest of the card stands without it. */
-  readonly body: string | null;
-  readonly bodyFailed?: unknown;
-  /** What its header says, or null when Tisty cannot read it. */
-  readonly fields?: FieldsRead | null;
+  readonly doc: Carried;
+  readonly title: string;
+  readonly body: string;
+  /** What its header says. */
+  readonly fields: FieldsRead | null;
+  readonly files: readonly CardFile[];
+  readonly here: Here;
+  readonly whose: Whose;
+  /** Whether nothing goes to the assistants, of this document or of any. */
+  readonly isOff: boolean;
+  readonly reach: Reach;
+  /** The other documents that go to its files. */
+  readonly rivals: readonly Rival[];
+  /** The file its assistant lost the line of, which it reads it through, or null. */
+  readonly unled: string | null;
+  /** When what the document says was last written, or null when that is not known. */
+  readonly changedAt: string | null;
   readonly use?: SkillUse;
   /** Whether how much it is used is missing because the person does not allow it. */
   readonly figuresDenied?: boolean;
@@ -49,11 +63,10 @@ export interface CardRead {
   readonly wordsFailed?: unknown;
   /** What its `agent` field would say by the folder it is in, when it says another computer. */
   readonly byFolder?: readonly string[] | null;
-  /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
+  /** What the mirrors of the plugin keep, or null when Tisty could not tell, and why in `keptFailed`. */
   readonly kept: Mirrored | null;
+  readonly keptFailed?: unknown;
   readonly copies: FileCopies;
-  /** What waits for the person in each of its files, by its path. */
-  readonly waits: ReadonlyMap<string, Waits>;
   /** What reaches this computer, for a document whose change reaches others of it. */
   readonly rows?: readonly AgentRow[];
   /** Where a rule for every assistant would be copied, by assistant, or why not. One that is not here could not be read. */

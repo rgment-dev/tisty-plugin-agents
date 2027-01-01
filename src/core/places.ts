@@ -1,17 +1,15 @@
-import type { AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
+import type { AgentWhom } from "tisty-api";
+import { type CardFile, isTouched } from "./card-files.ts";
 
-export const touched = (place: AgentPlace): boolean =>
-  ["outside", "both", "unproven"].includes(place.state.kind);
-
-export const wroteOf = (places: readonly AgentPlace[]): string | null =>
-  places
+export const wroteOf = (files: readonly CardFile[]): string | null =>
+  files
     .flatMap((one) => (one.changedAt ? [one.changedAt] : []))
     .sort((one, two) => Date.parse(two) - Date.parse(one))[0] ?? null;
 
-export const readersOf = (places: readonly AgentPlace[]): string[] => [
+export const readersOf = (files: readonly CardFile[]): string[] => [
   ...new Set(
-    places
-      .filter((one) => one.state.kind !== "fronted")
+    files
+      .filter((one) => one.state !== "cannot")
       .flatMap((one) => (one.readers.length > 0 ? one.readers : [one.name])),
   ),
 ];
@@ -19,18 +17,15 @@ export const readersOf = (places: readonly AgentPlace[]): string[] => [
 export const whomOf = (level: string): AgentWhom =>
   level === "global" || level === "claude" ? level : "shared";
 
-export const reachesOthers = (doc: AgentDoc): boolean =>
-  doc.level === "global" || doc.places.length > 1;
-
-const namesOf = (places: readonly AgentPlace[]): string =>
-  [...new Set(places.map((one) => one.name))].join(", ");
+const namesOf = (files: readonly CardFile[]): string =>
+  [...new Set(files.map((one) => one.name))].join(", ");
 
 /** The other copies an approved change is written to next, and the ones that changed outside too and so wait. */
-export const reachOf = (doc: AgentDoc, approved: readonly AgentPlace[]) => {
+export const reachOf = (files: readonly CardFile[], approved: readonly CardFile[]) => {
   const paths = new Set(approved.map((one) => one.path));
-  const others = doc.places.filter((one) => !paths.has(one.path));
+  const others = files.filter((one) => !paths.has(one.path));
   return {
-    also: namesOf(others.filter(({ state }) => ["synced", "pending"].includes(state.kind))),
-    waits: namesOf(others.filter(touched)),
+    also: namesOf(others.filter(({ state }) => ["in-step", "to-write"].includes(state))),
+    waits: namesOf(others.filter(isTouched)),
   };
 };

@@ -16,7 +16,7 @@ import {
   skillDoc,
 } from "../agents.ts";
 
-const version = (n: number) => ({ place: "claude", file: "CLAUDE.md", version: String(n) });
+const version = (n: number) => ({ place: "claude", file: "rules/style.md", version: String(n) });
 const copies = [
   { copy: 1, bytes: 10, pinned: true, savedAt: null },
   { copy: 2, bytes: 20, pinned: false, savedAt: null },
@@ -70,7 +70,7 @@ describe("the kept copies of a file", () => {
   });
 
   it("are also seen from the folder of a skill", async (t) => {
-    const shown = skillDoc({ places: [place({ copies, folder: "{home}/.claude/skills" })] });
+    const shown = skillDoc({ places: [place({ copies })] });
     const { frame, press } = await card(t, { shown });
     await press("See");
     assert.equal((await items(frame)).length, 3);

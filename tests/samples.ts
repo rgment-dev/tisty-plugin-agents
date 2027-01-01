@@ -3,7 +3,6 @@ import type {
   Activity,
   ActivityDay,
   ActivityShare,
-  AgentDoc,
   AgentLine,
   AgentRow,
   DocListed,
@@ -11,7 +10,6 @@ import type {
   FolderCard,
   HookLook,
   Look,
-  AgentPlace as Place,
   Thing,
   TistyMethods,
 } from "tisty-api";
@@ -32,48 +30,6 @@ export const look = (over: Partial<Look> = {}): Look =>
     language: "en",
     ...over,
   }) as Look;
-
-export const place = (over: Partial<Place> = {}): Place => ({
-  agent: "claude",
-  name: "Claude Code",
-  path: "{home}/.claude/CLAUDE.md",
-  state: { kind: "synced" },
-  shared: 1,
-  changedAt: null,
-  bytes: 1500,
-  copies: [],
-  heldBy: [],
-  clash: false,
-  theirs: null,
-  readers: ["Claude Code"],
-  folder: "",
-  ...over,
-});
-
-export const doc = (over: Partial<AgentDoc> = {}): AgentDoc => ({
-  kind: "rule",
-  level: "global",
-  levelName: null,
-  name: "style.md",
-  label: "Style",
-  code: false,
-  folderOff: false,
-  called: { title: "Style", of: { kind: "mine" } },
-  rivals: [],
-  here: "away",
-  print: "p1",
-  places: [place()],
-  proposal: null,
-  own: { about: null, fields: [], raw: null },
-  missed: [],
-  unasked: [],
-  absent: [],
-  copyTo: [],
-  clipboard: false,
-  agreeing: null,
-  wrote: null,
-  ...over,
-});
 
 export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
   id: DOC,
@@ -148,33 +104,8 @@ export const folder = (id: string, parent: string | null, name = id): FolderCard
 export const docCard = (id: string, inside: string, over: Partial<DocListed> = {}): DocListed =>
   ({ id, folder: inside, archived: false, pageOf: null, ...over }) as DocListed;
 
-export const skillDoc = (over: Partial<AgentDoc> = {}) =>
-  doc({
-    kind: "skill",
-    name: "tidy/SKILL.md",
-    here: "away",
-    places: [
-      place({ path: "{home}/.claude/skills/tidy/SKILL.md", folder: "{home}/.claude/skills" }),
-      place({
-        agent: "codex",
-        name: "Codex",
-        path: "{home}/.agents/skills/tidy/SKILL.md",
-        folder: "{home}/.agents/skills",
-        state: { kind: "pending" },
-        readers: ["Codex", "Gemini"],
-      }),
-    ],
-    ...over,
-  });
-
 export const skillBody = (name = "tidy", about = "Tidies up", many = 3) =>
   `---\nagent: global/skill/tidy/SKILL.md\n---\n---\nname: ${name}\ndescription: ${about}\n---\n${"a line\n".repeat(many)}`;
-
-export const hookDoc = (over: Partial<AgentDoc> = {}) =>
-  doc({ kind: "hook", name: "guard", here: "hook-waiting", places: [], ...over });
-
-export const outside = (over: Partial<Place> = {}) =>
-  place({ state: { kind: "outside", mine: true, gone: false }, ...over });
 
 export const changed: readonly AgentLine[] = [
   { side: "same", text: "one" },

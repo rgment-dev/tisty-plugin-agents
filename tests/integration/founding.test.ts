@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import type { AgentRow } from "tisty-api";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import {
+  docOf,
+  worldOf,
   asked,
   becomes,
   button,
@@ -139,16 +141,11 @@ describe("a rule copied to another assistant", () => {
   const MINE = row("codex-mine", { level: "codex", name: "AGENTS.md", everyone: false });
   const answers = (over: Answers = {}): Answers => ({
     "agents.list": listed(CODEX),
-    "docs.get": ({ id }) =>
-      readOf(
-        id === DOC
-          ? "---\nagent: global/rule/style.md\n---\nUse tabs\n"
-          : "---\nagent: codex/rule/AGENTS.md\n---\nMine\n",
-      ),
+    "docs.get": ({ id }) => (id === DOC ? docOf(worldOf()) : readOf("---\nagent: codex/rule/AGENTS.md\n---\nMine\n")),
     ...over,
   });
   const open = (t: Parameters<typeof card>[0], over?: Answers) =>
-    card(t, { shown: doc({ copyTo: ["codex"] }) }, { answers: answers(over) });
+    card(t, { shown: doc({ given: ["codex"] }) }, { answers: answers(over) });
   const COPY = "Copy to Codex's rule";
 
   it("goes at the end of the one it has", async (t) => {
@@ -205,7 +202,7 @@ describe("a rule copied to another assistant", () => {
     ["says nothing", " \n", "This rule is empty: there is nothing to copy."],
   ] as const)
     it(`asks nothing when it ${how}, and says so`, async (t) => {
-      const { mine, frame, press } = await open(t, { "docs.get": readOf(`---\nagent: a\n---\n${body}`) });
+      const { mine, frame, press } = await open(t, { "docs.get": docOf(worldOf({ body })) });
       await press(COPY);
       assert.deepEqual(asked(mine), []);
       await says(frame, said);
@@ -216,7 +213,7 @@ describe("a rule copied to another assistant", () => {
     const { mine, press } = await open(t, {
       "docs.get": ({ id }) => {
         if (id !== DOC && broken) return refuses("busy")();
-        return readOf(id === DOC ? "---\nagent: a\n---\nUse tabs\n" : "---\nagent: b\n---\nMine\n");
+        return id === DOC ? docOf(worldOf()) : readOf("---\nagent: codex/rule/AGENTS.md\n---\nMine\n");
       },
     });
     broken = false;

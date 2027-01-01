@@ -1,9 +1,8 @@
 import type { AgentWhom, Answer } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
-import { oneAtATime } from "../sdk/line.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bring, filesOfAssistants } from "./api/files.ts";
-import { bringHook, hooksFound, readAwaited, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, readFolder } from "./api/folder.ts";
 import { leaveShort, makeHook, makeSkill, moveSkills } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
@@ -14,7 +13,6 @@ import type { Plan } from "./core/card.ts";
 import {
   ASKS,
   type Asks,
-  type Awaited,
   besideNew,
   type FolderRead,
   type FoundHook,
@@ -32,13 +30,9 @@ import { foundingSaid } from "./ui/saying/founding.ts";
 import { wordsIn } from "./words/index.ts";
 
 const PLAN = "plan";
-// Tisty shows the page once it stops reading for a moment, and there may be hundreds of documents to look at.
-const SHOWN_WITHIN_MS = 300;
 
 interface Page {
   read: FolderRead | null;
-  /** The documents that wait for the person, or null until they are looked at. */
-  awaited: Awaited | null;
   busy: boolean;
   asks: Asks | null;
   found: readonly FoundHook[] | null;
@@ -104,7 +98,6 @@ async function planOf(name: string, to: AgentWhom): Promise<Plan> {
 export async function start(into: HTMLElement): Promise<void> {
   const page: Page = {
     read: null,
-    awaited: null,
     busy: false,
     asks: null,
     found: null,
@@ -118,16 +111,6 @@ export async function start(into: HTMLElement): Promise<void> {
   const allows = allowed(() => draw());
   const files = filesOfAssistants();
   const plans = asking(planOf, () => draw());
-  // It goes through every document, so one under way is let end: started over at each change, it might never say anything.
-  const looksAtDocs = oneAtATime(async () => {
-    if (!page.awaited) await new Promise((done) => setTimeout(done, SHOWN_WITHIN_MS));
-    if (!page.read) return;
-    const tell = (awaited: Awaited) => {
-      page.awaited = awaited;
-      draw();
-    };
-    tell(await readAwaited(page.read, page.awaited, tell));
-  });
   const reads = latest(
     async () => {
       await allows.ready;
@@ -138,7 +121,6 @@ export async function start(into: HTMLElement): Promise<void> {
       page.unread = null;
       if (page.asks === "short" && read.short.length === 0) page.asks = null;
       draw();
-      looksAtDocs();
     },
     (why) => {
       page.unread = said(why);

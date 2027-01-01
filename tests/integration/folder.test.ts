@@ -26,6 +26,7 @@ import {
   FOLDERS,
   folderPage,
   holding,
+  keptWith,
   paper,
   skillRow,
 } from "../folder.ts";
@@ -73,7 +74,7 @@ describe("how far the folder has come", () => {
   });
 
   it("says which assistants it keeps up, when it syncs", async (t) => {
-    const { frame } = await folderPage(t);
+    const { frame } = await folderPage(t, keptWith({ style: {} }));
     await says(frame, "Files of your agents on this computer");
     assert.deepEqual(await texts(frame, "dl dt"), ["Files of your agents on this computer", ...SYNC_ROWS, ""]);
     assert.deepEqual(await texts(frame, "dl dd > span"), ["Kept up to date", "Paused"]);

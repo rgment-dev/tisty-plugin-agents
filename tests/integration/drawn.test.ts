@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
 import {
   button,
   card,
@@ -25,13 +24,12 @@ const does = (frame: Frame) => texts(frame, "header .does button");
 const noted = (frame: Frame) => texts(frame, "header h2 ~ p");
 
 describe("the head of the card", () => {
-  const skill = skillDoc({ label: "Tidy", here: "applied" });
+  const skill = skillDoc();
   const memory = doc({
     kind: "memory",
     level: "claude",
-    levelName: "Claude Code",
     name: "demo.md",
-    label: "demo.md",
+    title: "demo.md",
   });
   const elsewhere = doc({ here: "other-computer" });
   const EDIT = ["Edit", "History", "Copy link"];
@@ -40,12 +38,12 @@ describe("the head of the card", () => {
   for (const [what, shown, said, title, open, shut] of [
     ["a rule", doc(), ["Rule", "All your agents", "In sync"], "Style", EDIT, READ],
     ["a skill", skill, ["Skill", "About to be written"], "Tidy", EDIT, READ],
-    ["a hook", hookDoc({ label: "Guard" }), ["Hook", "This computer"], "Guard", EDIT, READ],
-    ["a memory", memory, ["Agent memory", "Claude Code", "In sync"], "demo.md", READ, READ],
+    ["a hook", hookDoc(), ["Hook", "This computer"], "Guard", EDIT, READ],
+    ["a memory", memory, ["Agent memory", "Claude", "In sync"], "demo.md", READ, READ],
     [
       "a document of another computer",
       elsewhere,
-      ["Rule", "All your agents", "In sync"],
+      ["Rule", "All your agents"],
       "Style",
       READ,
       READ,
@@ -60,27 +58,23 @@ describe("the head of the card", () => {
       });
 
   it("says on which computers a hook is", async (t) => {
-    const named = (of: AgentDoc["called"]["of"]) => hookDoc({ called: { title: "guard", of } });
-    const { frame, world, open } = await card(t, { shown: named({ kind: "mine" }) });
+    const { frame, world, open } = await card(t, { shown: hookDoc() });
     assert.deepEqual(await pills(frame), ["Hook", "This computer"]);
-    world.shown = named({ kind: "everyone" });
+    world.shown = hookDoc({ of: "everyone" });
     assert.deepEqual(await pills(await open()), ["Hook", "All your computers"]);
-    world.shown = named({ kind: "other", name: "Pear" });
+    world.shown = hookDoc({ here: "other-computer" });
     assert.deepEqual(await pills(await open()), ["Hook", "For another computer"]);
   });
 
   it("offers no hook of another computer to be registered", async (t) => {
-    const shown = hookDoc({
-      here: "other-computer",
-      called: { title: "guard", of: { kind: "other", name: "Pear" } },
-    });
+    const shown = hookDoc({ here: "other-computer" });
     const { frame } = await card(t, { shown, hooked: hookLook({ state: "elsewhere" }) });
     assert.equal(await offered(frame, "Register"), false);
   });
 
   it("names who does not get a rule for all", async (t) => {
-    const { frame } = await card(t, { shown: doc({ missed: ["Codex", "Gemini"] }) });
-    assert.equal((await pills(frame))[1], "All your agents but Codex, Gemini");
+    const { frame } = await card(t, { shown: doc({ given: ["codex", "dsh", "cursor"] }) });
+    assert.equal((await pills(frame))[1], "All your agents but Codex, DeepSeek Harness, Cursor");
   });
 
   it("says a proposal waits, and Tisty's own memory file is a memory", async (t) => {
@@ -91,9 +85,10 @@ describe("the head of the card", () => {
   });
 
   it("says what the file is for, and of a memory who writes it", async (t) => {
-    const shown = doc({ own: { about: "How we write", fields: [], raw: null } });
-    const { frame, world, open } = await card(t, { shown });
+    const body = "---\nagent: global/rule/style.md\n---\n---\ndescription: How we write\n---\nUse tabs\n";
+    const { frame, world, open } = await card(t, { body });
     assert.deepEqual(await noted(frame), ["How we write"]);
+    world.body = "Words\n";
     world.shown = memory;
     const [note] = await noted(await open());
     assert.match(note ?? "", /^The agent writes this file itself.*Your rules for this agent go/);
@@ -124,14 +119,14 @@ describe("what else the card says", () => {
   });
 
   it("says when the folder does not sync, with a way to start where allowed", async (t) => {
-    const shown = doc({ folderOff: true, places: [place({ state: { kind: "off" } })] });
+    const shown = doc({ isOff: true, places: [place({ state: "paused" })] });
     const { frame } = await card(t, { shown });
     await says(frame, "Not synced with your agents · ");
     assert.equal(await offered(frame, "Sync"), true);
   });
 
   it("offers no way to start without mirror.out", async (t) => {
-    const shown = doc({ folderOff: true, places: [place({ state: { kind: "off" } })] });
+    const shown = doc({ isOff: true, places: [place({ state: "paused" })] });
     const { frame } = await card(t, { shown }, { without: ["mirror.out"] });
     await says(frame, "Not synced with your agents");
     assert.equal(await offered(frame, "Sync"), false);
@@ -183,26 +178,26 @@ describe("what else the card says", () => {
     assert.equal(await factOf(frame, "Runs"), RUNS);
   });
 
-  const TURNS = "Pause Claude Code";
+  const TURNS = "Pause Claude";
   for (const [how, shown, said] of [
     ["one file", doc(), `Yes${TURNS}`],
     [
       "two files",
-      doc({ places: [place(), place({ agent: "codex", name: "Codex", path: "b" })] }),
-      `Yes${TURNS}Pause Codex`,
+      doc({ places: [place(), place({ path: "{home}/.copilot/instructions/style.instructions.md" })] }),
+      `Yes${TURNS}Pause Copilot`,
     ],
     [
       "one paused",
       doc({
         places: [
           place(),
-          place({ agent: "codex", name: "Codex", path: "b", state: { kind: "off" } }),
+          place({ path: "{home}/.copilot/instructions/style.instructions.md", state: "paused" }),
         ],
       }),
-      `Yes, except Codex (paused)${TURNS}Resume Codex`,
+      `Yes, except Copilot (paused)${TURNS}Resume Copilot`,
     ],
-    ["a file not allowed", doc({ places: [place({ state: { kind: "no-consent" } })] }), "Not allowed"],
-    ["the folder off", doc({ folderOff: true }), "No, Agents does not sync"],
+    ["a file not allowed", doc({ places: [place({ state: "unplaced" })] }), "Not allowed"],
+    ["the folder off", doc({ isOff: true }), "No, Agents does not sync"],
   ] as const)
     it(`turns sync from its row, with ${how}`, async (t) => {
       const { frame } = await card(t, { shown });

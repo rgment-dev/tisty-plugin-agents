@@ -1,38 +1,66 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { MirrorState } from "tisty-api";
 import { toneOf } from "../../src/ui/pill.ts";
 import {
+  isFronted,
   isUnfitForAll,
   pausable,
   readsAsMemory,
+  standOf,
+  standsStill,
   theirsOf,
   worstOf,
 } from "../../src/core/standing.ts";
-import { doc, place } from "../samples.ts";
+import { carriedOf } from "../mirrored.ts";
+import { cardFile } from "../samples.ts";
+import { doc, skillDoc } from "../shown.ts";
 
-const standing = (...kinds: readonly string[]) =>
-  worstOf(kinds.map((kind) => place({ state: { kind } as ReturnType<typeof place>["state"] })));
+const standing = (...states: readonly MirrorState[]) => worstOf(states.map((state) => cardFile({ state })));
 
 describe("how the file that stands worst stands", () => {
   it("is nothing where no file is", () => {
     assert.equal(worstOf([]), null);
   });
 
-  for (const [kinds, worst] of [
-    [["synced", "both", "outside"], "both"],
-    [["pending", "outside", "unproven"], "outside"],
-    [["held", "unproven"], "unproven"],
-    [["off", "unled", "held"], "held"],
-    [["broken", "unled"], "unled"],
-    [["linked", "unreadable", "broken"], "broken"],
-    [["empty", "off", "no-consent"], "no-consent"],
-    [["synced", "pending", "empty"], "empty"],
-    [["synced", "pending"], "pending"],
+  for (const [states, worst] of [
+    [["in-step", "changed-both", "changed-outside"], "changed-both"],
+    [["to-write", "changed-outside", "missing"], "changed-outside"],
+    [["paused", "missing", "waiting"], "missing"],
+    [["shared", "waiting"], "waiting"],
+    [["cannot", "paused", "behind"], "behind"],
+    [["unplaced", "paused"], "unplaced"],
+    [["in-step", "to-write", "blank"], "blank"],
+    [["in-step", "to-write"], "to-write"],
   ] as const)
-    it(`is ${worst} among ${kinds.join(", ")}`, () => {
-      assert.equal(standing(...kinds), worst);
-      assert.equal(standing(...[...kinds].reverse()), worst);
+    it(`is ${worst} among ${states.join(", ")}`, () => {
+      assert.equal(standing(...states), worst);
+      assert.equal(standing(...[...states].reverse()), worst);
     });
+
+  it("waits where its assistant had one, and changed there when what it says is to come in", () => {
+    assert.equal(standOf(cardFile({ state: "changed-outside", isTheirs: true })), "waiting");
+    assert.equal(standOf(cardFile({ state: "waiting", isComing: true })), "changed-outside");
+    assert.equal(standOf(cardFile({ state: "waiting" })), "waiting");
+  });
+});
+
+describe("a file Tisty does not write", () => {
+  const rule = carriedOf(doc());
+  const headed = carriedOf(doc(), "---\npaths: src\n---\nUse tabs\n");
+  const cannot = cardFile({ state: "cannot" });
+
+  it("goes only as text when the rule for all has a header of its own", () => {
+    assert.deepEqual([isFronted(cannot, headed), isFronted(cannot, rule)], [true, false]);
+    assert.equal(isFronted(cannot, carriedOf(doc({ level: "claude" }), "---\npaths: src\n---\nUse tabs\n")), false);
+  });
+
+  it("is told in the words of Tisty only where nothing else tells why", () => {
+    assert.deepEqual([standsStill(cannot, headed), standsStill(cannot, rule)], [false, true]);
+    assert.equal(standsStill(cardFile({ state: "behind" }), rule), true);
+    assert.equal(standsStill(cardFile({ state: "behind", isLeft: true }), rule), false);
+    assert.equal(standsStill(cardFile({ state: "paused" }), rule), false);
+  });
 });
 
 describe("what a document is to whoever reads it", () => {
@@ -58,42 +86,41 @@ describe("what a document is to whoever reads it", () => {
     [{ name: "Bad Name.md", kind: "memory" }, false],
   ] as const)
     it(`${isUnfit ? "cannot" : "can"} write for all ${JSON.stringify(over)}`, () => {
-      assert.equal(isUnfitForAll(doc(over)), isUnfit);
+      assert.equal(isUnfitForAll({ ...carriedOf(doc()), ...over }), isUnfit);
     });
 });
 
 describe("the assistants that can be paused from a document", () => {
-  const off = { kind: "off" } as const;
+  const rule = carriedOf(doc());
   const codex = { agent: "codex", name: "Codex" };
 
-  it("are the ones with a file, unless the folder is off or the file not allowed", () => {
-    const claude = { agent: "claude", name: "Claude Code" };
-    assert.deepEqual(pausable(doc({ places: [place(claude)] })), [{ ...claude, isOff: false }]);
-    assert.deepEqual(pausable(doc({ places: [place(claude)], folderOff: true })), []);
-    assert.deepEqual(pausable(doc({ places: [place(claude)], kind: "skill" })), []);
-    assert.deepEqual(pausable(doc({ places: [place({ state: { kind: "no-consent" } })] })), []);
+  it("are the ones with a file, unless it is a skill or the file is not allowed", () => {
+    const claude = { agent: "claude", name: "Claude", isOff: false };
+    assert.deepEqual(pausable(rule, [cardFile()]), [claude]);
+    assert.deepEqual(pausable(carriedOf(skillDoc()), [cardFile()]), []);
+    assert.deepEqual(pausable(rule, [cardFile({ state: "unplaced" })]), []);
   });
 
   it("are told once each, however many of its files it writes", () => {
-    const [one, two] = [place({ ...codex, path: "a" }), place({ ...codex, path: "b", state: off })];
-    assert.deepEqual(pausable(doc({ places: [one, one] })), [{ ...codex, isOff: false }]);
-    assert.deepEqual(pausable(doc({ places: [one, two] })), [{ ...codex, isOff: true }]);
-    assert.deepEqual(pausable(doc({ places: [two, one] })), [{ ...codex, isOff: true }]);
+    const [one, two] = [cardFile(codex), cardFile({ ...codex, isStopped: true })];
+    assert.deepEqual(pausable(rule, [one, one]), [{ ...codex, isOff: false }]);
+    assert.deepEqual(pausable(rule, [one, two]), [{ ...codex, isOff: true }]);
+    assert.deepEqual(pausable(rule, [two, one]), [{ ...codex, isOff: true }]);
   });
 });
 
 describe("what an assistant already had where a skill would go", () => {
-  const held = (path: string, unit: string) => place({ path, theirs: { unit, kept: false } });
+  const held = (path: string, unit: string) => cardFile({ path, unit, state: "waiting", isTheirs: true });
 
   it("is nothing where nothing was there", () => {
     assert.deepEqual(theirsOf([]), []);
-    assert.deepEqual(theirsOf([place()]), []);
+    assert.deepEqual(theirsOf([cardFile()]), []);
   });
 
   it("is each one once, by the first file that stands there", () => {
-    const places = [held("a/1", "a"), place(), held("a/2", "a"), held("b/1", "b")];
+    const files = [held("a/1", "a"), cardFile(), held("a/2", "a"), held("b/1", "b")];
     assert.deepEqual(
-      theirsOf(places).map(({ path }) => path),
+      theirsOf(files).map(({ path }) => path),
       ["a/1", "b/1"],
     );
   });

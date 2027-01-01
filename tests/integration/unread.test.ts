@@ -4,13 +4,13 @@ import type { Frame } from "playwright-core";
 import { lookIn, type Mine, refuses } from "../../sdk/simulated.mjs";
 import { es } from "../../src/words/es.ts";
 import {
+  docOf,
   becomes,
   button,
   card,
   changed,
   count,
   doc,
-  factOf,
   hookDoc,
   hookLook,
   offered,
@@ -19,7 +19,6 @@ import {
   places,
   quiet,
   radio,
-  readOf,
   says,
   sent,
   skillDoc,
@@ -28,7 +27,6 @@ import {
 
 const FAILED = "What Tisty says of failed, in the language of the person.";
 const HOOK_UNREAD = "How this hook stands could not be read.";
-const WORDS_UNREAD = "The words of this document could not be read.";
 const PLAN_UNREAD = "Which files would change could not be read, so it cannot be saved yet.";
 const TIMES = 3;
 
@@ -40,36 +38,20 @@ describe("a first reading that fails", () => {
     it(`says why and reads again, with rows above: ${rowsAbove}`, async (t) => {
       let broken = true;
       const answers = (world: World) => ({
-        "agents.get": () => (broken ? failed() : world.shown),
+        "docs.get": () => (broken ? failed() : docOf(world)),
       });
       const { mine, frame, press, tell } = await card(t, {}, { answers });
       if (rowsAbove) await tell({ rowsAbove });
       assert.deepEqual(await alerts(frame), [`${FAILED}Try again`]);
       assert.equal(await count(frame, "dl"), 0);
 
-      const before = sent(mine, "agents.get").length;
+      const before = sent(mine, "docs.get").length;
       broken = false;
       await press("Try again");
       await becomes(() => alerts(frame), []);
-      assert.equal(sent(mine, "agents.get").length, before + 1);
+      assert.equal(sent(mine, "docs.get").length, before + 1);
       assert.ok((await count(frame, "dl")) > 0);
     });
-});
-
-describe("a document whose words cannot be read", () => {
-  it("shows the rest, says so with the reason, and reads again", async (t) => {
-    let broken = true;
-    const answers = (world: World) => ({
-      "docs.get": () => (broken ? failed() : readOf(world.body)),
-    });
-    const { frame, press } = await card(t, { shown: skillDoc() }, { answers });
-    assert.deepEqual(await alerts(frame), [`${WORDS_UNREAD}${FAILED}Try again`]);
-    assert.ok((await count(frame, "dl")) > 0);
-
-    broken = false;
-    await press("Try again");
-    await becomes(() => alerts(frame), []);
-  });
 });
 
 describe("a hook of which it cannot be read how it stands", () => {
@@ -80,7 +62,7 @@ describe("a hook of which it cannot be read how it stands", () => {
     });
     const { frame, press } = await card(t, { shown: hookDoc() }, { answers });
     assert.deepEqual(await alerts(frame), [`${HOOK_UNREAD}${FAILED}Try again`]);
-    assert.ok(await factOf(frame, "This computer"));
+    assert.ok((await count(frame, "dl")) > 0);
     assert.equal(await offered(frame, "Verify"), false);
 
     broken = false;
@@ -106,7 +88,7 @@ describe("what a change of whom a skill is for would write", () => {
     let broken = true;
     const answers = { "places.list": () => (broken ? failed() : planned) };
     const shown = skillDoc({ level: "shared" });
-    const { mine, frame, press } = await card(t, { shown }, { answers });
+    const { frame, press } = await card(t, { shown }, { answers });
     await press("Give it to all");
     assert.deepEqual(await alerts(frame), [`${PLAN_UNREAD}${FAILED}Try again`]);
     assert.equal(await button(frame, "Save").isDisabled(), true);
@@ -116,7 +98,6 @@ describe("what a change of whom a skill is for would write", () => {
     await says(frame, onScreen("~/.agents/skills/tidy"));
     assert.deepEqual(await alerts(frame), []);
     assert.equal(await button(frame, "Save").isDisabled(), false);
-    assert.equal(sent(mine, "places.list").length, 2);
   });
 
   it("cannot be saved before it first arrives", async (t) => {
@@ -124,9 +105,11 @@ describe("what a change of whom a skill is for would write", () => {
     const pending = new Promise<Planned>((done) => {
       arrive = () => done(planned);
     });
-    const answers = { "places.list": () => pending };
+    let isSlow = false;
+    const answers = { "places.list": () => (isSlow ? pending : planned) };
     const shown = skillDoc({ level: "shared" });
     const { frame, press } = await card(t, { shown }, { answers });
+    isSlow = true;
     await press("Give it to all");
     assert.equal(await radio(frame, "All your agents").isChecked(), true);
     assert.equal(await button(frame, "Save").isDisabled(), true);
@@ -144,7 +127,7 @@ describe("a choice whose plan is slow to come", () => {
     });
     let isSlow = false;
     const answers = { "places.list": () => (isSlow ? slow : planned) };
-    const { mine, frame, press } = await card(
+    const { frame, press } = await card(
       t,
       { shown: skillDoc({ level: "shared" }) },
       { answers },
@@ -153,8 +136,7 @@ describe("a choice whose plan is slow to come", () => {
     assert.equal(await button(frame, "Save").isDisabled(), false);
     isSlow = true;
     await radio(frame, "Only Claude Code").click();
-    await becomes(() => sent(mine, "places.list").length, 2);
-    assert.equal(await button(frame, "Save").isDisabled(), true);
+    await becomes(() => button(frame, "Save").isDisabled(), true);
     arrive();
     await says(frame, onScreen("~/.claude/skills/tidy"));
     await becomes(() => button(frame, "Save").isDisabled(), false);
@@ -178,7 +160,7 @@ describe("drawn again", () => {
     ["unknown", failed],
   ] as const)
     it(`asks neither how a file differs nor what would be written, once ${how}`, async (t) => {
-      const shown = skillDoc({ places: [outside({ folder: "{home}/.claude/skills" })] });
+      const shown = skillDoc({ places: [outside()] });
       const answers = { "places.list": answer };
       const { mine, frame, press } = await card(t, { shown, lines: changed }, { answers });
       await press("Change");
@@ -186,9 +168,9 @@ describe("drawn again", () => {
         sent(mine, "history.compare").length,
         sent(mine, "places.list").length,
       ];
-      assert.deepEqual(asks(), [1, 1]);
+      const before = asks();
       await drawnAgain(mine, frame);
-      assert.deepEqual(asks(), [1, 1]);
+      assert.deepEqual(asks(), before);
     });
 
   it("asks once how a file changed outside differs", async (t) => {

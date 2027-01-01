@@ -1,8 +1,10 @@
-import type { AgentDoc, AgentPlace, AgentWhom, VersionCard } from "tisty-api";
+import type { AgentWhom, VersionCard } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
+import type { CardFile } from "../core/card-files.ts";
+import type { Carried } from "../core/carried.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
-import { type Pausable, pausable } from "../core/standing.ts";
+import { isFronted, isNotAllowed, type Pausable, pausable, standOf } from "../core/standing.ts";
 import { settled, type Trigger } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
@@ -14,7 +16,7 @@ import { hookFacts } from "./hook-facts.ts";
 import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
-import { pill, stateOf } from "./pill.ts";
+import { frontedPill, pill, stateOf } from "./pill.ts";
 import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
 import { triggerSaid } from "./saying/hooks.ts";
 import { fileSaid } from "./saying/places.ts";
@@ -57,7 +59,7 @@ function seen(path: string, tools: With) {
   };
 }
 
-function folder({ path }: AgentPlace, tools: With) {
+function folder({ path }: CardFile, tools: With) {
   const { act } = tools;
   const at = made("code", { title: fileSaid(path) });
   const stands = pill();
@@ -75,16 +77,16 @@ function folder({ path }: AgentPlace, tools: With) {
   const one = made("div", { className: "folder" }, head, body);
   const copies = seen(path, tools);
 
-  return (now: AgentPlace, all: Now): HTMLElement => {
+  return (now: CardFile, all: Now): HTMLElement => {
     const { read, rights, words } = all;
     const { doc } = read;
     const kept = copies(false, all);
-    say(at, fileSaid(now.folder || path));
+    say(at, fileSaid(now.folder));
     place(head, [
       at,
-      stands(stateOf(now.state.kind, words)),
+      stands(isFronted(now, doc) ? frontedPill(words) : stateOf(standOf(now), words)),
       rights.copy ? copyPath(words.t("agentCopyPath")) : null,
-      doc.folderOff || now.state.kind === "no-consent" ? null : more(words.t("agentCopyMore")),
+      read.isOff || isNotAllowed(now) ? null : more(words.t("agentCopyMore")),
     ]);
     readOnly(readers, chips(now.readers.length > 0 ? now.readers : [now.name]));
     const facts = [
@@ -99,7 +101,7 @@ function folder({ path }: AgentPlace, tools: With) {
   };
 }
 
-function file({ path }: AgentPlace, tools: With) {
+function file({ path }: CardFile, tools: With) {
   const { act } = tools;
   const [atLabel, copiesLabel] = [made("dt"), made("dt")];
   const at = made("code", { title: fileSaid(path) }, fileSaid(path));
@@ -117,10 +119,10 @@ function file({ path }: AgentPlace, tools: With) {
   const copiesRow = made("div", { className: "fact running" }, copiesLabel, many);
   const copies = seen(path, tools);
 
-  return (now: AgentPlace, all: Now): readonly (HTMLElement | null)[] => {
+  return (now: CardFile, all: Now): readonly (HTMLElement | null)[] => {
     const { read, rights, words } = all;
     const { doc } = read;
-    const isOnly = doc.places.length === 1;
+    const isOnly = read.files.length === 1;
     const named = (alone: Word, one: Word) => (isOnly ? words.t(alone) : words.fill(one, now.name));
     const about = noteOf(doc, now, words);
     const weight = sizeOf(doc, now, words);
@@ -156,14 +158,14 @@ function skillRows(tools: With) {
   const [missed, unasked, absent] = [fact(), fact(), fact()];
   const settings = button("link", () => tools.act.openSettings());
   const folders = each(
-    ({ path }: AgentPlace) => path,
+    ({ path }: CardFile) => path,
     (one) => folder(one, tools),
   );
   return (now: Now): readonly (HTMLElement | null)[] => {
     const { read, rights, busy, words } = now;
     const { doc } = read;
     from = whomOf(doc.level);
-    const isMovable = rights.organize && doc.here !== "other-computer";
+    const isMovable = rights.organize && read.here !== "other-computer";
     const picked = isMovable ? fold.open : null;
     const listed = (
       draw: typeof missed,
@@ -185,12 +187,12 @@ function skillRows(tools: With) {
           : null,
       ),
       ask(picked && [picked, now]),
-      listed(missed, "agentMissed", doc.missed, { tone: "amber" }),
-      listed(unasked, "agentUnasked", doc.unasked, {
+      listed(missed, "agentMissed", read.reach.missed, { tone: "amber" }),
+      listed(unasked, "agentUnasked", read.reach.unasked, {
         more: rights.open ? settings.draw({ label: words.t("agentUnaskedGo") }) : null,
       }),
-      listed(absent, "agentAbsent", doc.absent),
-      ...folders(doc.places, now),
+      listed(absent, "agentAbsent", read.reach.absent),
+      ...folders(read.files, now),
     ];
   };
 }
@@ -202,13 +204,13 @@ function skillFoot({ act }: With) {
   return (now: Now): readonly (HTMLElement | null)[] => {
     const { read, rights, busy, words } = now;
     const { doc, body, use: told } = read;
-    const skill = doc.here === "other-computer" ? null : skillOf(doc, body);
+    const skill = read.here === "other-computer" ? null : skillOf(doc, body);
     const used = skill ? told : undefined;
     const without = used && unseenSaid(used, words);
     const denied = skill ? figuresDenied(now) : null;
     say(unseen, without ?? "");
     return [
-      doc.here === "applied" && rights.write
+      read.here === "applied" && rights.write
         ? here(
             { label: words.t("agentHookSeatHere"), value: words.t("agentSkillApplied") },
             leave.draw({ label: words.t("agentSkillLeave"), disabled: busy }),
@@ -230,24 +232,24 @@ function skillFoot({ act }: With) {
 function fileRows(tools: With) {
   const [missed, readers] = [fact(), fact()];
   const files = each(
-    ({ path }: AgentPlace) => path,
+    ({ path }: CardFile) => path,
     (one) => file(one, tools),
   );
   return (now: Now): readonly (HTMLElement | null)[] => {
-    const { doc } = now.read;
+    const { doc, files: all, reach } = now.read;
     const { t } = now.words;
     const nobody = t("agentFileNobody");
     return [
-      doc.missed.length > 0
-        ? missed({ label: t("agentMissed"), value: doc.missed.join(", "), tone: "amber" })
+      reach.missed.length > 0
+        ? missed({ label: t("agentMissed"), value: reach.missed.join(", "), tone: "amber" })
         : null,
-      doc.kind === "hook"
+      doc.kind === "hook" || doc.kind === "memory"
         ? null
         : readers({
             label: t("agentFileReads"),
-            value: readersOf(doc.places).join(", ") || nobody,
+            value: readersOf(all).join(", ") || nobody,
           }),
-      ...files(doc.places, now).flat(),
+      ...files(all, now).flat(),
     ];
   };
 }
@@ -314,8 +316,7 @@ function syncsRow({ act }: With) {
   );
   return (now: Now): HTMLElement => {
     const { read, rights, words } = now;
-    const { doc } = read;
-    const mine = rights.spread ? pausable(doc) : [];
+    const mine = rights.spread && !read.isOff ? pausable(read.doc, read.files) : [];
     return row(
       { label: words.t("agentFileSyncs"), value: syncsOf(read, words) },
       ...turns(mine, now),
@@ -331,7 +332,7 @@ export function facts(tools: With) {
   const [asHeader, asTrigger] = [headerRow(tools), triggerRow(tools)];
   const [format, wrote, syncs] = [fact(), fact(), syncsRow(tools)];
   const own = each(
-    ({ name }: AgentDoc["own"]["fields"][number]) => name,
+    ({ name }: Carried["own"]["fields"][number]) => name,
     () => {
       const draw = fact();
       return ({ name: label, value }) => draw({ label, value, small: true });
@@ -344,7 +345,7 @@ export function facts(tools: With) {
     const { doc, body } = read;
     const isSkill = doc.kind === "skill";
     const isHook = doc.kind === "hook";
-    const wroteAt = wroteOf(doc.places);
+    const wroteAt = wroteOf(read.files);
     one.ariaLabel = words.t("agentFileTitle");
     one.className = goesOn ? "goes-on" : "";
     say(raw, doc.own.raw ?? "");
@@ -352,9 +353,7 @@ export function facts(tools: With) {
       ...asHeader(now),
       ...asTrigger(now),
       ...(isSkill ? asSkill(now) : asFiles(now)),
-      body === null
-        ? null
-        : format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
+      format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
       wroteAt ? wrote({ label: words.t("agentFileWrote"), value: stamped(words, wroteAt) }) : null,
       isHook ? null : syncs(now),
       ...own(doc.own.fields),

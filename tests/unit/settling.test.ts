@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { MirrorState } from "tisty-api";
-import { type End, keptIn, type Told, waitsAt } from "../../src/core/mirrors.ts";
+import { type End, keptIn, type Told } from "../../src/core/mirrors.ts";
 import { leaningFor } from "../../src/core/settling.ts";
-import { place } from "../samples.ts";
 
 const end = (at: string, state: MirrorState, review?: string | null): End => ({
   to: { place: at, file: "CLAUDE.md" },
@@ -26,7 +25,7 @@ const card = (review: string | null, ...ends: End[]): Told => ({
   review,
   ends,
 });
-const waits = (...cards: Told[]) => waitsAt(place(), "x", keptIn(cards).files);
+const waits = (...cards: Told[]) => keptIn(cards).files.find(({ place }) => place === "claude")?.waits;
 
 describe("what the mirrors leave to the person in a place of a document", () => {
   for (const state of ["waiting", "changed-outside", "changed-both", "blank"] as const)
@@ -35,9 +34,9 @@ describe("what the mirrors leave to the person in a place of a document", () => 
     });
 
   it("is nothing for a file in step beside one that waits, nor where nothing opens", () => {
-    assert.equal(waits(card("o-1", end("claude", "in-step"), end("codex", "changed-both"))), null);
-    assert.equal(waits(card(null, end("claude", "changed-both"))), null);
-    assert.equal(waits(), null);
+    assert.equal(waits(card("o-1", end("claude", "in-step"), end("codex", "changed-both"))), undefined);
+    assert.equal(waits(card(null, end("claude", "changed-both"))), undefined);
+    assert.equal(waits(), undefined);
   });
 
   it("may be of another file while two of them wait, and then no side is marked", () => {
@@ -48,14 +47,14 @@ describe("what the mirrors leave to the person in a place of a document", () => 
 
   it("is of a deleted file only when no other waits", () => {
     assert.deepEqual(waits(card("o-1", end("claude", "missing"))), { review: "o-1", isSure: true });
-    assert.equal(waits(card("o-1", end("claude", "missing"), end("codex", "waiting"))), null);
+    assert.equal(waits(card("o-1", end("claude", "missing"), end("codex", "waiting"))), undefined);
   });
 
   it("is what the file itself tells, whatever else of the document waits", () => {
     const others = [end("codex", "waiting", "o-2"), end("cursor", "missing", null)];
     for (const state of ["changed-both", "missing"] as const)
       assert.deepEqual(waits(card("o-2", end("claude", state, "o-1"), ...others)), { review: "o-1", isSure: true });
-    assert.equal(waits(card("o-2", end("claude", "missing", null), ...others)), null);
+    assert.equal(waits(card("o-2", end("claude", "missing", null), ...others)), undefined);
   });
 
   it("is marked with the side they pressed", () => {

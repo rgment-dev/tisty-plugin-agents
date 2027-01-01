@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { headOf, lacksOf, skillNameFits, skillOf } from "../../src/core/skill-head.ts";
-import { doc, skillDoc } from "../samples.ts";
+import { doc, skillDoc } from "../shown.ts";
 
 const FRONT = "---\nagent: global/skill/tidy/SKILL.md\n---\n";
 const read = (after: string) => headOf(skillDoc(), `${FRONT}${after}`);

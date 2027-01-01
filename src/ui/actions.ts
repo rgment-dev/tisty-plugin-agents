@@ -88,11 +88,11 @@ export interface Now {
   readonly words: Speech;
 }
 
-const isTheirs = ({ kind, here }: Now["read"]["doc"]): boolean =>
+const isTheirs = ({ doc: { kind }, here }: CardRead): boolean =>
   kind !== "memory" && here !== "other-computer";
 
 /** Whether the person writes in the document here: neither its assistant alone nor another computer does. */
-export const mayWrite = ({ read, rights }: Now): boolean => !rights.isLocked && isTheirs(read.doc);
+export const mayWrite = ({ read, rights }: Now): boolean => !rights.isLocked && isTheirs(read);
 
 /** Whether the card changes what heads it. */
-export const mayEdit = ({ read, rights }: Now): boolean => rights.organize && isTheirs(read.doc);
+export const mayEdit = ({ read, rights }: Now): boolean => rights.organize && isTheirs(read);

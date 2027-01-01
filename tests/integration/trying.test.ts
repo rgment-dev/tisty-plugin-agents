@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { DocRead } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  docOf,
   asked,
   button,
   card,
@@ -93,19 +95,19 @@ describe("trying a hook once", () => {
           ...TRIED,
           ...(answer === "done" ? { answer } : await turnedDown()),
         }),
-        "agents.get": () =>
+        "docs.get": () =>
           hold
-            ? new Promise<World["shown"]>((done) => {
-                release = () => done(world.shown);
+            ? new Promise<DocRead>((done) => {
+                release = () => done(docOf(world));
               })
-            : world.shown,
+            : docOf(world),
       });
       const { mine, frame, press } = await card(t, { shown }, { answers });
       await press("Verify");
-      const reads = sent(mine, "agents.get").length;
+      const reads = sent(mine, "docs.get").length;
       hold = true;
       await press("Try it once");
-      await eventually(() => sent(mine, "agents.get").length > reads, "the card is being read");
+      await eventually(() => sent(mine, "docs.get").length > reads, "the card is being read");
       assert.equal(await button(frame, "Try it once").isDisabled(), true);
       assert.equal(await count(frame, STATUS), told);
       release();
