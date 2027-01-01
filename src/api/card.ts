@@ -1,7 +1,7 @@
 import type { AgentDoc, MeterPeriod } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { type CardRead, type Hooked, isReviewed } from "../core/card.ts";
-import { docPausedIn, NOT_KEPT } from "../core/mirrors.ts";
+import { docPausedIn, NOT_KEPT, waitsAt } from "../core/mirrors.ts";
 import { folderOf } from "../core/skill-head.ts";
 import { meterFor } from "../core/skill-use.ts";
 import { copiesOf } from "./copies.ts";
@@ -119,19 +119,25 @@ export async function readCard(
 ): Promise<CardRead | null> {
   const [told, kept] = await Promise.all([agentDoc(id), keptByMirrors(has).catch(() => null)]);
   if (!told) return null;
-  const paused = docPausedIn(id, told, kept ?? NOT_KEPT);
-  const { doc, copies } = await copiesOf(id, paused, (has("history.read") && kept) || NOT_KEPT);
+  const doc = docPausedIn(id, told, kept ?? NOT_KEPT);
+  const waits = new Map(
+    doc.places.flatMap((at) => {
+      const its = waitsAt(at, id, kept?.files ?? []);
+      return its ? [[at.path, its] as const] : [];
+    }),
+  );
   const words = textOf(id).then(
     (body) => ({ body }),
     (why: unknown) => ({ body: null, bodyFailed: why }),
   );
   const reviewed = reviewedOf(doc, id, seesReviews);
-  const [read, more, waiting, review, reaching] = await Promise.all([
+  const [copies, read, more, waiting, review, reaching] = await Promise.all([
+    copiesOf(id, doc, kept, has("history.read")),
     words,
     moreOf(doc, id, seesHooks, period),
     waitingOf(doc, id, seesWaiting, reviewed),
     reviewed,
     reachingOf(doc, words, has),
   ]);
-  return { doc, kept, copies, ...read, ...more, ...waiting, review: review.review, ...reaching };
+  return { doc, kept, copies, waits, ...read, ...more, ...waiting, review: review.review, ...reaching };
 }

@@ -1,36 +1,41 @@
-import type { AgentBackup, AgentPlace } from "tisty-api";
+import type { VersionCard } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
-import { newestFirst } from "../core/places.ts";
 import type { Speech } from "../words/index.ts";
 import { stamped } from "../words/format.ts";
 import { weigh } from "../words/weigh.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 
-const copySaid = ({ pinned, copy, bytes, savedAt }: AgentBackup, words: Speech): string => {
+interface Shown {
+  readonly copy: VersionCard;
+  /** Which of them it is, counted from the first that was kept. */
+  readonly number: number;
+}
+
+const copySaid = ({ copy: { first, bytes, at }, number }: Shown, words: Speech): string => {
   const { t, fill } = words;
-  const numbered = pinned ? [] : [fill("agentCopyNumber", String(copy))];
+  const numbered = first ? [] : [fill("agentCopyNumber", String(number))];
   return [
-    ...(pinned ? [t("agentCopyFirst")] : []),
-    ...(savedAt ? [stamped(words, savedAt)] : numbered),
+    ...(first ? [t("agentCopyFirst")] : []),
+    ...(at ? [stamped(words, at)] : numbered),
     weigh(bytes, words),
-    ...(pinned ? [t("agentCopyStays")] : []),
+    ...(first ? [t("agentCopyStays")] : []),
   ].join(" · ");
 };
 
-function row({ copy }: AgentBackup, path: string, { act, redraw }: With) {
+function row({ copy: { of } }: Shown, { act, redraw }: With) {
   let text: string | null = null;
   const see = button("link", async () => {
-    text = text === null ? await act.fileOf(path, copy) : null;
+    text = text === null ? await act.copyOf(of) : null;
     redraw();
   });
-  const back = button("link", () => void act.putBack(path, copy));
+  const back = button("link", () => void act.putBack(of));
   const about = made("span");
   const top = made("div");
   const whole = made("pre", { className: "scroller" });
   const one = made("li");
-  return (now: AgentBackup, { read, rights, busy, words }: Now): HTMLElement => {
-    const returns = rights.choose && read.doc.kind !== "memory";
+  return (now: Shown, { read, rights, busy, words }: Now): HTMLElement => {
+    const returns = rights.goBack && read.doc.kind !== "memory";
     say(about, copySaid(now, words));
     say(whole, text ?? "");
     place(top, [
@@ -44,15 +49,15 @@ function row({ copy }: AgentBackup, path: string, { act, redraw }: With) {
 }
 
 /** The copies of a file on this computer, the newest first. */
-export function keptCopies(path: string, tools: With) {
+export function keptCopies(tools: With) {
   const list = made("ul", { className: "kept" });
   const rows = each(
-    // Its number goes to another copy when the oldest is let go.
-    ({ copy, savedAt, bytes }: AgentBackup) => JSON.stringify([copy, savedAt, bytes]),
-    (one) => row(one, path, tools),
+    ({ copy }: Shown) => JSON.stringify(copy.of),
+    (one) => row(one, tools),
   );
-  return (kept: AgentPlace, now: Now): HTMLElement => {
-    place(list, rows(newestFirst(kept.copies), now));
+  return (copies: readonly VersionCard[], now: Now): HTMLElement => {
+    const all = copies.map((copy, at) => ({ copy, number: copies.length - at }));
+    place(list, rows(all, now));
     return list;
   };
 }

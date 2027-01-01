@@ -43,11 +43,10 @@ const linesOf = (
   waiting && waiting.lines.length > 0 ? { lines: waiting.lines, inTisty, inFile } : null;
 
 const alone = (
-  change: Omit<Change, "key" | "files" | "whole" | "reaches" | "discard"> & Partial<Change>,
+  change: Omit<Change, "key" | "files" | "reaches" | "discard"> & Partial<Change>,
 ): Change => ({
   key: "",
   files: [],
-  whole: null,
   reaches: [],
   discard: null,
   ...change,
@@ -79,14 +78,14 @@ function asidesOf({ retimed }: AgentProposal, signals: readonly MeterSignal[], {
 }
 
 /** What an assistant proposes. It is only told here: what settles it is asked in a window of Tisty's own. */
-export function proposal({ act, fold }: With) {
-  const drawn = notice(fold);
+export function proposal({ act }: With) {
+  const drawn = notice();
   return (one: AgentProposal, now: Now): HTMLElement => {
     const { read, rights, busy, words } = now;
     const { t, fill } = words;
     const waiting = read.changes?.proposal;
     const isOpened = isReviewed(read.doc);
-    const maySettle = isOpened ? rights.decide : rights.choose;
+    const maySettle = isOpened ? rights.decide : rights.settle;
     const isHook = one.against !== null;
     const watched = one.via
       ? fill("agentProposalHookWatch", one.via)
@@ -126,8 +125,8 @@ export function proposal({ act, fold }: With) {
 }
 
 /** Words the person has not approved, beside the last ones they did. */
-export function unagreed({ act, fold }: With) {
-  const drawn = notice(fold);
+export function unagreed({ act }: With) {
+  const drawn = notice();
   return (now: Now): HTMLElement => {
     const { read, rights, busy, words } = now;
     const { agreeing } = read.doc;
@@ -148,7 +147,7 @@ export function unagreed({ act, fold }: With) {
           lead: agreeing ? t(HAND[agreeing.hand]) : "",
           asides: [],
           sides: linesOf(waiting, t("agentProposalApproved"), t("agentAgreeNow")),
-          approve: rights.choose
+          approve: rights.settle
             ? {
                 label: t("agentAgree"),
                 disabled: busy,

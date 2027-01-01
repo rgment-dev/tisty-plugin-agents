@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import { button, called, DOC, doc, factOf, offered, place, quiet, sent, skillBody, skillDoc } from "../agents.ts";
+import { button, called, clashOf, DOC, doc, factOf, offered, place, quiet, sent, skillBody, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const two = () =>
@@ -95,17 +95,24 @@ const turns: readonly (readonly [string, string, () => ReturnType<typeof doc>, s
   ],
   [
     "keeps the assistant's own skill",
-    "agents.keep",
+    "mirror.pause",
     () => theirs(false),
     KEEP,
-    { id: DOC, path: SKILL_PATH, keep: "theirs" },
+    { paused: true, place: "claude", of: { doc: DOC } },
   ],
   [
     "writes Tisty's over the assistant's",
-    "agents.keep",
+    "reviews.open",
     () => theirs(false),
     WRITE,
-    { id: DOC, path: SKILL_PATH, keep: "tisty" },
+    { review: clashOf(SKILL_PATH), suggest: "leave" },
+  ],
+  [
+    "writes Tisty's once theirs was kept",
+    "mirror.pause",
+    () => theirs(true),
+    WRITE,
+    { paused: false, place: "claude", of: { doc: DOC } },
   ],
 ];
 
@@ -145,7 +152,7 @@ describe("a skill the assistant already had", () => {
 
   for (const [how, more] of [
     ["locked", { locked: true }],
-    ["without agents.resolve", { without: ["agents.resolve"] }],
+    ["without mirror.out or mirror.in", { without: ["mirror.out", "mirror.in"] }],
   ] as const)
     it(`offers neither ${how}`, async (t) => {
       const { mine, frame } = await answered(t, { shown: theirs(false), body: skillBody() }, {}, more);

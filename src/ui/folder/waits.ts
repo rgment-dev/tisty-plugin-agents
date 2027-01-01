@@ -4,7 +4,6 @@ import { stamped } from "../../words/format.ts";
 import { type Awaiting, filesChanged, WHYS, type Why } from "../../core/folder.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
-import type { Folding } from "../folding.ts";
 import { notice } from "../notice.ts";
 import { button, linked, unread } from "../parts.ts";
 import { shortSkills } from "./short.ts";
@@ -18,8 +17,8 @@ const NAMED: Record<Exclude<AgentDraft["kind"], "memory">, Word> = {
 const whatOf = ({ kind, name }: AgentDraft, { t, fill }: Speech): string =>
   kind === "memory" ? t("agentDraftMemory") : fill(NAMED[kind], name);
 
-function draftBox({ act }: FolderWith, fold: Folding) {
-  const drawn = notice(fold);
+function draftBox({ act }: FolderWith) {
+  const drawn = notice();
   return (one: AgentDraft, { rights, busy, words }: FolderNow): HTMLElement => {
     const { t, fill } = words;
     const what = whatOf(one, words);
@@ -41,7 +40,6 @@ function draftBox({ act }: FolderWith, fold: Folding) {
           lead: t(one.kind === "hook" ? "agentDraftHookLead" : "agentDraftLead"),
           asides: [],
           sides: null,
-          whole: null,
           reaches: [],
           approve: rights.decide ? choice("approve", "agentDraftApprove") : null,
           discard: rights.decide ? choice("discard", "agentDiscardChange") : null,
@@ -103,11 +101,11 @@ function awaiting({ act }: FolderWith) {
 }
 
 /** Everything that waits for the person, or null when nothing does. */
-export function waits(tools: FolderWith, fold: Folding) {
+export function waits(tools: FolderWith) {
   const title = made("h2");
   const drafts = each(
     ({ id, print }: AgentDraft) => `${id}:${print}`,
-    () => draftBox(tools, fold),
+    () => draftBox(tools),
   );
   const missed = unread("trouble", tools.act.retry);
   const files = made("span");

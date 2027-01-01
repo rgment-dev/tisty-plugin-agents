@@ -8,6 +8,7 @@ import {
   button,
   card,
   changed,
+  clashOf,
   count,
   DOC,
   doc,
@@ -33,7 +34,7 @@ const WRITERS = [
   "Register",
   "Take it out of the agents",
 ];
-const NO_WRITING = ["agents.write", "agents.hooks", "agents.resolve"];
+const NO_WRITING = ["agents.write", "agents.hooks", "agents.resolve", "mirror.out", "mirror.in"];
 const HIDDEN = [
   ["locked", { locked: true }],
   ["without the permissions", { without: NO_WRITING }],
@@ -118,10 +119,9 @@ describe("what writes", () => {
   it("asks within the click itself, with nothing awaited first", async (t) => {
     const { frame } = await card(t, { shown: doc({ places: [outside()] }) });
     const posted = await sentWithTheClick(frame, "Discard");
-    assert.deepEqual(posted.find((one) => one.method === "agents.keep")?.params, {
-      id: DOC,
-      path: "{home}/.claude/CLAUDE.md",
-      keep: "tisty",
+    assert.deepEqual(posted.find((one) => one.method === "reviews.open")?.params, {
+      review: clashOf("{home}/.claude/CLAUDE.md"),
+      suggest: "leave",
     });
   });
 
@@ -137,7 +137,7 @@ describe("what writes", () => {
       const { frame, press } = await card(
         t,
         { shown: doc({ places: [outside()] }) },
-        { language, answers: { "agents.keep": refuses(why) } },
+        { language, answers: { "reviews.open": refuses(why) } },
       );
       await saying(frame, said);
       await press(language === "es" ? es.agentDiscardChange : "Discard");

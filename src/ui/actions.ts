@@ -6,6 +6,7 @@ import type {
   HookLook,
   HookTried,
   MeterPeriod,
+  Thing,
 } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
@@ -25,10 +26,10 @@ export interface Actions {
   /** Asks the person for what the card needs to show more. */
   allow(what: Used): void;
   addLead(): Promise<boolean>;
+  /** Opens the window of Tisty where the person decides on a file that waits, for what the file says or for what Tisty has. */
   bringIn(path: string): Promise<boolean>;
-  /** Writes over each of these files what Tisty has, one question of Tisty after another, until one is a no: gives the done. */
-  overwrite(paths: readonly [string, ...string[]]): Promise<readonly string[]>;
-  putBack(path: string, copy: number): Promise<boolean>;
+  overwrite(path: string): Promise<boolean>;
+  putBack(copy: Thing): Promise<boolean>;
   copyRule(to: string): Promise<boolean>;
   moveSkill(to: AgentWhom): Promise<boolean>;
   applyHere(): Promise<boolean>;
@@ -52,7 +53,7 @@ export interface Actions {
   markMeter(on: boolean): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
   tryHook(ended: (tried: HookTried) => void, distro?: Distro): void;
-  fileOf(path: string, copy?: number): Promise<string | null>;
+  copyOf(copy: Thing): Promise<string | null>;
   hookIn(distro: Distro): Promise<HookLook | null>;
   /** Thinks of giving the skill to someone else, or null once they no longer do. */
   choose(to: AgentWhom | null): void;

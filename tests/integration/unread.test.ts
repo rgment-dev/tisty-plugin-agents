@@ -187,7 +187,7 @@ describe("drawn again", () => {
       const { mine, frame, press } = await card(t, { shown, lines: changed }, { answers });
       await press("Change");
       const asks = () => [
-        sent(mine, "agents.getDiff").length,
+        sent(mine, "history.compare").length,
         sent(mine, "agents.planSkill").length,
       ];
       assert.deepEqual(asks(), [1, 1]);
@@ -205,6 +205,6 @@ describe("drawn again", () => {
       await says(frame, "Discard");
     }
     await quiet(mine);
-    assert.equal(sent(mine, "agents.getDiff").length, 1);
+    assert.equal(sent(mine, "history.compare").length, 1);
   });
 });

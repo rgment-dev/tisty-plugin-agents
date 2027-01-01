@@ -254,6 +254,8 @@ export const es: Words = {
   agentComposedOne: "junto con otro documento",
   agentBackups_one: "1 en este equipo",
   agentBackups_other: "{{count}} en este equipo",
+  agentBackupsShut: "Sin permiso para verlas",
+  agentBackupsUnread: "No se pudieron leer",
   agentCopiesWithOriginal: "{{name}}, con el original",
   agentCopyStays: "no vence",
   agentCopyNumber: "copia n.º {{name}}",
@@ -281,26 +283,26 @@ export const es: Words = {
   agentMemoryStays:
     "Esta memoria la escribe su agente y Tisty nunca cambia su archivo, así que no se puede descartar desde aquí.",
   agentLinesChange: "Lo que cambia:",
-  agentLinesNow: "Lo que dice ahora:",
   agentBarredGone:
     "No queda texto que aprobar. Si querías borrarlo, déjalo así: Tisty no lo vuelve a escribir sin tu clic.",
-  agentBarredUnproven:
-    "No quedó anotado de qué documentos venía, así que no se puede comparar ni aprobar.",
   agentBarredTogether:
     "Este archivo junta varios documentos y Tisty no sabe de cuál es el cambio, así que no se puede aprobar. Descartarlo reescribe el archivo entero.",
-  agentBarredLong:
-    "Es demasiado largo para mostrar cada línea, así que no se puede aprobar desde aquí. Míralo con Ver el archivo entero.",
-  agentSeeWhole: "Ver el archivo entero",
-  agentSeeChange: "Volver a lo que cambia",
-  agentDiscardHalted:
-    "Ya dice lo de Tisty: {{name}}. Sigue esperando que elijas: {{other}}.",
   agentOnlyEndings: "Las líneas dicen lo mismo: solo cambian los finales de línea.",
+  agentOnlyVeiled:
+    "Las líneas que se ven dicen lo mismo: lo que cambia puede ser una contraseña o una clave, y Tisty no la muestra.",
+  agentOneByOne:
+    "Tisty muestra de a uno los archivos que esperan, así que este se compara en su ventana.",
   agentChoiceShut:
     "Este documento está bloqueado o archivado. Desbloquéalo o recupéralo para aprobar o descartar.",
-  agentAllowSee: "Ver cambios y copias",
+  agentAllowSee: "Ver qué cambia",
+  agentAllowCopies: "Ver las copias",
   agentAllowHooks: "Ver dónde corre",
   agentChoiceDenied:
     "Agentes no tiene permiso para comparar archivos ni para decidir. Dáselo en Configuración › Complementos.",
+  agentCompareDenied:
+    "Agentes no tiene permiso para comparar archivos. Dáselo en Configuración › Complementos.",
+  agentCopiesDenied:
+    "Agentes no tiene permiso para mostrar las copias guardadas de sus archivos. Dáselo en Configuración › Complementos.",
   agentApproveAlso:
     "Al aprobarlo, Tisty lo escribe también en: {{name}}. Lo que tienen ahora queda como copia.",
   agentApproveWaits: "{{name}} también cambió por fuera: queda como está hasta que elijas.",
@@ -406,9 +408,6 @@ export const es: Words = {
   agentOriginalScript:
     "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   agentCopyFirst: "el original, antes de Tisty",
-  whySecret: "Puede tener un secreto, así que no se muestra aquí.",
-  whySecretOutside:
-    "Puede tener un secreto, así que no se muestra aquí ni Tisty lo trae. Quita el secreto de ese archivo y vuelve a intentarlo.",
   agentDiffCut: "Solo se comparan las primeras 2.000 líneas.",
   retry: "Reintentar",
   agentHookUnread: "No se pudo leer cómo está este hook.",
@@ -587,6 +586,8 @@ export const es: Words = {
   agentDraftApprove: "Aprobar",
   agentDraftsUnread: "No se pudo leer lo que tus agentes proponen crear.",
   agentNoCopies: "sin copias",
+  agentCopiesShut: "sin permiso para ver las copias",
+  agentCopiesUnread: "no se pudieron leer las copias",
   agentCopies_one: "1 copia",
   agentCopies_other: "{{count}} copias",
 };

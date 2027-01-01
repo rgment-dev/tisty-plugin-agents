@@ -27,6 +27,7 @@ import {
   skillDoc,
   type World,
 } from "../agents.ts";
+import { mirroredOf } from "../mirrored.ts";
 
 const TIMES = 3;
 const DOWN = 120;
@@ -125,7 +126,7 @@ describe("told again while the person is in it", () => {
     await toldAgain(one, shown);
     assert.equal(await focused(one.frame), "Discard");
     await one.frame.page().keyboard.press("Enter");
-    await becomes(() => asked(one.mine).map(({ args }) => args.keep), ["tisty"]);
+    await becomes(() => asked(one.mine).map(({ args }) => args.suggest), ["leave"]);
   });
 
   it("leaves a kept copy where it was scrolled to, and what is selected in it", async (t) => {
@@ -134,7 +135,7 @@ describe("told again while the person is in it", () => {
     const one = await card(
       t,
       { shown: shown() },
-      { answers: { "agents.getCopy": { body: { text: LONG, cut: false } } } },
+      { answers: { "history.get": ({ of }) => ({ of, text: LONG, print: "p", veiled: 0, next: null }) } },
     );
     const { frame, press } = one;
     await press("See");
@@ -188,6 +189,7 @@ describe("told again while the person is in it", () => {
     const skill = skillDoc({ places: [outside({ copies, folder: "{home}/.claude/skills" })] });
     const byId = (world: World) => ({
       "agents.get": ({ id }: { id: string }) => (id === DOC ? world.shown : skill),
+      "mirror.list": { items: [DOC, OTHER].flatMap((id) => mirroredOf(skill, id)), next: null },
     });
     const { mine, frame, press, tell } = await card(
       t,
@@ -200,7 +202,7 @@ describe("told again while the person is in it", () => {
     await press("Change");
     await tell({ doc: OTHER });
     await eventually(
-      () => sent(mine, "agents.getDiff").some((one) => (one as { id: string }).id === OTHER),
+      () => sent(mine, "history.compare").some((one) => (one as { was: { doc: string } }).was.doc === OTHER),
       "the other is read",
     );
     const open = async () => ({

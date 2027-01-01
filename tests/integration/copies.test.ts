@@ -6,17 +6,17 @@ import {
   becomes,
   card,
   count,
-  DOC,
   doc,
   factOf,
   focused,
   offered,
   place,
+  says,
   sent,
   skillDoc,
 } from "../agents.ts";
 
-const PATH = "{home}/.claude/CLAUDE.md";
+const version = (n: number) => ({ place: "claude", file: "CLAUDE.md", version: String(n) });
 const copies = [
   { copy: 1, bytes: 10, pinned: true, savedAt: null },
   { copy: 2, bytes: 20, pinned: false, savedAt: null },
@@ -61,15 +61,12 @@ describe("the kept copies of a file", () => {
     const { mine, frame, press } = await card(t, kept());
     await press("See");
     await inRow(frame, 1, "See").click();
-    await becomes(() => sent(mine, "agents.getCopy"), [{ id: DOC, path: PATH, copy: 2 }]);
+    await becomes(() => sent(mine, "history.get"), [{ of: version(2) }]);
     await becomes(() => frame.locator("li pre").allTextContents(), ["the whole file"]);
     await inRow(frame, 1, "See").click();
     await becomes(() => count(frame, "li pre"), 0);
     await inRow(frame, 2, "Put back in the file").click();
-    await becomes(
-      () => asked(mine),
-      [{ method: "agents.keep", args: { id: DOC, path: PATH, keep: "copy", copy: 1 } }],
-    );
+    await becomes(() => asked(mine), [{ method: "history.restore", args: { of: version(1) } }]);
   });
 
   it("are also seen from the folder of a skill", async (t) => {
@@ -91,10 +88,18 @@ describe("the kept copies of a file", () => {
       assert.equal(await offered(frame, "Put back in the file"), false);
     });
 
-  it("are not offered without the permission to read them", async (t) => {
-    const { frame } = await card(t, kept(), { without: ["agents.resolve", "agents.hooks"] });
-    assert.ok((await factOf(frame, "File copies"))?.includes("3 on this computer"));
+  it("say how to give the permission to see them where it is missing", async (t) => {
+    const { mine, frame } = await card(t, kept(), { without: ["history.read"] });
+    assert.deepEqual(sent(mine, "history.list"), []);
+    assert.equal(await factOf(frame, "File copies"), "No permission to see them");
+    await says(frame, "no permission to show the copies kept of its files. Give it in Settings › Plugins");
     assert.equal(await offered(frame, "See"), false);
+  });
+
+  it("are read and never put back without the permission to do it", async (t) => {
+    const { frame, press } = await card(t, kept(), { without: ["history.restore"] });
+    await press("See");
+    assert.equal((await items(frame)).length, 3);
     assert.equal(await offered(frame, "Put back in the file"), false);
   });
 

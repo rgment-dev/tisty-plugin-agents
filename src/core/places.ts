@@ -1,4 +1,4 @@
-import type { AgentBackup, AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
 
 export const touched = (place: AgentPlace): boolean =>
   ["outside", "both", "unproven"].includes(place.state.kind);
@@ -34,6 +34,3 @@ export const reachOf = (doc: AgentDoc, approved: readonly AgentPlace[]) => {
     waits: namesOf(others.filter(touched)),
   };
 };
-
-export const newestFirst = (copies: readonly AgentBackup[]): AgentBackup[] =>
-  [...copies].sort((one, two) => Number(one.pinned) - Number(two.pinned) || two.copy - one.copy);

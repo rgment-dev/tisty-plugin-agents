@@ -58,6 +58,12 @@ export async function pauseMirrors(on: boolean, agent?: string): Promise<{ reado
   return DONE;
 }
 
+/** Leaves the file of a document in one place to its assistant, or has Tisty keep it again. */
+export async function leaveToThem(doc: string, place: string, isLeft: boolean): Promise<{ readonly answer: Answer }> {
+  if (await pause(isLeft, { place, of: { doc } })) throw new PausedByThem();
+  return DONE;
+}
+
 /** Leaves one document out of this computer, with its files as they are, or lets it go on here. */
 export async function pauseDoc(doc: string, here: boolean): Promise<{ readonly answer: Answer }> {
   if (await pause(!here, { of: { doc } })) throw new PausedByThem();

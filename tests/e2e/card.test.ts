@@ -6,8 +6,8 @@ import {
   becomes,
   card,
   changed,
+  clashOf,
   count,
-  DOC,
   factOf,
   hookDoc,
   hookLook,
@@ -42,10 +42,10 @@ test("a file changed outside is seen, compared and overwritten, and the card say
     places: [inClaude({ kind: "outside", mine: true, gone: false })],
   });
   const overwritten = (world: World) => ({
-    "agents.keep": () => {
+    "reviews.open": () => {
       world.shown = { ...edited, places: [inClaude({ kind: "synced" })] };
       world.lines = [];
-      return { answer: "done" as const };
+      return { answer: "done" as const, things: [] };
     },
   });
   const { mine, frame, press } = await card(
@@ -59,7 +59,7 @@ test("a file changed outside is seen, compared and overwritten, and the card say
   await press("Discard");
 
   assert.deepEqual(asked(mine), [
-    { method: "agents.keep", args: { id: DOC, path: PATH, keep: "tisty" } },
+    { method: "reviews.open", args: { review: clashOf(PATH), suggest: "leave" } },
   ]);
   await becomes(() => pills(frame), ["Skill", "In sync", "In sync"]);
   assert.equal(await count(frame, ".notice"), 0);

@@ -2,9 +2,11 @@
 export const USED_BY = {
   "docs.add": "docs.create",
   "reviews.read": "reviews.list",
+  "history.read": "history.list",
+  "history.restore": "history.restore",
   "agents.write": "agents.setHere",
   "agents.hooks": "agents.getHook",
-  "agents.resolve": "agents.getDiff",
+  "agents.resolve": "agents.getChanges",
   "agents.import": "agents.openImport",
   "ui.open": "ui.open",
   "ui.copy": "ui.copy",

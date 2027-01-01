@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDoc, AgentLine, DocRead, HookLook, TistyMethods } from "tisty-api";
+import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
 import { DOC, doc, hookLook } from "./samples.ts";
 
 export * from "./samples.ts";
+export { clashOf };
 
 // A runner may stop for ten seconds with every browser at once.
 const WAIT_MS = 30_000;
@@ -16,12 +18,13 @@ const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
   "agents.addLead",
   "agents.copyRule",
-  "agents.keep",
   "agents.moveSkill",
   "agents.runHook",
   "agents.setHere",
   "agents.setHook",
   "agents.setHookEntry",
+  "history.restore",
+  "reviews.open",
 ]);
 
 type Meters = TistyMethods["agents.getMeters"]["value"];
@@ -79,16 +82,18 @@ export const answersOf = (world: World): Answers => {
     "docs.get": () => readOf(world.body),
     "agents.getMeters": () => world.meters,
     "agents.getHook": () => world.hooked,
-    "agents.getDiff": () => ({ items: [...world.lines], more: world.more }),
-    "agents.getCopy": { body: { text: "the whole file", cut: false } },
+    "history.compare": () => runsOf(world.lines, world.more),
+    "history.list": ({ of }) => ({ items: copiesIn(world.shown, of), next: null }),
+    "history.get": ({ of }) => ({ of, text: "the whole file", print: "p", next: null, veiled: 0 }),
+    "history.restore": () => ({ ...done(), things: [], print: null, review: null }),
+    "reviews.open": () => ({ ...done(), things: [] }),
     "agents.planSkill": ({ to }) => ({
       items: [{ folder: `{home}/${to}`, readers: ["Claude Code"], change: "add" }],
       next: null,
     }),
-    "agents.keep": done,
     "agents.addLead": done,
     "agents.setHere": done,
-    "mirror.list": { items: [], next: null },
+    "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
     "agents.moveSkill": done,
     "agents.setHook": done,
     "agents.setHookEntry": done,

@@ -14,7 +14,7 @@ import type {
 } from "tisty-api";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto } from "./founded.ts";
-import type { Mirrored } from "./mirrors.ts";
+import type { Mirrored, Waits } from "./mirrors.ts";
 
 export interface Hooked {
   readonly look: HookLook;
@@ -42,8 +42,9 @@ export interface CardRead {
   readonly review?: ReviewCard;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
-  /** The copies of its files that any file has. One that is not here is asked for as one of the assistants. */
   readonly copies: FileCopies;
+  /** What waits for the person in each of its files, by its path. */
+  readonly waits: ReadonlyMap<string, Waits>;
   /** What the folder holds, for a document whose change reaches others of it. */
   readonly rows?: readonly AgentRow[];
   /** Where a rule for every assistant would be copied, by assistant. One that is not here is asked for with the call of before. */
@@ -57,8 +58,10 @@ export interface Compared {
   readonly lines: readonly AgentLine[];
   /** Whether there are more lines than the ones compared. */
   readonly cut: boolean;
-  /** All the file says, when Tisty compares none of it, or null. */
-  readonly whole: string | null;
+  /** Whether the ends of their lines differ too. */
+  readonly endings: boolean;
+  /** How many passwords or keys are covered in it, whose change is not told. */
+  readonly veiled: number;
   /** Why it could not be compared, or null. */
   readonly unseen: string | null;
 }
@@ -78,15 +81,29 @@ export interface Rights {
   /** Whether it may write in other documents and files on its account. */
   readonly spread: boolean;
   readonly hooks: boolean;
+  /** Whether it may open where the person decides on a file that changed outside. */
   readonly choose: boolean;
+  /** Whether it may tell how such a file differs. */
   readonly see: boolean;
+  /** Whether it may tell the copies kept of a file, and put one back. */
+  readonly copies: boolean;
+  readonly goBack: boolean;
+  /** Whether it may settle what only the calls of the assistants do: a hook, words not approved, a folder apart. */
+  readonly settle: boolean;
+  readonly seesSettling: boolean;
   /** Whether it may tell what is proposed to a rule or a skill, and open it to be settled. */
   readonly review: boolean;
   readonly decide: boolean;
   readonly copy: boolean;
   readonly open: boolean;
   /** What the person was never asked for, and the card shows only with it. */
-  readonly unasked: { readonly see: boolean; readonly review: boolean; readonly hooks: boolean };
+  readonly unasked: {
+    readonly see: boolean;
+    readonly copies: boolean;
+    readonly review: boolean;
+    readonly settle: boolean;
+    readonly hooks: boolean;
+  };
 }
 
 /** What is given, and what is offered since the person is asked for it as they use it. */
@@ -104,11 +121,21 @@ export const rightsOf = (
   write: !locked && may("agents.write"),
   spread: may("agents.write"),
   hooks: has("agents.hooks"),
-  choose: !locked && has("agents.resolve"),
-  see: has("agents.resolve"),
+  choose: !locked && (has("mirror.out") || has("mirror.in")),
+  see: has("reviews.read") && has("mirror.in"),
+  copies: has("history.read"),
+  goBack: !locked && may("history.restore"),
+  settle: !locked && has("agents.resolve"),
+  seesSettling: has("agents.resolve"),
   review: has("reviews.read"),
   decide: !locked && has("reviews.read"),
   copy: may("ui.copy"),
   open: may("ui.open"),
-  unasked: { see: asks("agents.resolve"), review: asks("reviews.read"), hooks: asks("agents.hooks") },
+  unasked: {
+    see: asks("reviews.read"),
+    copies: asks("history.read"),
+    review: asks("reviews.read"),
+    settle: asks("agents.resolve"),
+    hooks: asks("agents.hooks"),
+  },
 });
