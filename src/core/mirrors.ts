@@ -27,6 +27,8 @@ export interface MirroredFile {
   readonly file: string;
   readonly state: MirrorState;
   readonly waits?: Waits;
+  /** The other documents that go to it. */
+  readonly rivals?: readonly string[];
 }
 
 /** What the mirrors of the plugin keep. */
@@ -67,7 +69,10 @@ export function keptIn(cards: readonly Told[]): Mirrored {
     const { mirror, of, ends } = card;
     return ends.flatMap((end) => {
       const { place, file } = end.to;
-      return of?.doc && place && file ? [{ mirror, doc: of.doc, place, file, state: end.state, ...waitsIn(card, end) }] : [];
+      if (!of?.doc || !place || !file) return [];
+      const rivals = end.rivals.flatMap(({ doc }) => doc ?? []);
+      const kept = { mirror, doc: of.doc, place, file, state: end.state };
+      return [{ ...kept, ...waitsIn(card, end), ...(rivals.length > 0 && { rivals }) }];
     });
   });
   if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced, files };
@@ -154,6 +159,17 @@ export function waitsAt(at: AgentPlace, doc: string, files: readonly MirroredFil
 export const unagreedIn = (doc: string, files: readonly MirroredFile[]): MirroredFile | undefined =>
   files.find((one) => one.doc === doc && one.state === "waiting" && one.waits);
 
+/** The other documents that go to a file of that one. */
+export const rivalsOf = (doc: string, files: readonly MirroredFile[]): readonly string[] => [
+  ...new Set(files.filter((one) => one.doc === doc).flatMap(({ rivals }) => rivals ?? [])),
+];
+
+/** What holds those documents, the widest first: while it stands, a part of it does not go on. */
+export const holding = (docs: readonly string[], pauses: readonly Pause[]): readonly (Pause & { readonly doc: string })[] => {
+  const all = pauses.flatMap(({ doc, ...rest }) => (doc !== null && docs.includes(doc) ? [{ ...rest, doc }] : []));
+  return [...all.filter((one) => one.place === null), ...all.filter((one) => one.place !== null)];
+};
+
 const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
 
 // What Tisty says is off with no pause may only have been let go on a moment before, unless it has nowhere to go.
@@ -164,10 +180,11 @@ const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === nu
 /** The state with what is paused as the mirrors have it. */
 export function pausedIn(state: AgentsState, kept: Mirrored): AgentsState {
   const { pauses } = kept;
-  if (!pauses) return state;
+  if (!pauses) return kept.isKept ? { ...state, consented: true } : state;
   const isPaused = (agent: string) => pauses.some((one) => isPart(agent, one));
   return {
     ...state,
+    consented: state.consented || kept.isKept,
     allOn: !pauses.some(isWhole),
     agents: state.agents.map((one) => ({
       ...one,
@@ -196,9 +213,11 @@ export function docPausedIn(id: string, doc: AgentDoc, kept: Mirrored): AgentDoc
     const place = fileAt(one, id, kept.files)?.place;
     return { ...one, theirs: { ...one.theirs, kept: place !== undefined && its.some((pause) => pause.place === place) } };
   };
-  const isStill = its.some((one) => one.place === null);
-  const changed = isStill ? STANDS[doc.here] : its.length === 0 && GOES_ON[doc.here];
-  // A skill is still taken out with today's call, which leaves no pause.
-  const here = (doc.kind !== "skill" && changed) || doc.here;
+  // A skill is taken out with its files, which leaves each place of it paused on its own.
+  const goes = doc.kind === "skill" ? kept.files.filter((one) => one.doc === id) : [];
+  const isStill =
+    its.some((one) => one.place === null) ||
+    (goes.length > 0 && goes.every(({ place }) => its.some((one) => one.place === place)));
+  const here = (isStill ? STANDS[doc.here] : its.length === 0 && GOES_ON[doc.here]) || doc.here;
   return { ...doc, folderOff: isAllOff, here, places: doc.places.map((one) => leftAs(stood(one))) };
 }

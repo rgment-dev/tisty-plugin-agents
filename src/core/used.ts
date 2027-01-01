@@ -5,7 +5,7 @@ export const USED_BY = {
   "reviews.read": "reviews.list",
   "history.read": "history.list",
   "history.restore": "history.restore",
-  "agents.write": "agents.setHere",
+  "mirror.out": "mirror.set",
   "agents.hooks": "agents.getHook",
   "agents.import": "agents.openImport",
   "activity.read": "activity.get",

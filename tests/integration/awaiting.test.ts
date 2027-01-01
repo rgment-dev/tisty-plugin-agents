@@ -445,12 +445,12 @@ describe("skills some assistant does not get", () => {
   it("leave nothing asked once there is none to review, so what fails is said", async (t) => {
     const { mine, frame, press } = await folderPage(
       t,
-      { "agents.setSync": no },
+      { "mirror.pause": no },
       { open: "short" },
     );
     assert.equal(await count(frame, "dialog[open]"), 0);
     await press("Stop syncing");
-    assert.equal(called(mine, "agents.setSync")[0]?.refused, "denied");
+    assert.equal(called(mine, "mirror.pause")[0]?.refused, "denied");
     await alerted(frame, "main");
   });
 
@@ -520,7 +520,7 @@ describe("the page without a permission", () => {
 
   for (const [permission, gone] of [
     ["docs.add", ["New skill"]],
-    ["agents.write", ["Look again", "Stop syncing", "Pause Claude"]],
+    ["mirror.out", ["Look again", "Stop syncing", "Pause Claude"]],
     ["docs.organize", ["Give it to all"]],
     ["reviews.read", ["Approve", "Discard"]],
     ["agents.hooks", []],

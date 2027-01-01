@@ -1,4 +1,4 @@
-import type { AgentRow, AgentWhom, Answer, FieldsRead, Outcome } from "tisty-api";
+import type { AgentRow, AgentWhom, Answer, FieldsRead } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import type { NewHook, NewSkill } from "../core/folder.ts";
 import {
@@ -12,6 +12,7 @@ import {
   skillsMoved,
   Taken,
 } from "../core/founded.ts";
+import { ended } from "../core/settling.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
 import { agentRows } from "./agents.ts";
@@ -23,7 +24,6 @@ export interface Founded {
   readonly id?: string | null;
 }
 
-const ended = (answer: Outcome): Answer => (answer === "done" ? "done" : "declined");
 
 async function create(text: string): Promise<Founded> {
   const { answer, id } = await call("docs.create", { text });

@@ -1,4 +1,4 @@
-import type { MirrorAsked, MirrorTo } from "tisty-api";
+import type { AgentRow, MirrorAsked, MirrorTo } from "tisty-api";
 import { HERE } from "./founded.ts";
 
 /** Those whose files come back to Tisty too, or only what Tisty writes. */
@@ -71,3 +71,27 @@ export const linksFor = (places: ReadonlySet<string>, way: Ways): readonly Mirro
   Object.entries(LINKS)
     .filter(([, [, files]]) => files.some(({ place }) => places.has(place)))
     .map(([mirror]) => linkOf(mirror, way));
+
+const LED = ["tisty-rules.md", "tisty-memory.md"];
+
+/** The files of those documents that Gemini reads only through a line of its own. */
+export const leadsFor = (rows: readonly AgentRow[]): readonly string[] =>
+  LED.filter((file) => rows.some(({ level, name }) => level === "gemini" && name === file));
+
+const inName = (file: string): string =>
+  file.replace(/[^A-Za-z0-9.-]/g, (one) => `_${one.charCodeAt(0).toString(16)}`);
+
+/** The line Gemini reads a file through, as the plugin keeps it for itself, and the mirror that puts it there. */
+export function leadOf(file: string): { readonly own: readonly [key: string, line: string]; readonly mirror: MirrorAsked } {
+  const line = `@${file}`;
+  const key = `gemini-line-${inName(file)}`;
+  return {
+    own: [key, line],
+    mirror: {
+      mirror: key,
+      from: { things: [{ own: key }] },
+      to: [{ place: "gemini", path: "GEMINI.md", part: { kind: "line", at: line } }],
+      way: "out",
+    },
+  };
+}

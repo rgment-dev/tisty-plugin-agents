@@ -19,6 +19,8 @@ export interface FolderActions {
   /** Looks at the files again and writes what is missing; the first time, Tisty asks before it does. */
   runSync(): void;
   setSync(on: boolean, agent?: string): void;
+  /** Has the person give the folder of another assistant. */
+  addAssistant(): void;
   /** Gives those skills to every assistant. */
   giveShort(ids: readonly string[]): void;
   /** Leaves them as they are, and asks no more. */

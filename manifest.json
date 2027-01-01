@@ -67,7 +67,7 @@
       "id": "mirror.out",
       "required": false,
       "root": "agents",
-      "why": "Write your rules and skills to your assistants' files and keep them up to date, once you say yes to each place."
+      "why": "Write your rules and skills to your assistants' files and keep them up to date, once you say yes to each place. Also take a skill's files away when you ask, keeping a copy."
     },
     {
       "id": "mirror.obeyed",
@@ -79,11 +79,6 @@
       "required": false,
       "root": "agents",
       "why": "Bring to your documents what changes in your assistants' files, once you say yes."
-    },
-    {
-      "id": "agents.write",
-      "required": false,
-      "why": "Write your rules and skills to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",

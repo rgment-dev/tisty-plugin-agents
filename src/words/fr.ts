@@ -512,6 +512,7 @@ export const fr: Words = {
   agentsName: "Agents",
   agentsSync: "Synchroniser",
   agentsUnsync: "Arrêter la synchronisation",
+  agentsAddAnother: "Ajouter un autre agent",
   agentsNotSynced: "Pas synchronisé avec tes agents",
   agentsRescan: "Chercher à nouveau",
   agentsNewMany_one: "{{count}} nouveau",

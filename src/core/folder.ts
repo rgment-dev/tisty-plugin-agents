@@ -10,6 +10,7 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  PlaceCard,
   ReviewCard,
   SkillReader,
   SkillShort,
@@ -18,6 +19,7 @@ import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
 import { isOfAssistants } from "./proposed.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
+import { SYNCED_PLACES } from "./suggested.ts";
 import type { Trigger } from "./trigger.ts";
 
 export type FoundHook = Extract<HookListed, { kind: "found" }>;
@@ -63,7 +65,13 @@ export interface FolderRead {
   readonly hookAgents: readonly HookAgent[];
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
+  /** The folders the person gave the plugin. */
+  readonly places: readonly PlaceCard[];
 }
+
+/** Whether the folder of some assistant was not given yet. */
+export const lacksAny = (places: readonly PlaceCard[]): boolean =>
+  SYNCED_PLACES.some(({ place }) => !places.some((one) => one.place === place));
 
 export const stillShort = (all: readonly SkillShort[], left: ReadonlySet<string>): readonly SkillShort[] =>
   all.filter((one) => !one.left && !left.has(one.id));
@@ -123,18 +131,16 @@ export function writtenHere({ state, rows, docs, folders: all }: FolderRead): re
   );
 }
 
-const heldHere = ({
-  state: { folder: root, home },
-  docs,
-  folders: all,
-}: Pick<FolderRead, "state" | "docs" | "folders">): ReadonlySet<string> => {
+type Held = Pick<FolderRead, "state" | "rows" | "docs" | "folders">;
+
+const heldHere = ({ state: { folder: root, home }, docs, folders: all }: Omit<Held, "rows">): ReadonlySet<string> => {
   if (!root || !home) return new Set();
   const folders = new Map(all.map((one) => [one.id, one]));
   return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
 };
 
 /** What a new one for all, or for this computer alone, is told apart from by its name. */
-export function besideNew(read: FolderRead, everyone: boolean): readonly AgentRow[] {
+export function besideNew(read: Held, everyone: boolean): readonly AgentRow[] {
   if (everyone) return read.rows.filter((one) => one.everyone);
   const here = heldHere(read);
   return read.rows.filter((one) => !one.everyone && here.has(one.id));
@@ -285,9 +291,7 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills only for this computer, each by the file that heads it. */
-export function ownSkills(
-  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders">,
-): readonly AgentRow[] {
+export function ownSkills(read: Held): readonly AgentRow[] {
   const { rows } = read;
   const here = heldHere(read);
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));

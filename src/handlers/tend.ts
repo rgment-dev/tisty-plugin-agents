@@ -3,17 +3,18 @@ import * as agents from "../api/agents.ts";
 import { openAgentsSettings, openPage } from "../api/docs.ts";
 import { keptByMirrors } from "../api/mirrors.ts";
 import { unlessNot } from "../api/permissions.ts";
+import { runSync, setSync } from "../api/places.ts";
 import { hideOptions } from "../api/sidebar.ts";
 import { allows, showTree } from "./show-tree.ts";
 
 /** Each option of the menu, by the permissions that make it work: any of them is enough. */
 const NEEDS: readonly (readonly [string, readonly string[]])[] = [
   ["import", ["agents.import"]],
-  ["look-again", ["agents.import", "agents.write"]],
-  ["sync-all", ["agents.write"]],
-  ["sync-stop", ["agents.write"]],
-  ["agent-pause", ["agents.write"]],
-  ["agent-resume", ["agents.write"]],
+  ["look-again", ["agents.import", "mirror.out"]],
+  ["sync-all", ["mirror.out"]],
+  ["sync-stop", ["mirror.out"]],
+  ["agent-pause", ["mirror.out"]],
+  ["agent-resume", ["mirror.out"]],
 ];
 
 /** Takes from the menu what the person did not allow. */
@@ -27,7 +28,7 @@ export async function trimMenu(): Promise<void> {
 
 const thenShown = (asked: Promise<unknown>): Promise<void> => unlessNot(asked.then(showTree));
 const synced = (on: boolean, agent?: string) =>
-  unlessNot(allows.using("agents.write", async () => agents.setSync(on, agent, await keptByMirrors(allows.has))).finally(showTree));
+  unlessNot(allows.using("mirror.out", async () => setSync(allows.has, on, await keptByMirrors(allows.has), agent)).finally(showTree));
 
 export const syncAll = () => synced(true);
 export const stopAll = () => synced(false);
@@ -45,7 +46,7 @@ export async function lookAgain(): Promise<void> {
   await thenShown(
     allows.may("agents.import")
       ? allows.using("agents.import", agents.lookAgain)
-      : allows.using("agents.write", async () => agents.runSync(await keptByMirrors(allows.has))),
+      : allows.using("mirror.out", async () => runSync(allows.has, await keptByMirrors(allows.has))),
   );
 }
 

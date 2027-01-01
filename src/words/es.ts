@@ -506,6 +506,7 @@ export const es: Words = {
   agentsName: "Agentes",
   agentsSync: "Sincronizar",
   agentsUnsync: "Dejar de sincronizar",
+  agentsAddAnother: "Agregar otro agente",
   agentsNotSynced: "No se sincroniza con tus agentes",
   agentsRescan: "Buscar de nuevo",
   agentsNewMany_one: "{{count}} nuevo",

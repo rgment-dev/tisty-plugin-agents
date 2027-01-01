@@ -50,7 +50,7 @@ const editedOutside = () => ({ shown: doc({ places: [outside()] }), lines: chang
 
 const writes: readonly (readonly [string, () => Partial<World>, readonly string[]])[] = [
   [
-    "agents.addLead",
+    "mirror.set",
     () => ({ shown: doc({ places: [place({ state: { kind: "unled" } })] }) }),
     ["Put the line back"],
   ],
@@ -62,7 +62,7 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
     ["Give it to all", "Save"],
   ],
   [
-    "agents.setHere",
+    "mirror.drop",
     () => ({ shown: skillDoc({ here: "applied" }) }),
     ["Take it out of this computer"],
   ],

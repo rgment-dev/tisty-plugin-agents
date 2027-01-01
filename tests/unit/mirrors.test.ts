@@ -96,8 +96,14 @@ describe("a document some pause holds", () => {
     assert.equal(told({ here: "applied" }, alone("x", "claude")).here, "applied");
   });
 
-  it("is told as Tisty has it when it is a skill, taken out by no pause", () => {
-    for (const here of ["applied", "declined"] as const) assert.equal(told({ kind: "skill", here }).here, here);
+  it("is out of here when it is a skill paused in each of its places, as taking it out leaves it", () => {
+    const goes = ["claude", "agents"].map((one) => ({ state: "paused", rivals: [], to: { place: one, file: SKILL } }));
+    const skill = (...paused: MirrorPaused[]) => {
+      const kept = { ...card("all-skills", paused), of: { doc: "x" }, ends: goes as unknown as Told["ends"] };
+      return docPausedIn("x", doc({ kind: "skill", here: "applied" }), keptIn([kept])).here;
+    };
+    assert.equal(skill(alone("x", "claude"), alone("x", "agents")), "declined");
+    assert.equal(skill(alone("x", "claude")), "applied");
   });
 
   it("goes on waiting for its first yes, paused or not", () => {
@@ -135,7 +141,7 @@ const skillIn = (agent: string, folder: string) => place({ agent, path: `{home}/
 describe("a file the assistant already had", () => {
   const theirs = { kept: false, unit: "{home}/.claude/CLAUDE.md" };
   const isLeft = (...paused: MirrorPaused[]) => {
-    const end = { state: "waiting", to: { place: "claude", file: "CLAUDE.md" } } as Told["ends"][number];
+    const end = { state: "waiting", rivals: [], to: { place: "claude", file: "CLAUDE.md" } } as unknown as Told["ends"][number];
     const kept = keptIn([{ ...card("claude-main", paused), of: { doc: "x" }, ends: [end] }]);
     return docPausedIn("x", doc({ places: [place({ theirs })] }), kept).places[0].theirs?.kept;
   };

@@ -503,6 +503,7 @@ export const en = {
   agentsName: "Agents",
   agentsSync: "Sync",
   agentsUnsync: "Stop syncing",
+  agentsAddAnother: "Add another agent",
   agentsNotSynced: "Not synced with your agents",
   agentsRescan: "Look again",
   agentsNewMany_one: "{{count}} new",

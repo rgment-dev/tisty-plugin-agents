@@ -16,5 +16,8 @@ export async function keptUnder(key: string): Promise<ReadonlyMap<string, unknow
   );
 }
 
+/** Keeps it for the plugin alone, of no document. */
+export const keepOwn = (key: string, value: unknown) => call("store.set", { key, value });
+
 export const keep = (key: string, doc: string, value: unknown) =>
   call("store.set", { key, of: thingOf(doc), value });

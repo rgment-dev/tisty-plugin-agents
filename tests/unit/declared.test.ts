@@ -17,7 +17,6 @@ const GIVEN = [
   "agents.hooks",
   "agents.import",
   "agents.read",
-  "agents.write",
   "docs.locked",
   "docs.read",
   "events.hear",

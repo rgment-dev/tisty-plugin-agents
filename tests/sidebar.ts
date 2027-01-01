@@ -31,8 +31,6 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
           apart: [],
           next: "d2",
         },
-  "agents.setSync": { answer: "done" },
-  "agents.runSync": { answer: "done" },
   "mirror.list": { items: [], next: null },
   "agents.openImport": { answer: "done", brought: 0 },
   "docs.create": () => founded(held.made ? "done" : "declined", held.made ?? ""),

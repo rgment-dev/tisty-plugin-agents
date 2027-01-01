@@ -7,6 +7,7 @@ import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/f
 import { leaveShort, makeHook, makeSkill, moveSkills } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { keepInStep, runSync, setSync } from "./api/places.ts";
 import { openProposed } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
@@ -67,7 +68,7 @@ const rightsOf = ({ has, asks, may }: Allowed): FolderRights => ({
   add: may("docs.add"),
   decide: has("reviews.read"),
   asksToDecide: asks("reviews.read"),
-  write: may("agents.write"),
+  write: may("mirror.out"),
   organize: may("docs.organize"),
   remember: may("store.own"),
   hooks: may("agents.hooks"),
@@ -170,13 +171,13 @@ export async function start(into: HTMLElement): Promise<void> {
   // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
-  const syncs = () => withKept(agents.runSync);
+  const syncs = () => withKept((kept) => runSync(allows.has, kept));
   const give = (ids: readonly string[]) =>
     allows.using("docs.organize", () => moveSkills(ids, "global", page.read?.rows));
   // One place goes after another, so what was done before one failed is told too.
   const turned = async (on: boolean, agent?: string) => {
     try {
-      return await withKept((kept) => agents.setSync(on, agent, kept));
+      return await withKept((kept) => setSync(allows.has, on, kept, agent));
     } catch (why) {
       await reads();
       throw why;
@@ -207,17 +208,18 @@ export async function start(into: HTMLElement): Promise<void> {
     lookAgain: () => void ask(
         allows.may("agents.import")
           ? allows.using("agents.import", agents.lookAgain)
-          : allows.using("agents.write", syncs),
+          : allows.using("mirror.out", syncs),
       ),
     openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
     makeSkill: (asked, everyone) =>
       ask(allows.using("docs.add", () => makeSkill(asked, everyone, page.read ? besideNew(page.read, everyone) : []))),
     makeHook: (asked) => ask(allows.using("docs.add", () => makeHook(asked, page.read?.rows ?? []))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
-    runSync: () => void ask(allows.using("agents.write", syncs)),
+    runSync: () => void ask(allows.using("mirror.out", syncs)),
+    addAssistant: () => void ask(allows.using("mirror.out", () => keepInStep(allows.has))),
     giveShort: (ids) => void ask(give(ids)),
     leaveShort: (ids) => void ask(allows.using("store.own", () => leaveShort(ids))),
-    setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
+    setSync: (on, agent) => void ask(allows.using("mirror.out", () => turned(on, agent))),
     settleDraft: (draft, leaning) => void ask(openProposed(draft, leaning)),
     seeProposed: () => void ask(allows.using("reviews.read", async () => ({ answer: "done" }))),
     choose(name, to) {

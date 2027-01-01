@@ -76,7 +76,10 @@ describe("a skill", () => {
   it("is taken out of this computer where it applies", async (t) => {
     const { mine, press } = await card(t, { shown: skillDoc({ here: "applied" }) });
     await press("Take it out of this computer");
-    assert.deepEqual(asked(mine), [{ method: "agents.setHere", args: { id: DOC, here: false } }]);
+    assert.deepEqual(asked(mine), [
+      { method: "mirror.drop", args: { mirror: "claude-0", of: [{ doc: DOC }], remove: true } },
+      { method: "mirror.drop", args: { mirror: "codex-skills", of: [{ doc: DOC }], remove: true } },
+    ]);
   });
 
   it("changes whom it is for, showing what would be written for each choice", async (t) => {

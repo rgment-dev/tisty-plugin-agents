@@ -78,8 +78,6 @@ export async function folderPage(
       "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
       "agents.openImport": () => ({ answer: told.answer, brought: 1 }),
       "docs.setFields": () => settled(told.answer),
-      "agents.setSync": done,
-      "agents.runSync": done,
       "mirror.list": { items: [], next: null },
       "ui.open": null,
       ...answers,

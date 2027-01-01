@@ -4,7 +4,7 @@ import type { Frame } from "playwright-core";
 import type { AgentDoc, FolderCard } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
-  asked,
+  called,
   card,
   count,
   DOC,
@@ -14,6 +14,7 @@ import {
   sent,
   type World,
 } from "../agents.ts";
+import { mirroredOf } from "../mirrored.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
@@ -135,42 +136,25 @@ describe("what keeps this computer from writing a document", () => {
     assert.deepEqual(await hereDoes(frame), [SETTLE]);
   });
 
-  it("applies it here or leaves it out, as they press", async (t) => {
-    const { mine: page, press } = await card(t, { shown: doc({ here: "waiting", places: [] }) });
-    await press("Apply here");
-    await press("Not on this computer");
-    assert.deepEqual(asked(page), [
-      { method: "agents.setHere", args: { id: DOC, here: true } },
-      { method: "agents.setHere", args: { id: DOC, here: false } },
-    ]);
-  });
-
-  it("chooses between this one and its rival", async (t) => {
-    const shown = doc({ here: "contested", rivals: [other], called: mine, places: [] });
-    const { mine: page, press } = await card(t, { shown });
-    for (const name of CHOOSE) await press(name);
-    assert.deepEqual(
-      asked(page).map((one) => one.args),
-      [
-        { id: DOC, here: true },
-        { id: DOC, here: false },
-      ],
-    );
-  });
-
-  for (const name of APPLY)
+  for (const [name, method] of [
+    ["Apply here", "reviews.open"],
+    ["Not on this computer", "mirror.pause"],
+  ] as const)
     it(`says why when «${name}» is denied`, async (t) => {
-      const answers = { "agents.setHere": refuses("denied") };
-      const shown = doc({ here: "waiting", places: [] });
-      const { frame, press } = await card(t, { shown }, { answers });
+      const answers = {
+        "mirror.list": { items: mirroredOf(doc({ here: "not-agreed" })), next: null },
+        [method]: refuses("denied"),
+      };
+      const { mine: page, frame, press } = await card(t, { shown: doc({ here: "waiting", places: [] }) }, { answers });
       await press(name);
+      assert.equal(called(page, method).length, 1);
       await says(frame, DENIED);
       assert.deepEqual(await hereDoes(frame), APPLY);
     });
 
-  it("offers nothing to apply without agents.write", async (t) => {
+  it("offers nothing to apply without mirror.out", async (t) => {
     const shown = doc({ here: "waiting", places: [] });
-    const { frame } = await card(t, { shown }, { without: ["agents.write"] });
+    const { frame } = await card(t, { shown }, { without: ["mirror.out"] });
     assert.deepEqual(await hereDoes(frame), []);
     assert.equal((await hereSaid(frame)).length, 1);
   });

@@ -136,8 +136,8 @@ export const rightsOf = (
   { has, asks, may }: Permitted,
 ): Rights => ({
   isLocked: locked,
-  write: !locked && may("agents.write"),
-  spread: may("agents.write"),
+  write: !locked && may("mirror.out"),
+  spread: may("mirror.out"),
   add: may("docs.add"),
   hooks: has("agents.hooks"),
   mark: may("store.own"),

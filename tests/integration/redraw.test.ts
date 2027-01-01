@@ -24,6 +24,7 @@ import {
   place,
   radio,
   sent,
+  settled,
   skillDoc,
   type World,
 } from "../agents.ts";
@@ -227,8 +228,8 @@ describe("told again while the person is in it", () => {
 /** A skill on whose card something asked of Tisty has not been answered yet. */
 async function waiting(t: TestContext) {
   let answer = () => {};
-  const pending = new Promise<{ answer: "done" }>((done) => {
-    answer = () => done({ answer: "done" });
+  const pending = new Promise<ReturnType<typeof settled>>((done) => {
+    answer = () => done(settled());
   });
   const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
   const places = [outside({ copies, folder: "{home}/.claude/skills" })];
@@ -236,7 +237,7 @@ async function waiting(t: TestContext) {
   const one = await card(
     t,
     { shown, lines: changed },
-    { answers: { "agents.setHere": () => pending } },
+    { answers: { "mirror.drop": () => pending } },
   );
   await one.press("See");
   await one.press("Change");

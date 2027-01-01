@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { MirrorAsked } from "tisty-api";
-import { linksFor } from "../../src/core/links.ts";
+import { row } from "../samples.ts";
+import { leadOf, leadsFor, linksFor } from "../../src/core/links.ts";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 
 interface Kept {
@@ -63,5 +64,21 @@ describe("the mirrors of the assistants", () => {
     const [one] = linksFor(new Set(["cursor"]), "out");
     assert.equal(one.way, "out");
     assert.equal("asks" in one, false);
+  });
+});
+
+describe("the lines Gemini reads its files through", () => {
+  const named = (name: string, level = "gemini") => row(name, { level: level as "gemini", name });
+
+  it("are kept for the files it has from its rules and its memory", () => {
+    const rows = [named("tisty-memory.md"), named("style.md"), named("tisty-rules.md", "claude")];
+    assert.deepEqual(leadsFor(rows), ["tisty-memory.md"]);
+  });
+
+  it("go by a name of their own, whatever the file is called", () => {
+    const { own, mirror } = leadOf("shared-mi guía.md");
+    assert.deepEqual(own, ["gemini-line-shared-mi_20gu_eda.md", "@shared-mi guía.md"]);
+    assert.equal(mirror.mirror, own[0]);
+    assert.notEqual(leadOf("a_b.md").own[0], leadOf("a b.md").own[0]);
   });
 });

@@ -13,6 +13,7 @@ import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/f
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { leadTo, setHere as goHere, setSync } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
@@ -321,27 +322,30 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
   // One place goes after another, so what was done before one failed is told too.
   const turned = async (on: boolean, agent?: string) => {
     try {
-      return await withKept((kept) => agents.setSync(on, agent, kept));
+      return await withKept((kept) => setSync(allows.has, on, kept, agent));
     } catch (why) {
       await reread();
       throw why;
     }
   };
   const setHere = (here: boolean) =>
-    withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
+    withKept((kept) => {
+      const { doc = null, rows = [] } = page.read?.card ?? {};
+      return goHere(allows.has, here, { id, doc, rows }, kept);
+    });
 
   return {
     choose,
     allow: (what) => void ask(allows.using(what, async () => ({ answer: "done" }))),
     retry: () => void retry(),
-    addLead: () => done(allows.using("agents.write", () => agents.addLead())),
+    addLead: (file) => done(allows.using("mirror.out", () => leadTo(file))),
     bringIn: (path) => done(settle(path, "file")),
     overwrite: (path) => done(settle(path, "tisty")),
     putBack: (of) => done(allows.using("history.restore", () => goBackTo(of))),
     copyRule: (to) => done(allows.using("docs.add", () => copyRule(id, to, page.read?.card?.copiesInto?.get(to)))),
     moveSkill: (to) => done(allows.using("docs.organize", () => moveSkills([id], to, page.read?.card?.rows))),
-    applyHere: () => done(allows.using("agents.write", () => setHere(true))),
-    takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
+    applyHere: () => done(allows.using("mirror.out", () => setHere(true))),
+    takeOutHere: () => done(allows.using("mirror.out", () => setHere(false))),
     settleProposed: (leaning) => withRead((card) => card.proposed, (one) => openProposed(one, leaning)),
     agree: () => withRead((card) => card.unagreed, (waits) => openWaiting(waits)),
     goByFolder: () =>
@@ -353,7 +357,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     writeTisty: (path) => done(isLeft(path) ? leave(path, false) : settle(path, "tisty")),
     setHeader: (header) => done(allows.using("docs.organize", () => setHeader(id, docPrint(), header))),
     setTrigger: (trigger) => done(allows.using("docs.organize", () => setTrigger(id, docPrint(), trigger))),
-    setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),
+    setSync: (on, agent) => done(allows.using("mirror.out", () => turned(on, agent))),
     edit: (on) => tell(setEditing(on)),
     openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),
     openSettings: () => tell(allows.using("ui.open", openAgentsSettings)),

@@ -27,6 +27,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   idle: [],
   hookAgents: [],
   kept: null,
+  places: [],
   ...over,
 });
 

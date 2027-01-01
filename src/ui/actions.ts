@@ -24,7 +24,7 @@ export interface Actions {
   retry(): void;
   /** Asks the person for what the card needs to show more. */
   allow(what: Used): void;
-  addLead(): Promise<boolean>;
+  addLead(file: string): Promise<boolean>;
   /** Opens the window of Tisty where the person decides on a file that waits, for what the file says or for what Tisty has. */
   bringIn(path: string): Promise<boolean>;
   overwrite(path: string): Promise<boolean>;
