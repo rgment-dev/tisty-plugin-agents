@@ -41,7 +41,8 @@ export const mirroredOf = (shown: AgentDoc | null, id = DOC): readonly MirrorCar
   (shown?.places ?? []).map((one, at) => {
     const to = fileOf(one);
     const state = standsOf(one);
-    const end = { to, part: null, state, against: null, rivals: [], changedAt: null, said: "", stopped: null };
+    const review = LEFT.includes(state) ? clashOf(one.path) : null;
+    const end = { to, part: null, state, review, against: null, rivals: [], changedAt: null, said: "", stopped: null };
     return {
       mirror: to.place === "agents" ? `${one.agent}-skills` : `${one.agent}-${at}`,
       of: { doc: id },
@@ -49,7 +50,7 @@ export const mirroredOf = (shown: AgentDoc | null, id = DOC): readonly MirrorCar
       state,
       said: "",
       may: [],
-      review: LEFT.includes(state) ? clashOf(one.path) : null,
+      review,
       ends: [end],
     } satisfies Told as Told as MirrorCard;
   });

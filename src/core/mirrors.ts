@@ -1,6 +1,9 @@
-import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorState } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorEnd, MirrorState } from "tisty-api";
 
-export type Told = Omit<MirrorCard, "paused"> & Partial<Pick<MirrorCard, "paused">>;
+/** A file of a mirror, with what waits for the person in it where Tisty tells it apart. */
+export type End = MirrorEnd & { readonly review?: string | null };
+export type Told = Omit<MirrorCard, "paused" | "ends"> &
+  Partial<Pick<MirrorCard, "paused">> & { readonly ends: readonly End[] };
 
 /** What stands still: a mirror whole, one of its places, or one document of it. */
 export interface Pause {
@@ -46,7 +49,8 @@ export interface FileAt {
 
 const LEFT_TO_THEM: readonly MirrorState[] = ["waiting", "changed-outside", "changed-both", "blank"];
 
-const waitsIn = ({ review, ends }: Told, state: MirrorState): { readonly waits?: Waits } => {
+const waitsIn = ({ review, ends }: Told, { state, review: own }: End): { readonly waits?: Waits } => {
+  if (own !== undefined) return own === null ? {} : { waits: { review: own, isSure: true } };
   const asking = ends.filter((one) => LEFT_TO_THEM.includes(one.state)).length;
   // A file deleted outside is asked about only when nothing else of the document is.
   const isAsked = asking > 0 ? LEFT_TO_THEM.includes(state) : state === "missing";
@@ -60,9 +64,10 @@ export function keptIn(cards: readonly Told[]): Mirrored {
   );
   const files = cards.flatMap((card) => {
     const { mirror, of, ends } = card;
-    return ends.flatMap(({ to: { place, file }, state }) =>
-      of?.doc && place && file ? [{ mirror, doc: of.doc, place, file, ...waitsIn(card, state) }] : [],
-    );
+    return ends.flatMap((end) => {
+      const { place, file } = end.to;
+      return of?.doc && place && file ? [{ mirror, doc: of.doc, place, file, ...waitsIn(card, end) }] : [];
+    });
   });
   if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced, files };
   const all = new Map<string, Pause>();

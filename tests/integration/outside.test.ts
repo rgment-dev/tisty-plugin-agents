@@ -190,7 +190,9 @@ describe("a file changed outside Tisty", () => {
   it("marks neither side where the window may be of another file of the same mirror", async (t) => {
     const shown = doc({ places: [outside(), other()] });
     const [one, two] = mirroredOf(shown);
-    const kept = { ...one, ends: [...one.ends, ...two.ends] };
+    // A Tisty that does not tell yet which of its files each review is of.
+    const untold = [...one.ends, ...two.ends].map((end) => ({ ...end, review: undefined }));
+    const kept = { ...one, ends: untold };
     const answers: Answers = { "mirror.list": { items: [kept], next: null } };
     const { mine, frame, press } = await card(t, { shown }, { answers });
     await says(frame, "one at a time");
