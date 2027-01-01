@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { type HookAsked, hookPut, type Run } from "../../src/core/hook-programs.ts";
+import { type HookAsked, type HookPut, hookPut } from "../../src/core/hook-programs.ts";
 import { HOOK_EVENTS, HOOK_TOOLS } from "../../src/core/trigger.ts";
 
 interface Written {
@@ -29,11 +29,29 @@ const PROGRAM = {
   unix: "/opt/Tisty App/tisty",
 };
 
-const runOf = (agent: string, name: string, system: Written["system"]): Run => ({
-  program: PROGRAM[system],
-  args: ["run-hook", "--name", name, "--agent", agent],
-  isWindows: system === "windows",
-});
+const PARTS: Readonly<Record<string, string>> = { '"{program}"': "program", '"{args}"': "args", "{line}": "line" };
+
+/** What Tisty writes where the item names a line: as the file wants it, apart or inside more words. */
+function called({ at, item, calls }: HookPut, agent: string, system: Written["system"]) {
+  const program = PROGRAM[system];
+  const args = ["run-hook", "--name", calls[0].script, "--agent", agent];
+  const isWindows = system === "windows";
+  const quoted = {
+    cmd: `"${program}"`,
+    powershell: `& '${program}'`,
+    sh: `'${program}'`,
+  }[isWindows ? (calls[0].windows ?? "sh") : "sh"];
+  const line = `${quoted} ${args.join(" ")}`;
+  const given: Record<string, string> = {
+    program: JSON.stringify(program),
+    args: JSON.stringify(args),
+    line: JSON.stringify(line).slice(1, -1),
+  };
+  const text = Object.entries(PARTS).reduce((all, [one, what]) => all.replace(one, () => given[what]), JSON.stringify(item));
+  return { at, item: JSON.parse(text) };
+}
+const put = (agent: string, hook: HookAsked, isWindows = false) =>
+  hookPut(agent, hook, { script: hook.name, isWindows });
 
 describe("a hook as each program takes it", () => {
   for (const system of ["windows", "unix"] as const)
@@ -44,8 +62,9 @@ describe("a hook as each program takes it", () => {
             (one) => one.system === system && one.agent === agent && one.name === hook.name,
           );
           assert.equal(was.length, 1, hook.name);
-          const put = hookPut(agent, hook, runOf(agent, hook.name, system));
-          assert.deepStrictEqual(put, { at: was[0].at, item: was[0].item });
+          const one = put(agent, hook, system === "windows");
+          assert.ok(one);
+          assert.deepStrictEqual(called(one, agent, system), { at: was[0].at, item: was[0].item });
         }
       });
 
@@ -54,7 +73,7 @@ describe("a hook as each program takes it", () => {
       HOOK_EVENTS.flatMap((event) =>
         HOOK_TOOLS.filter(
           (tools) =>
-            !hookPut(agent, { ...HOOKS[0], event, tools }, runOf(agent, "guard.sh", "unix")),
+            !put(agent, { ...HOOKS[0], event, tools }),
         ).map((tools) => `${agent} ${event} ${tools}`),
       ),
     );
@@ -67,19 +86,23 @@ describe("a hook as each program takes it", () => {
         ...HOOK_EVENTS.map((event) => `copilot ${event} mcp`),
       ].sort(),
     );
-    assert.equal(hookPut("nobody", HOOKS[0], runOf("nobody", "guard.sh", "unix")), null);
+    assert.equal(put("nobody", HOOKS[0]), null);
   });
 
   it("is the same in another home of Copilot", () => {
-    const run = runOf("copilot@work", "guard.sh", "unix");
-    assert.deepStrictEqual(hookPut("copilot@work", HOOKS[0], run), hookPut("copilot", HOOKS[0], run));
+    assert.deepStrictEqual(put("copilot@work", HOOKS[0]), put("copilot", HOOKS[0]));
   });
 
-  it("keeps a quote of the path of Tisty inside its own", () => {
-    const run = (isWindows: boolean): Run => ({ program: "a'b", args: ["x"], isWindows });
-    const commandOf = (isWindows: boolean) =>
-      hookPut("cursor", HOOKS[0], run(isWindows))?.item.command;
-    assert.equal(commandOf(true), "& 'a''b' x");
-    assert.equal(commandOf(false), "'a'\\''b' x");
+  it("names the line of its program in the script it was approved as", () => {
+    const [call] = put("codex", HOOKS[0])?.calls ?? [];
+    assert.deepStrictEqual(call, { instead: "{line}", script: "guard.sh", line: "codex", windows: "cmd" });
+    assert.deepStrictEqual(
+      put("claude-code", HOOKS[0])?.calls.map((one) => one.instead),
+      ["{program}", "{args}"],
+    );
+  });
+
+  it("says a version only where the file needs one", () => {
+    assert.deepStrictEqual(AGENTS.filter((one) => put(one, HOOKS[1])?.version).sort(), ["copilot", "cursor"]);
   });
 });
