@@ -2,13 +2,10 @@ import type {
   AgentDoc,
   AgentWhom,
   HookEntry,
-  ShortAnswer,
   TistyMethods,
 } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
-import type { Trigger } from "../core/trigger.ts";
 import type { Mirrored } from "../core/mirrors.ts";
 import { pauseDoc, pauseMirrors, type Round, runMirrors } from "./mirrors.ts";
 
@@ -28,9 +25,6 @@ export const hookOf = (id: string, distro?: string) =>
   call("agents.getHook", distro ? { id, distro } : { id });
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const createRule = (to: string) => call("agents.createRule", { to });
-export const copyRule = (id: string, to: string) => call("agents.copyRule", { id, to });
-export const moveSkill = (id: string, to: AgentWhom) => call("agents.moveSkill", { id, to });
 /** A skill goes with all its documents, and what waits for its first yes is asked for: neither is only a pause. */
 export const setHere = (id: string, here: boolean, doc?: AgentDoc, kept?: Mirrored) =>
   kept?.pauses && doc && doc.kind !== "skill" && !(here && doc.here !== "declined")
@@ -41,10 +35,6 @@ export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
-export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
-  call("agents.setHeader", { id, print, name, about: description });
-export const setTrigger = (id: string, print: string, trigger: Trigger) =>
-  call("agents.setHeader", { id, print, ...trigger });
 /** Pauses or resumes the files of an assistant, or of all. */
 export const setSync = (on: boolean, agent?: string, kept?: Mirrored) =>
   kept?.pauses
@@ -53,9 +43,6 @@ export const setSync = (on: boolean, agent?: string, kept?: Mirrored) =>
 /** Opens Tisty's window to bring files: looking again, with what is new already marked. */
 export const openImport = () => call("agents.openImport", {});
 export const lookAgain = () => call("agents.openImport", { again: true });
-/** Gives them to every assistant, or leaves them as they are and asks no more. */
-export const resolveShort = (ids: readonly string[], answer: ShortAnswer) =>
-  call("agents.resolveShort", { ids, answer });
 export const runSync = (kept?: Mirrored): Promise<Round> =>
   kept?.isKept ? runMirrors() : call("agents.runSync", {});
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>

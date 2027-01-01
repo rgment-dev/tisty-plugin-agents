@@ -16,6 +16,7 @@ import {
   place,
   radio,
   says,
+  settled,
   skillBody,
   skillDoc,
   text,
@@ -74,9 +75,9 @@ test("a skill of the shared folder is given to all and shows its new folders", a
       items: [{ folder: FOLDER, readers: ["Claude Code"], change: "add" as const }],
       next: null,
     }),
-    "agents.moveSkill": () => {
+    "docs.setFields": () => {
       world.shown = skillDoc({ places: [inClaude({ kind: "synced" }), shared()] });
-      return { answer: "done" as const };
+      return settled();
     },
   });
   const { frame, press } = await card(t, { shown: own, body: skillBody() }, { answers: given });

@@ -95,4 +95,4 @@ const isTheirs = ({ kind, here }: Now["read"]["doc"]): boolean =>
 export const mayWrite = ({ read, rights }: Now): boolean => !rights.isLocked && isTheirs(read.doc);
 
 /** Whether the card changes what heads it. */
-export const mayEdit = ({ read, rights }: Now): boolean => rights.write && isTheirs(read.doc);
+export const mayEdit = ({ read, rights }: Now): boolean => rights.organize && isTheirs(read.doc);

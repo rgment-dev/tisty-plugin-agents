@@ -1,4 +1,4 @@
-import type { AgentWhom, ReviewCard, ReviewLeaning, ShortAnswer } from "tisty-api";
+import type { AgentWhom, ReviewCard, ReviewLeaning } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
 import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
@@ -19,8 +19,10 @@ export interface FolderActions {
   /** Looks at the files again and writes what is missing; the first time, Tisty asks before it does. */
   runSync(): void;
   setSync(on: boolean, agent?: string): void;
-  giveAll(id: string): void;
-  resolveShort(ids: readonly string[], answer: ShortAnswer): void;
+  /** Gives those skills to every assistant. */
+  giveShort(ids: readonly string[]): void;
+  /** Leaves them as they are, and asks no more. */
+  leaveShort(ids: readonly string[]): void;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
   settleDraft(draft: ReviewCard, leaning: ReviewLeaning): void;
   /** Asks the person to let it tell what their assistants propose. */
@@ -36,6 +38,10 @@ export interface FolderRights {
   readonly decide: boolean;
   readonly asksToDecide: boolean;
   readonly write: boolean;
+  /** Whether it may change whom a skill is for. */
+  readonly organize: boolean;
+  /** Whether it may keep which skills the person leaves as they are. */
+  readonly remember: boolean;
   readonly hooks: boolean;
   readonly open: boolean;
   readonly bring: boolean;

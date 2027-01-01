@@ -1,30 +1,29 @@
-import type { ShortAnswer, SkillShort } from "tisty-api";
+import type { SkillShort } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { button, linked } from "../parts.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import type { Drawn } from "./dialogs.ts";
 
-// As many as Tisty settles at once: the ones left are said again after.
+// The ones left are said again after.
 const MOST_AT_ONCE = 200;
 
 /** The skills for all that some assistant does not get, with a way to give one or all of them, or to leave them so. */
 function falling({ act }: FolderWith) {
   let ids: readonly string[] = [];
-  const answer = (said: ShortAnswer) => () => act.resolveShort(ids, said);
   const why = made("p");
   const rows = each(
     ({ id }: SkillShort) => id,
     ({ id }) => {
       const open = linked(() => act.openDoc(id));
       const readers = made("small");
-      const give = button("action", () => act.giveAll(id));
+      const give = button("action", () => act.giveShort([id]));
       const one = made("li");
       return ({ name, readers: all }: SkillShort, { rights, busy, words }: FolderNow) => {
         say(readers, all.length > 0 ? words.fill("skillsShortReads", all.join(", ")) : "");
         place(one, [
           open(name, rights.open),
           readers,
-          rights.write
+          rights.organize
             ? give.draw({ label: words.t("skillGiveAll"), disabled: busy })
             : null,
         ]);
@@ -34,9 +33,9 @@ function falling({ act }: FolderWith) {
   );
   const list = made("ul");
   const said = made("p");
-  const leave = made("button", { type: "button", onclick: answer("leave") });
-  const give = made("button", { type: "button", className: "main", onclick: answer("give") });
-  const foot = made("div", { className: "actions" }, leave, give);
+  const leave = made("button", { type: "button", onclick: () => act.leaveShort(ids) });
+  const give = made("button", { type: "button", className: "main", onclick: () => act.giveShort(ids) });
+  const foot = made("div", { className: "actions" });
   return (now: FolderNow): readonly (HTMLElement | null)[] => {
     const { read, rights, busy, words } = now;
     ids = read.short.slice(0, MOST_AT_ONCE).map(({ id }) => id);
@@ -46,7 +45,9 @@ function falling({ act }: FolderWith) {
     say(give, words.t("skillsShortGive"));
     for (const one of [leave, give]) one.disabled = busy;
     place(list, rows(read.short, now));
-    return [why, list, ...(rights.write ? [said, foot] : [])];
+    place(foot, [rights.remember ? leave : null, rights.organize ? give : null]);
+    const isChoice = rights.remember && rights.organize;
+    return [why, list, isChoice ? said : null, rights.remember || rights.organize ? foot : null];
   };
 }
 

@@ -59,7 +59,7 @@ export function ruleNamed(level: string, rows: readonly AgentRow[]): string | nu
 const ruleTop = (level: string, name: string): string =>
   topped(`${level}/rule/${name}`, `${level} · ${name}`, true);
 
-/** A new empty rule, or null when it is for Tisty to say why there cannot be one. */
+/** A new empty rule, or null when that assistant has no room for one more. */
 export function newRuleText(level: string, rows: readonly AgentRow[]): string | null {
   const name = ruleNamed(level, rows);
   return name && ruleTop(level, name);
@@ -78,9 +78,9 @@ const scalar = (said: string): string => {
 const isSkill = (name: string) => (one: AgentRow) =>
   one.kind === "skill" && one.skill !== null && lower(one.skill) === lower(name);
 
-/** One of that name is there already, so there is nothing to ask the person. */
+/** One is there already, so there is nothing to ask the person. */
 export class Taken extends Error {
-  readonly kind: "skill" | "hook";
+  readonly kind: "rule" | "skill" | "hook";
 
   constructor(kind: Taken["kind"], name: string) {
     super(name);
@@ -142,25 +142,35 @@ const holds = (words: string, text: string): boolean => {
   return false;
 };
 
-/** The rule of that assistant a copy goes to: its id, null when there is none, or undefined when this cannot tell which. */
-export function copiedTo(to: string, rows: readonly AgentRow[]): string | null | undefined {
-  const main = RULES[to]?.main;
-  if (!main) return undefined;
-  const all = rows.filter((one) => one.kind === "rule" && one.level === to && one.name === main);
-  if (all.some((one) => !one.everyone)) return undefined;
-  return all[0]?.id ?? null;
+/** Why a rule is not copied: it says nothing, the other one says it already, or that assistant has a file nobody brought. */
+export class NotCopied extends Error {
+  readonly why: "empty" | "there" | "outside";
+  readonly to: string;
+
+  constructor(why: NotCopied["why"], to: string) {
+    super(why);
+    this.why = why;
+    this.to = to;
+  }
 }
 
-/** What copying it there would write, or null when it is for Tisty to say why not. */
+/** The rule of that assistant a copy goes to, the one of this computer before the one for all, or null when there is none. */
+export function copiedTo(to: string, rows: readonly AgentRow[]): string | null {
+  const main = RULES[to]?.main;
+  const all = rows.filter((one) => one.kind === "rule" && one.level === to && one.name === main);
+  return (all.find((one) => !one.everyone) ?? all[0])?.id ?? null;
+}
+
+/** What copying it there would write, or null when that assistant has no room for it. */
 export function copyOf(
   body: string,
   to: string,
   rows: readonly AgentRow[],
   into: { readonly doc: string; readonly body: string } | null,
-): CopyInto | null {
+): CopyInto | NotCopied | null {
   const text = wordsOf(body).trim();
-  if (!text) return null;
-  if (into) return holds(wordsOf(into.body), text) ? null : { doc: into.doc, text };
+  if (!text) return new NotCopied("empty", to);
+  if (into) return holds(wordsOf(into.body), text) ? new NotCopied("there", to) : { doc: into.doc, text };
   const top = newRuleText(to, rows);
   return top === null ? null : { doc: null, text: `${top}${text}\n` };
 }
@@ -170,25 +180,38 @@ export interface Moved {
   readonly address: string;
 }
 
-const MOST_MOVED = 50;
+/** As many documents as Tisty changes at once. */
+export const MOST_MOVED = 50;
+
+/** A skill goes whole or not at all, and that one has more files than Tisty changes at once. */
+export class TooMany extends Error {}
+
+const skillOf = ({ kind, skill, name }: AgentRow): string | null => (kind === "skill" ? lower(skill ?? name) : null);
 
 /**
- * Every file of those skills, and what each would be for. Null for one of a computer alone, which also changes folder,
- * for one whose name another has, and for more than Tisty changes at once.
+ * Every file of those skills that are not for them yet, and what each would be for: as many whole skills as Tisty changes
+ * at once. Throws when another skill has the name of one, or when the only ones left are too big.
  */
 export function skillsMoved(
   ids: readonly string[],
   to: AgentWhom,
   rows: readonly AgentRow[],
-): readonly Moved[] | null {
-  const level = levelOf(to);
+): readonly Moved[] {
   const moved = new Map<string, Moved>();
+  let tooMany: string | null = null;
   for (const id of ids) {
     const head = rows.find((one) => one.id === id);
-    if (!head?.everyone || head.kind !== "skill" || head.skill === null) return null;
-    const files = rows.filter((one) => one.everyone && isSkill(head.skill ?? "")(one));
-    if (files.some((one) => one.level !== head.level)) return null;
-    for (const { id: doc, name } of files) moved.set(doc, { id: doc, address: `${level}/skill/${name}` });
+    const skill = head && skillOf(head);
+    if (!head || skill === null || head.level === to) continue;
+    const called = head.skill ?? head.name;
+    const files = rows.filter((one) => one.everyone === head.everyone && skillOf(one) === skill);
+    if (files.some((one) => one.level !== head.level)) throw new Taken("skill", called);
+    if (moved.size + files.length > MOST_MOVED) {
+      tooMany ??= called;
+      continue;
+    }
+    for (const { id: doc, name } of files) moved.set(doc, { id: doc, address: `${levelOf(to)}/skill/${name}` });
   }
-  return moved.size > 0 && moved.size <= MOST_MOVED ? [...moved.values()] : null;
+  if (moved.size === 0 && tooMany !== null) throw new TooMany(tooMany);
+  return [...moved.values()];
 }

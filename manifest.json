@@ -38,7 +38,7 @@
       "id": "docs.organize",
       "required": false,
       "root": "agents",
-      "why": "Change whom a skill is for and what its header says, once you see what changes and say yes."
+      "why": "Change whom a skill is for, what its header says and when a hook runs, once you see what changes and say yes."
     },
     {
       "id": "agents.read",
@@ -83,12 +83,12 @@
     {
       "id": "agents.write",
       "required": false,
-      "why": "Make rules, copy and move rules and skills, and write them to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
+      "why": "Write your rules and skills to your assistants' files, or pause that. It also deletes a skill's unchanged copies here, with a backup."
     },
     {
       "id": "agents.hooks",
       "required": false,
-      "why": "Bring hooks, change when they run, register them in your assistants' files, and take them out. Runs one here when you try it, and deletes or restores your entry."
+      "why": "Bring hooks, register them in your assistants' files, and take them out. Runs one here when you try it, and deletes or restores your entry."
     },
     {
       "id": "activity.read",
@@ -99,7 +99,7 @@
     {
       "id": "store.own",
       "required": false,
-      "why": "Remember from when you want the calls of each hook counted."
+      "why": "Remember from when you want the calls of each hook counted, and which skills you leave as they are."
     },
     {
       "id": "agents.import",

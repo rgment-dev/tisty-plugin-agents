@@ -2,44 +2,41 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, called, docCard, folder, hook, hookLook, lacking, opens, quiet, row, slowActivity, state } from "./agents.ts";
+import { activityBy, called, docCard, folder, founded, hook, hookLook, opens, quiet, row, slowActivity, state } from "./agents.ts";
 
 /** What the simulated Tisty holds for the sidebar; a test changes it between two tellings. */
 export interface Held {
   made: string | null;
 }
 
-export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
-  const created = () => ({ answer: held.made ? "done" : "declined", id: held.made }) as const;
-  return {
-    "agents.check": () => state({ home: "mine" }),
-    "agents.list": { items: [row("a")], next: null },
-    "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
-    "agents.listHooks": { items: [hook("guard")], next: null },
-    "agents.getHook": hookLook({ state: "registered" }),
-    "docs.listFolders": {
-      items: [folder("g", "root", "Global"), folder("claude", "mine")],
-      next: null,
-    },
-    "docs.list": ({ after }) =>
-      after
-        ? { items: [docCard("second", "claude")], apart: [], next: null }
-        : {
-            items: [
-              docCard("first", "mine"),
-              docCard("old", "mine", { archived: true }),
-              docCard("page", "mine", { pageOf: "first" }),
-            ],
-            apart: [],
-            next: "d2",
-          },
-    "agents.setSync": { answer: "done" },
-    "agents.runSync": { answer: "done" },
-    "mirror.list": { items: [], next: null },
-    "agents.openImport": { answer: "done", brought: 0 },
-    "agents.createRule": created,
-  };
-};
+export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
+  "agents.check": () => state({ home: "mine" }),
+  "agents.list": { items: [row("a")], next: null },
+  "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
+  "agents.listHooks": { items: [hook("guard")], next: null },
+  "agents.getHook": hookLook({ state: "registered" }),
+  "docs.listFolders": {
+    items: [folder("g", "root", "Global"), folder("claude", "mine")],
+    next: null,
+  },
+  "docs.list": ({ after }) =>
+    after
+      ? { items: [docCard("second", "claude")], apart: [], next: null }
+      : {
+          items: [
+            docCard("first", "mine"),
+            docCard("old", "mine", { archived: true }),
+            docCard("page", "mine", { pageOf: "first" }),
+          ],
+          apart: [],
+          next: "d2",
+        },
+  "agents.setSync": { answer: "done" },
+  "agents.runSync": { answer: "done" },
+  "mirror.list": { items: [], next: null },
+  "agents.openImport": { answer: "done", brought: 0 },
+  "docs.create": () => founded(held.made ? "done" : "declined", held.made ?? ""),
+});
 
 export const told = (mine: Mine) =>
   called(mine, "tree.show")
@@ -50,13 +47,12 @@ export const shown = (mine: Mine) => told(mine).length;
 interface How {
   readonly answers?: Answers;
   readonly without?: readonly string[];
-  readonly founds?: boolean;
 }
 
 /** The page behind the sidebar, open and done with what it does on opening. */
-export async function sidebar(t: TestContext, { answers, without, founds }: How = {}) {
+export async function sidebar(t: TestContext, { answers, without }: How = {}) {
   const held: Held = { made: "new-doc" };
-  const mine = await tisty(t, { without: lacking(without, founds), answers: { ...sidebarAnswers(held), ...answers } });
+  const mine = await tisty(t, { without, answers: { ...sidebarAnswers(held), ...answers } });
   const page: Frame = await opens(mine, "index.html");
   await quiet(mine);
   return {

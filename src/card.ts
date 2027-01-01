@@ -9,7 +9,7 @@ import { figuresOf, setMark } from "./api/activity.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
-import { copyRule, goByFolder, type Known, moveSkill, setHeader } from "./api/founding.ts";
+import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
@@ -21,11 +21,12 @@ import { latest } from "./core/latest.ts";
 import { fileAt, type Mirrored, type Waits } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
 import type { Side } from "./core/settling.ts";
-import { folderOf, headOf } from "./core/skill-head.ts";
+import { folderOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { Actions, Now } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
+import { foundingSaid } from "./ui/saying/founding.ts";
 import { wordsIn } from "./words/index.ts";
 
 const TALLEST = 2400;
@@ -52,7 +53,7 @@ const words = () => wordsIn(document.documentElement.lang);
 const said = (why: unknown): string => {
   if (why instanceof Unasked) return words().t("whyUnasked");
   if (why instanceof PausedByThem) return words().t("whyPausedByThem");
-  return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+  return foundingSaid(why, words()) ?? saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
 function partUnread({ bodyFailed, hookFailed, proposedFailed }: CardRead): Now["partUnread"] {
@@ -326,12 +327,6 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       throw why;
     }
   };
-  const known = (): Known => ({ has: allows.has, rows: page.read?.card?.rows });
-  const headTrouble = () => {
-    const { doc, body } = page.read?.card ?? {};
-    const head = doc && headOf(doc, body ?? null);
-    return head ? head.trouble : "missing";
-  };
   const setHere = (here: boolean) =>
     withKept((kept) => agents.setHere(id, here, page.read?.card?.doc, kept));
 
@@ -343,8 +338,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     bringIn: (path) => done(settle(path, "file")),
     overwrite: (path) => done(settle(path, "tisty")),
     putBack: (of) => done(allows.using("history.restore", () => goBackTo(of))),
-    copyRule: (to) => done(allows.using("agents.write", () => copyRule(id, to, page.read?.card?.copiesInto?.get(to)))),
-    moveSkill: (to) => done(allows.using("agents.write", () => moveSkill(id, to, known()))),
+    copyRule: (to) => done(allows.using("docs.add", () => copyRule(id, to, page.read?.card?.copiesInto?.get(to)))),
+    moveSkill: (to) => done(allows.using("docs.organize", () => moveSkills([id], to, page.read?.card?.rows))),
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
     takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
     settleProposed: (leaning) => withRead((card) => card.proposed, (one) => openProposed(one, leaning)),
@@ -356,8 +351,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       ),
     keepTheirs: (path) => done(leave(path, true)),
     writeTisty: (path) => done(isLeft(path) ? leave(path, false) : settle(path, "tisty")),
-    setHeader: (header) => done(allows.using("agents.write", () => setHeader(id, docPrint(), header, headTrouble(), allows.has))),
-    setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
+    setHeader: (header) => done(allows.using("docs.organize", () => setHeader(id, docPrint(), header))),
+    setTrigger: (trigger) => done(allows.using("docs.organize", () => setTrigger(id, docPrint(), trigger))),
     setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),
     edit: (on) => tell(setEditing(on)),
     openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),

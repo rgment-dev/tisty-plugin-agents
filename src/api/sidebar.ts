@@ -7,6 +7,7 @@ import { treeOf } from "../core/tree.ts";
 import { type Has, sinceChangeOf, unusedOf } from "./activity.ts";
 import { agentRows, agentsState, hookOf, hooksHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import { leftShort } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
 
 const TREE = "agents";
@@ -37,13 +38,14 @@ export async function readSidebar(
   readsHooks: boolean,
   has: Has,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [told, rows, held, folders, waiting, readers, kept] = await Promise.all([
+  const [told, rows, held, folders, waiting, readers, left, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     readsHooks ? hooksHeld() : [],
     foldersHeld(),
     call("agents.getWaiting", {}).catch(() => null),
     call("agents.getReaders", {}).catch(() => null),
+    leftShort(has),
     keptByMirrors(has).catch(() => NOT_KEPT),
   ]);
   const state = pausedIn(told, kept);
@@ -56,7 +58,7 @@ export async function readSidebar(
     folders,
     docs,
     home: state.home,
-    short: stillShort(readers?.short ?? []).length,
+    short: stillShort(readers?.short ?? [], left).length,
     idle,
     memories: waiting?.memories ?? [],
   };

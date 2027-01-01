@@ -73,7 +73,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("is asked to show at start, with the folders and every page of documents", async (t) => {
-    const { mine } = await sidebar(t, { founds: true });
+    const { mine } = await sidebar(t);
     assert.equal(shown(mine), 1);
     assert.deepEqual(sent(mine, "docs.listFolders"), [{}]);
     assert.deepEqual(sent(mine, "docs.list"), [
@@ -124,7 +124,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("asks for no hooks and offers nothing without the permissions", async (t) => {
-    const without = ["agents.hooks", "agents.write", "ui.commands"];
+    const without = ["agents.hooks", "docs.add", "ui.commands"];
     const { mine } = await sidebar(t, { without });
     assert.deepEqual(called(mine, "agents.listHooks"), []);
     assert.equal(shown(mine), 1);
@@ -189,14 +189,18 @@ describe("what the sidebar is told", () => {
 });
 
 describe("making something new from the sidebar", () => {
-  for (const [command, choice, method, args] of [
-    ["rule-new", "claude", "agents.createRule", { to: "claude" }],
-    ["rule-new", null, "agents.createRule", { to: "global" }],
+  const made = (agent: string) => ({
+    text: `---\nagent: ${agent}\ntitle: ${agent.replace("/rule/", " · ")}\n---\n`,
+    leaveTaken: true,
+  });
+  for (const [choice, agent] of [
+    ["claude", "claude/rule/CLAUDE.md"],
+    [null, "global/rule/rule.md"],
   ] as const)
-    it(`runs ${command} for ${choice} and opens what was made`, async (t) => {
+    it(`runs rule-new for ${choice} and opens what was made`, async (t) => {
       const { mine, run } = await sidebar(t);
-      await run(command, choice);
-      assert.deepEqual(sent(mine, method), [args]);
+      await run("rule-new", choice);
+      assert.deepEqual(sent(mine, "docs.create"), [made(agent)]);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "new-doc" }]);
       await becomes(() => shown(mine), 2);
     });
@@ -211,7 +215,7 @@ describe("making something new from the sidebar", () => {
 
   it("fails rule-new when nothing could be made", async (t) => {
     const { mine, run } = await sidebar(t, {
-      answers: { "agents.createRule": refuses("agents-off") },
+      answers: { "docs.create": refuses("agents-off") },
     });
     const said = await run("rule-new");
     assert.equal(said.refused?.message, "agents-off");
@@ -224,7 +228,7 @@ describe("making something new from the sidebar", () => {
     ["hook-new", "hook"],
   ] as const) {
     it(`opens the page of the folder at ${id} for ${command}, and makes nothing yet`, async (t) => {
-      const { mine, run } = await sidebar(t, { founds: true });
+      const { mine, run } = await sidebar(t);
       const said = await run(command);
       assert.equal(said.ok, true);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id }]);
@@ -238,13 +242,13 @@ describe("making something new from the sidebar", () => {
   }
 
   it("opens the page at the hooks that can be brought without docs.add", async (t) => {
-    const { mine, run } = await sidebar(t, { founds: true, without: ["docs.add"] });
+    const { mine, run } = await sidebar(t, { without: ["docs.add"] });
     assert.equal((await run("hook-new")).ok, true);
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id: "found" }]);
   });
 
   const unfit = (...rows: ReturnType<typeof row>[]) => ({
-    "agents.createRule": refuses("unfit"),
+    "docs.create": refuses("unfit"),
     "agents.list": { items: rows, next: null },
   });
   const others = [
@@ -262,7 +266,6 @@ describe("making something new from the sidebar", () => {
       const { mine, run } = await sidebar(t, { answers });
       const said = await run("rule-new", choice);
       assert.equal(said.ok, true);
-      assert.deepEqual(sent(mine, "agents.createRule"), [{ to: level }]);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "there" }]);
     });
 
@@ -276,13 +279,13 @@ describe("making something new from the sidebar", () => {
   it("looks for no rule after a refusal other than unfit", async (t) => {
     const answers = {
       ...unfit(row("there", { level: "codex" })),
-      "agents.createRule": refuses("failed"),
+      "docs.create": refuses("failed"),
     };
     const { mine, run } = await sidebar(t, { answers });
     const listed = called(mine, "agents.list").length;
     const said = await run("rule-new", "codex");
     assert.equal(said.ok, false);
-    assert.equal(called(mine, "agents.list").length, listed);
+    assert.equal(called(mine, "agents.list").length, listed + 1, "only to name the new one");
     assert.deepEqual(called(mine, "ui.open"), []);
   });
 

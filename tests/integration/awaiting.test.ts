@@ -400,24 +400,32 @@ describe("skills some assistant does not get", () => {
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "tidy" }]);
   });
 
-  for (const [name, answer] of [
-    ["Give them to all", "give"],
-    ["Leave them as they are", "leave"],
-  ] as const) {
-    it(`are settled at once with «${name}», but for the ones already left`, async (t) => {
-      const all = { readers: [], short: [falls("tidy"), falls("old", true), falls("plan")] };
-      const { mine, press } = await folderPage(t, { "agents.getReaders": all });
-      await press(name);
-      assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy", "plan"], answer }]);
-    });
+  const GIVE = "Give them to all";
+  const LEAVE = "Leave them as they are";
+  const shared = (...ids: readonly string[]) => ({
+    "agents.list": { items: ids.map((id) => skillRow(id, { level: "shared" })), next: null },
+  });
+  const leftOf = (mine: Parameters<typeof sent>[0]) =>
+    (sent(mine, "store.set") as readonly { of: { doc: string } }[]).map(({ of }) => of.doc);
+  const givenOf = (mine: Parameters<typeof sent>[0]) =>
+    (sent(mine, "docs.setFields") as readonly { items: readonly { id: string }[] }[]).map(({ items }) => items.map(({ id }) => id));
 
+  it("are given or left at once, but for the ones already left", async (t) => {
+    const all = { readers: [], short: [falls("tidy"), falls("old", true), falls("plan")] };
+    const { mine, press } = await folderPage(t, { "agents.getReaders": all, ...shared("tidy", "old", "plan") });
+    await press(GIVE);
+    await press(LEAVE);
+    assert.deepEqual(givenOf(mine), [["tidy", "plan"]]);
+    assert.deepEqual(leftOf(mine), ["tidy", "plan"]);
+  });
+
+  for (const [name, method] of [[GIVE, "docs.setFields"], [LEAVE, "store.set"]] as const)
     it(`say why «${name}» was denied`, async (t) => {
-      const { mine, frame, press } = await folderPage(t, { ...short, "agents.resolveShort": no });
+      const { mine, frame, press } = await folderPage(t, { ...short, ...shared("tidy"), [method]: no });
       await press(name);
-      assert.equal(called(mine, "agents.resolveShort")[0]?.refused, "denied");
+      assert.equal(called(mine, method)[0]?.refused, "denied");
       await alerted(frame, "main");
     });
-  }
 
   it("are not said once all were left", async (t) => {
     const all = { readers: [], short: [falls("tidy", true)] };
@@ -425,14 +433,13 @@ describe("skills some assistant does not get", () => {
     assert.equal(await count(frame, ".waits"), 0);
   });
 
-  it("are settled two hundred at a time, as many as Tisty takes", async (t) => {
+  it("are left two hundred at a time", async (t) => {
     const all = Array.from({ length: 230 }, (_, at) => falls(`s${at}`));
     const { mine, press } = await folderPage(t, {
       "agents.getReaders": { readers: [], short: all },
     });
-    await press("Leave them as they are");
-    const [asked] = sent(mine, "agents.resolveShort") as [{ ids: readonly string[] }];
-    assert.equal(asked.ids.length, 200);
+    await press(LEAVE);
+    assert.equal(leftOf(mine).length, 200);
   });
 
   it("leave nothing asked once there is none to review, so what fails is said", async (t) => {
@@ -453,35 +460,35 @@ describe("skills some assistant does not get", () => {
       t,
       {
         "agents.getReaders": () => ({ readers: [], short: [falls("tidy", left)] }),
-        "agents.resolveShort": () => {
+        "store.set": () => {
           left = true;
-          return { answer: "done" as const };
+          return null;
         },
       },
       { open: "short" },
     );
     assert.equal(await count(frame, "dialog[open]"), 1);
-    await inside("Leave them as they are").click();
+    await inside(LEAVE).click();
     await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.resolveShort"), [{ ids: ["tidy"], answer: "leave" }]);
+    assert.deepEqual(leftOf(mine), ["tidy"]);
     assert.equal(await count(frame, "dialog[open]"), 0);
   });
 
   it("are given to all", async (t) => {
-    const { mine, press } = await folderPage(t, short);
+    const { mine, press } = await folderPage(t, { ...short, ...shared("tidy") });
     await press("Give it to all");
-    assert.deepEqual(sent(mine, "agents.moveSkill"), [{ id: "tidy", to: "global" }]);
+    assert.deepEqual(givenOf(mine), [["tidy"]]);
   });
 
   it("says why one could not be", async (t) => {
-    const { mine, frame, press } = await folderPage(t, { ...short, "agents.moveSkill": no });
+    const { mine, frame, press } = await folderPage(t, { ...short, ...shared("tidy"), "docs.setFields": no });
     await press("Give it to all");
-    assert.equal(called(mine, "agents.moveSkill")[0]?.refused, "denied");
+    assert.equal(called(mine, "docs.setFields")[0]?.refused, "denied");
     await alerted(frame, "main");
   });
 
-  it("are not given without agents.write, nor said when denied", async (t) => {
-    const shut = await folderPage(t, short, { without: ["agents.write"] });
+  it("are not given without docs.organize, nor said when denied", async (t) => {
+    const shut = await folderPage(t, short, { without: ["docs.organize"] });
     assert.equal(await offered(shut.frame, "Give it to all"), false);
     const { mine, frame } = await folderPage(t, { "agents.getReaders": no });
     assert.equal(called(mine, "agents.getReaders")[0]?.refused, "denied");
@@ -513,7 +520,8 @@ describe("the page without a permission", () => {
 
   for (const [permission, gone] of [
     ["docs.add", ["New skill"]],
-    ["agents.write", ["Look again", "Stop syncing", "Pause Claude", "Give it to all"]],
+    ["agents.write", ["Look again", "Stop syncing", "Pause Claude"]],
+    ["docs.organize", ["Give it to all"]],
     ["reviews.read", ["Approve", "Discard"]],
     ["agents.hooks", []],
     ["agents.import", ["Bring another file"]],

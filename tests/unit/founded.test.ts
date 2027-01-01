@@ -6,8 +6,11 @@ import {
   newHookText,
   newRuleText,
   newSkillText,
+  NotCopied,
   ruleNamed,
   skillsMoved,
+  Taken,
+  TooMany,
 } from "../../src/core/founded.ts";
 import { row } from "../samples.ts";
 
@@ -113,9 +116,10 @@ describe("where a rule is copied", () => {
     assert.equal(copiedTo("codex", []), null);
   });
 
-  it("cannot be told where some computer has one of its own", () => {
-    assert.equal(copiedTo("codex", [main, rule("codex", "AGENTS.md", false)]), undefined);
-    assert.equal(copiedTo("cursor", []), undefined);
+  it("is the one of this computer before the one for all", () => {
+    const mine = rule("codex", "AGENTS.md", false);
+    assert.equal(copiedTo("codex", [main, mine]), mine.id);
+    assert.equal(copiedTo("cursor", [main]), null);
   });
 
   it("is its end, with the words alone", () => {
@@ -132,8 +136,9 @@ describe("where a rule is copied", () => {
 
   it("is nowhere when it is there already or says nothing", () => {
     const held = "---\nagent: codex/rule/AGENTS.md\n---\nMine\n\nUse tabs\n\nNo spaces\n\nMore\n";
-    assert.equal(copyOf(body, "codex", [main], { doc: "x", body: held }), null);
-    assert.equal(copyOf("---\nagent: global/rule/a.md\n---\n \n", "codex", [], null), null);
+    assert.deepEqual(copyOf(body, "codex", [main], { doc: "x", body: held }), new NotCopied("there", "codex"));
+    assert.deepEqual(copyOf("---\nagent: global/rule/a.md\n---\n \n", "codex", [], null), new NotCopied("empty", "codex"));
+    assert.equal(copyOf(body, "cursor", [], null), null);
   });
 
   it("is still its end when it only holds part of a line of it", () => {
@@ -150,17 +155,27 @@ describe("the files of a skill that changes whom it is for", () => {
       { id: "head", address: "claude/skill/tidy/SKILL.md" },
       { id: "more", address: "claude/skill/tidy/more/a.md" },
     ]);
-    assert.equal(skillsMoved(["head", "other"], "global", all)?.length, 3);
-    assert.equal(skillsMoved(["head"], "shared", all)?.[0].address, "codex/skill/tidy/SKILL.md");
+    assert.equal(skillsMoved(["head", "other"], "global", all).length, 3);
+    const given = [file("g", "global", "tidy/SKILL.md")];
+    assert.equal(skillsMoved(["g"], "shared", given)[0]?.address, "codex/skill/tidy/SKILL.md");
   });
 
-  it("are left to the call of before for one of a computer, another of its name, or too many", () => {
-    assert.equal(skillsMoved(["here"], "global", [file("here", "claude", "tidy/SKILL.md", false)]), null);
-    assert.equal(skillsMoved(["head"], "global", [...all, file("twin", "claude", "Tidy/SKILL.md")]), null);
-    const many = Array.from({ length: 51 }, (_, at) => file(`f${at}`, "claude", `big/${at}.md`));
-    assert.equal(skillsMoved(["f0"], "global", many), null);
-    assert.equal(skillsMoved(["f0"], "global", many.slice(1).concat(many[0]).slice(1))?.length, 50);
-    assert.equal(skillsMoved(["gone"], "global", all), null);
-    assert.equal(skillsMoved([], "global", all), null);
+  it("are none when it is for them already or is not there, and leave out the one of another computer", () => {
+    assert.deepEqual(skillsMoved(["head", "gone"], "shared", all), []);
+    const mine = file("mine", "shared", "tidy/SKILL.md", false);
+    assert.deepEqual(skillsMoved(["mine"], "claude", [...all, mine]).map(({ id }) => id), ["mine"]);
+  });
+
+  it("are not told when another for others is called so, in capitals or not", () => {
+    assert.throws(() => skillsMoved(["head"], "global", [...all, file("twin", "claude", "Tidy/SKILL.md")]), Taken);
+  });
+
+  it("are as many whole skills as go at once, and none when the first is already too big", () => {
+    const big = Array.from({ length: 51 }, (_, at) => file(`b${at}`, "claude", `big/${at}.md`));
+    const fits = Array.from({ length: 48 }, (_, at) => file(`f${at}`, "shared", `fits/${at}.md`));
+    assert.throws(() => skillsMoved(["b0"], "global", big), TooMany);
+    const moved = skillsMoved(["b0", "f0", "head", "other"], "global", [...big, ...fits, ...all]);
+    assert.equal(moved.length, 50);
+    assert.ok(moved.every(({ id }) => id !== "b0" && id !== "other"));
   });
 });

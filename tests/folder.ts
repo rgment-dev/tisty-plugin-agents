@@ -2,7 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentRow, AgentsState, DocListed, ReviewCard } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { docCard, eventually, folder, nap, opens, quiet, row, state, type World } from "./agents.ts";
+import { docCard, eventually, folder, founded, nap, opens, quiet, row, settled, state, type World } from "./agents.ts";
 import { HOOK_AGENTS, review } from "./answered.ts";
 
 export const AGENTS = [
@@ -52,7 +52,6 @@ const ROOM = { width: "900px", height: "1600px" };
 
 interface How {
   readonly without?: readonly string[];
-  readonly founds?: boolean;
   /** The window of its own it opens at. */
   readonly open?: string;
 }
@@ -61,25 +60,24 @@ interface How {
 export async function folderPage(
   t: TestContext,
   answers: Answers = {},
-  { without, founds, open }: How = {},
+  { without, open }: How = {},
 ) {
   const told: { answer: World["answer"] } = { answer: "done" };
   const made = () => ({ answer: told.answer, id: "made" });
   const done = () => ({ answer: told.answer });
   const mine: Mine = await tisty(t, {
-    without: founds ? without : [...(without ?? []), "docs.organize"],
+    without,
     answers: {
       "agents.check": CHECKED,
       "docs.listFolders": { items: FOLDERS, next: null },
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
       "agents.get": null,
-      "docs.create": () => ({ ...made(), print: "", entry: null, review: null, things: [] }),
+      "docs.create": () => founded(told.answer),
       "agents.createHook": made,
       "reviews.list": { items: [], next: null },
       "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
       "agents.openImport": () => ({ answer: told.answer, brought: 1 }),
-      "agents.moveSkill": done,
-      "agents.resolveShort": done,
+      "docs.setFields": () => settled(told.answer),
       "agents.setSync": done,
       "agents.runSync": done,
       "mirror.list": { items: [], next: null },

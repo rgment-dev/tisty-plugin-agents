@@ -100,7 +100,7 @@ describe("a skill", () => {
     world.answer = "declined";
     await press("Save");
     assert.deepEqual(asked(mine), [
-      { method: "agents.moveSkill", args: { id: DOC, to: "claude" } },
+      { method: "docs.setFields", args: { items: [{ id: DOC, fields: { agent: "claude/skill/tidy/SKILL.md" } }] } },
     ]);
     assert.equal(await offered(frame, "Save"), true);
 
@@ -150,7 +150,7 @@ describe("a skill", () => {
     assert.equal(await offered(frame, "Give it to all"), false);
     await press("Save");
     assert.deepEqual(asked(mine), [
-      { method: "agents.moveSkill", args: { id: DOC, to: "global" } },
+      { method: "docs.setFields", args: { items: [{ id: DOC, fields: { agent: "global/skill/tidy/SKILL.md" } }] } },
     ]);
   });
 

@@ -10,7 +10,7 @@ import type {
   SkillFolder,
 } from "tisty-api";
 import type { FileCopies } from "./copies.ts";
-import type { CopyInto } from "./founded.ts";
+import type { CopyInto, NotCopied } from "./founded.ts";
 import type { Figures } from "./hook-figures.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
 import type { SkillUse } from "./skill-use.ts";
@@ -54,10 +54,10 @@ export interface CardRead {
   readonly copies: FileCopies;
   /** What waits for the person in each of its files, by its path. */
   readonly waits: ReadonlyMap<string, Waits>;
-  /** What the folder holds, for a document whose change reaches others of it. */
+  /** What reaches this computer, for a document whose change reaches others of it. */
   readonly rows?: readonly AgentRow[];
-  /** Where a rule for every assistant would be copied, by assistant. One that is not here is asked for with the call of before. */
-  readonly copiesInto?: ReadonlyMap<string, CopyInto>;
+  /** Where a rule for every assistant would be copied, by assistant, or why not. One that is not here could not be read. */
+  readonly copiesInto?: ReadonlyMap<string, CopyInto | NotCopied>;
   /** The assistants a hook can be for. */
   readonly hookAgents?: readonly HookAgent[];
 }
@@ -89,10 +89,12 @@ export interface Plan {
 /** What the person let the plugin do, on a document that may be locked: a lock keeps its words, and only them. */
 export interface Rights {
   readonly isLocked: boolean;
-  /** Whether it may change this document or whom it is for. */
+  /** Whether it may keep this document in files of assistants, or out of them. */
   readonly write: boolean;
-  /** Whether it may write in other documents and files on its account. */
+  /** Whether it may keep up what the other documents write too. */
   readonly spread: boolean;
+  /** Whether it may copy a rule to another document. */
+  readonly add: boolean;
   readonly hooks: boolean;
   /** Whether it may keep from when the person wants the calls of a hook counted. */
   readonly mark: boolean;
@@ -136,6 +138,7 @@ export const rightsOf = (
   isLocked: locked,
   write: !locked && may("agents.write"),
   spread: may("agents.write"),
+  add: may("docs.add"),
   hooks: has("agents.hooks"),
   mark: may("store.own"),
   choose: !locked && (has("mirror.out") || has("mirror.in")),

@@ -41,7 +41,7 @@ export function copying({ act, redraw }: With) {
     const { doc } = read;
     shown = read;
     if (doc.kind !== "rule" || doc.level !== "global") return null;
-    const to = rights.spread ? doc.copyTo : [];
+    const to = rights.add ? doc.copyTo : [];
     const isFronted = doc.places.some((place) => place.state.kind === "fronted");
     const all = [
       ...adding(to, now),

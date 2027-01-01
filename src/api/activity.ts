@@ -2,7 +2,7 @@ import type { Activity, AgentRow, Thing } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { type Figures, type Period, startOf } from "../core/hook-figures.ts";
 import { isUnused } from "../core/skill-use.ts";
-import { pages } from "./docs.ts";
+import { keep, keptOf, keptUnder } from "./store.ts";
 
 const THINGS_AT_MOST = 50;
 const MARK = "count-from";
@@ -53,26 +53,19 @@ const dateIn = (value: unknown): Date | undefined => {
 /** What was kept of it. Without that, or the permission to keep it, it is counted whole. */
 const markOf = async (doc: string, has: Has): Promise<Date | undefined> =>
   has("store.own")
-    ? call("store.get", { key: MARK, of: thingOf(doc) }).then(
-        ({ value }) => dateIn(value),
-        () => undefined,
-      )
+    ? keptOf(MARK, doc).then(dateIn, () => undefined)
     : undefined;
 
-const marks = async (): Promise<ReadonlyMap<string, Date>> => {
-  const all = (await pages((after) => call("store.getAll", { key: MARK, ...after }))).flatMap(
-    ({ items }) => items,
-  );
-  return new Map(
-    all.flatMap(({ of, value }) => {
+const marks = async (): Promise<ReadonlyMap<string, Date>> =>
+  new Map(
+    [...(await keptUnder(MARK))].flatMap(([doc, value]) => {
       const at = dateIn(value);
-      return at && of && "doc" in of && of.doc ? [[of.doc, at] as const] : [];
+      return at ? [[doc, at] as const] : [];
     }),
   );
-};
 
 export async function setMark(doc: string, from: Date): Promise<{ readonly answer: "done" }> {
-  await call("store.set", { key: MARK, of: thingOf(doc), value: from.toISOString() });
+  await keep(MARK, doc, from.toISOString());
   return { answer: "done" };
 }
 

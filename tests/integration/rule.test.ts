@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asked, becomes, card, DOC, doc, factOf, onScreen, place, says, sent } from "../agents.ts";
+import { asked, becomes, card, doc, factOf, onScreen, place, says, sent } from "../agents.ts";
 
 describe("a rule", () => {
   it("says who reads it, its path, size, copies and format", async (t) => {
@@ -36,7 +36,12 @@ describe("a rule", () => {
   it("is copied into another assistant's rule", async (t) => {
     const { mine, frame, press } = await card(t, { shown: doc({ copyTo: ["codex"] }) });
     await press("Copy to Codex's rule");
-    assert.deepEqual(asked(mine), [{ method: "agents.copyRule", args: { id: DOC, to: "codex" } }]);
+    assert.deepEqual(asked(mine), [
+      {
+        method: "docs.create",
+        args: { text: "---\nagent: codex/rule/AGENTS.md\ntitle: codex · AGENTS.md\n---\nUse tabs\n" },
+      },
+    ]);
     await says(frame, "Added to Codex's rule, as an edit of yours.");
   });
 });

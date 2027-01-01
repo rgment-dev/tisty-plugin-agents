@@ -65,8 +65,8 @@ export interface FolderRead {
   readonly kept: Mirrored | null;
 }
 
-export const stillShort = (all: readonly SkillShort[]): readonly SkillShort[] =>
-  all.filter((one) => !one.left);
+export const stillShort = (all: readonly SkillShort[], left: ReadonlySet<string>): readonly SkillShort[] =>
+  all.filter((one) => !one.left && !left.has(one.id));
 
 export type Stage = "unbrought" | "brought" | "syncs";
 
