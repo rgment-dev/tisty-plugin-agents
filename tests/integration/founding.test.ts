@@ -29,6 +29,7 @@ const founded = (answer: Ends = "done") => ({
   print: "",
   entry: null,
   review: null,
+  things: [],
 });
 const settled = (answer: Ends = "done") => ({ answer, things: [], print: null, review: null });
 const listed = (...items: readonly AgentRow[]) => ({ items, next: null });

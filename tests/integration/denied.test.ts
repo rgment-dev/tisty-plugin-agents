@@ -28,6 +28,8 @@ import { shown, sidebar } from "../sidebar.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
 const no = refuses("denied");
+// Either of them lets ui.open be called.
+const OPENS = ["ui.open", "history.restore"];
 type Card = Awaited<ReturnType<typeof card>>;
 
 const refused = (mine: Card["mine"], method: string) =>
@@ -319,13 +321,13 @@ describe("what Tisty refuses behind the sidebar", () => {
 
   for (const command of ["skill-new", "skill-new-here", "hook-new"])
     it(`tells Tisty ${command} was not done without ui.open`, async (t) => {
-      const { mine, run } = await sidebar(t, { founds: true, without: ["ui.open"] });
+      const { mine, run } = await sidebar(t, { founds: true, without: OPENS });
       assert.equal((await run(command)).ok, false);
       await refused(mine, "ui.open");
     });
 
   it("says rule-new was done though what it made cannot be opened without ui.open", async (t) => {
-    const { mine, run } = await sidebar(t, { without: ["ui.open"] });
+    const { mine, run } = await sidebar(t, { without: OPENS });
     const said = await run("rule-new");
     assert.equal(said.ok, true);
     await refused(mine, "ui.open");
