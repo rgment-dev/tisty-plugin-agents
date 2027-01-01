@@ -1,4 +1,4 @@
-import type { AgentRow, AgentWhom, MirrorAsked, MirrorTo } from "tisty-api";
+import type { AgentRow, AgentWhom, MirrorAsked, MirrorState, MirrorTo } from "tisty-api";
 import { HERE } from "./founded.ts";
 
 /** Those whose files come back to Tisty too, or only what Tisty writes. */
@@ -72,6 +72,25 @@ export const linksFor = (places: ReadonlySet<string>, way: Ways): readonly Mirro
     .filter(([, [, files]]) => files.some(({ place }) => places.has(place)))
     .map(([mirror]) => linkOf(mirror, way));
 
+const patterned = (agent: string): RegExp =>
+  new RegExp(
+    `^${agent
+      .split(/(\{name(?:\.\.\.)?\})/)
+      .map((one) => ({ "{name}": "[^/]+", "{name...}": ".+" })[one] ?? one.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("")}$`,
+  );
+
+/** The mirror that carries what has that address, or null when none does. */
+export const mirrorOf = (address: string): string | null =>
+  Object.keys(LINKS).find((mirror) => patterned(LINKS[mirror][0]).test(address)) ?? null;
+
+/** The places that mirror goes to. */
+export const placesOf = (mirror: string): readonly string[] => LINKS[mirror][1].map(({ place }) => place);
+
+/** What goes at the top of a file of it in that place. */
+export const topOf = (mirror: string, place: string): string =>
+  LINKS[mirror]?.[1].find((one) => one.place === place)?.head ?? "";
+
 const SKILLS_OF: Readonly<Record<AgentWhom, string>> = {
   global: "all-skills",
   claude: "claude-skills",
@@ -79,21 +98,38 @@ const SKILLS_OF: Readonly<Record<AgentWhom, string>> = {
 };
 
 /** The places a skill goes to, by whom it is for. */
-export const skillPlaces = (to: AgentWhom): readonly string[] => LINKS[SKILLS_OF[to]][1].map(({ place }) => place);
+export const skillPlaces = (to: AgentWhom): readonly string[] => placesOf(SKILLS_OF[to]);
 
-const LED = ["tisty-rules.md", "tisty-memory.md"];
+const LED: readonly string[] = ["tisty-rules.md", "tisty-memory.md"];
+const RULE_FOR_ALL = /^[^/]+\.md$/;
 
-/** The files of those documents that Gemini reads only through a line of its own. */
-export const leadsFor = (rows: readonly AgentRow[]): readonly string[] =>
-  LED.filter((file) => rows.some(({ level, name }) => level === "gemini" && name === file));
+/** The file of that document that Gemini reads only through a line of its own, or null when there is none. */
+function ledFile({ kind, level, name }: Pick<AgentRow, "kind" | "level" | "name">): string | null {
+  if (kind !== "rule") return null;
+  if (level === "gemini") return LED.includes(name) ? name : null;
+  return level === "global" && RULE_FOR_ALL.test(name) ? `shared-${name}` : null;
+}
+
+export const leadsFor = (rows: readonly AgentRow[]): readonly string[] => [
+  ...new Set(rows.flatMap((one) => ledFile(one) ?? [])),
+];
 
 const inName = (file: string): string =>
   file.replace(/[^A-Za-z0-9.-]/g, (one) => `_${one.charCodeAt(0).toString(16)}`);
 
+const LINE = "gemini-line-";
+
+/** The file Gemini stopped reading, for the line of it is not there as Tisty put it, or null. */
+export function unledIn(doc: Parameters<typeof ledFile>[0], own: ReadonlyMap<string, MirrorState>): string | null {
+  const file = ledFile(doc);
+  const state = file && own.get(LINE + inName(file));
+  return state && ["missing", "changed-outside", "changed-both"].includes(state) ? file : null;
+}
+
 /** The line Gemini reads a file through, as the plugin keeps it for itself, and the mirror that puts it there. */
 export function leadOf(file: string): { readonly own: readonly [key: string, line: string]; readonly mirror: MirrorAsked } {
   const line = `@${file}`;
-  const key = `gemini-line-${inName(file)}`;
+  const key = LINE + inName(file);
   return {
     own: [key, line],
     mirror: {

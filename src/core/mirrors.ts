@@ -1,7 +1,13 @@
-import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorEnd, MirrorState } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorEnd, MirrorState, MirrorWay } from "tisty-api";
 
 /** A file of a mirror, with what waits for the person in it where Tisty tells it apart. */
-export type End = MirrorEnd & { readonly review?: string | null };
+export type End = MirrorEnd & {
+  readonly review?: string | null;
+  /** Which way it goes once the person says yes. */
+  readonly asks?: MirrorWay | null;
+  /** Why it stands so, where its state has more than one reason. */
+  readonly why?: string | null;
+};
 export type Told = Omit<MirrorCard, "paused" | "ends"> &
   Partial<Pick<MirrorCard, "paused">> & { readonly ends: readonly End[] };
 
@@ -26,6 +32,13 @@ export interface MirroredFile {
   readonly place: string;
   readonly file: string;
   readonly state: MirrorState;
+  /** How it stands, in the words of Tisty. */
+  readonly said: string;
+  readonly changedAt: string | null;
+  /** Whether what waits for a yes is what the file says, and not what the document does. */
+  readonly isComing: boolean;
+  /** Whether what is there is of an assistant, and no document of Tisty wrote it. */
+  readonly isTheirs: boolean;
   readonly waits?: Waits;
   /** The other documents that go to it. */
   readonly rivals?: readonly string[];
@@ -40,9 +53,12 @@ export interface Mirrored {
   /** The places the person took away, or has yet to choose here: nothing is written there, paused or not. */
   readonly unplaced: readonly Omit<Pause, "doc">[];
   readonly files: readonly MirroredFile[];
+  /** What the plugin keeps of its own, by the mirror that puts it there. */
+  readonly own: ReadonlyMap<string, MirrorState>;
+  readonly mirrors: readonly string[];
 }
 
-export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [] };
+export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [], own: new Map(), mirrors: [] };
 
 /** A file as every call takes it. */
 export interface FileAt {
@@ -50,6 +66,8 @@ export interface FileAt {
   readonly file: string;
 }
 
+/** What Tisty calls a file that was there before any document went to it. */
+const STRANGER = "stranger";
 const LEFT_TO_THEM: readonly MirrorState[] = ["waiting", "changed-outside", "changed-both", "blank"];
 
 const waitsIn = ({ review, ends }: Told, { state, review: own }: End): { readonly waits?: Waits } => {
@@ -71,11 +89,16 @@ export function keptIn(cards: readonly Told[]): Mirrored {
       const { place, file } = end.to;
       if (!of?.doc || !place || !file) return [];
       const rivals = end.rivals.flatMap(({ doc }) => doc ?? []);
-      const kept = { mirror, doc: of.doc, place, file, state: end.state };
+      const { state, said, changedAt, asks, why } = end;
+      const stands = { state, said, changedAt, isComing: asks === "in", isTheirs: why === STRANGER };
+      const kept = { mirror, doc: of.doc, place, file, ...stands };
       return [{ ...kept, ...waitsIn(card, end), ...(rivals.length > 0 && { rivals }) }];
     });
   });
-  if (cards.some((one) => one.paused === undefined)) return { isKept: true, pauses: null, unplaced, files };
+  const own = new Map(cards.flatMap(({ mirror, of, state }) => (of?.own ? [[mirror, state] as const] : [])));
+  const mirrors = [...new Set(cards.map(({ mirror }) => mirror))];
+  const kept = { isKept: true, unplaced, files, own, mirrors };
+  if (cards.some((one) => one.paused === undefined)) return { ...kept, pauses: null };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {
     for (const { of, place } of paused) {
@@ -83,7 +106,7 @@ export function keptIn(cards: readonly Told[]): Mirrored {
       if (!of || of.doc) all.set(JSON.stringify(pause), pause);
     }
   }
-  return { isKept: true, pauses: [...all.values()], unplaced, files };
+  return { ...kept, pauses: [...all.values()] };
 }
 
 const SHARED = "agents";
@@ -112,6 +135,10 @@ export interface Part {
   readonly mirror?: string;
   readonly place?: string;
 }
+
+/** The assistant what goes there is turned off with. */
+export const keeperOf = ({ mirror, place }: Omit<Pause, "doc">): string =>
+  Object.keys(IN_SHARED).find((agent) => IN_SHARED[agent].includes(mirror) && place === SHARED) ?? PLACES[place ?? ""] ?? "";
 
 /** All that is paused with an assistant, as Tisty takes it. */
 export const partsOf = (agent: string): readonly Part[] => [
@@ -170,12 +197,12 @@ export const holding = (docs: readonly string[], pauses: readonly Pause[]): read
   return [...all.filter((one) => one.place === null), ...all.filter((one) => one.place !== null)];
 };
 
-const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
+export const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
 
 // What Tisty says is off with no pause may only have been let go on a moment before, unless it has nowhere to go.
 const goesOn = (agent: string, { unplaced }: Mirrored): boolean => !unplaced.some((one) => isIn(agent, one));
 
-const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === null;
+export const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === null;
 
 /** The state with what is paused as the mirrors have it. */
 export function pausedIn(state: AgentsState, kept: Mirrored): AgentsState {

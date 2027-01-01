@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { MirrorAsked } from "tisty-api";
+import type { MirrorAsked, MirrorState } from "tisty-api";
 import { row } from "../samples.ts";
-import { leadOf, leadsFor, linksFor } from "../../src/core/links.ts";
+import { leadOf, leadsFor, linksFor, unledIn } from "../../src/core/links.ts";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 
 interface Kept {
@@ -73,6 +73,18 @@ describe("the lines Gemini reads its files through", () => {
   it("are kept for the files it has from its rules and its memory", () => {
     const rows = [named("tisty-memory.md"), named("style.md"), named("tisty-rules.md", "claude")];
     assert.deepEqual(leadsFor(rows), ["tisty-memory.md"]);
+  });
+
+  it("are kept for its rules for all, which it reads in no other way", () => {
+    const rows = [named("style.md", "global"), named("style.txt", "global"), named("more/style.md", "global")];
+    assert.deepEqual(leadsFor(rows), ["shared-style.md"]);
+  });
+
+  it("are told as lost only when Tisty put them there and they are gone", () => {
+    const lost = (state?: MirrorState, name = "style.md", level = "global") =>
+      unledIn({ kind: "rule", level, name }, new Map(state ? [[`gemini-line-shared-${name}`, state]] : []));
+    assert.deepEqual([lost("missing"), lost("changed-outside")], ["shared-style.md", "shared-style.md"]);
+    assert.deepEqual([lost(), lost("in-step"), lost("paused"), lost("missing", "style.md", "claude")], [null, null, null, null]);
   });
 
   it("go by a name of their own, whatever the file is called", () => {

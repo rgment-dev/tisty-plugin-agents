@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, FileCard, PlaceCard } from "tisty-api";
 import { filesIn, memoryFolders, offeredIn, onlyLeads, spotsIn, unreadIn } from "../../src/core/spots.ts";
-import { fileCard, folder, row } from "../samples.ts";
+import { cardFile, fileCard, folder, row } from "../samples.ts";
 
 const place = (name: string, over: Partial<PlaceCard> = {}): PlaceCard => ({
   place: name,
@@ -30,7 +30,7 @@ const offered = (
     spot,
     files: cards.filter(({ of }) => of.file === spot.at || of.file?.startsWith(`${spot.at}/`)),
   }));
-  const written = kept.map((file) => ({ mirror: "m", doc: "d", place: name, file, state: "in-step" }) as const);
+  const written = kept.map((file) => cardFile({ place: name, file }));
   return offeredIn(seen, rows, { files: written });
 };
 const namesOf = (...of: Parameters<typeof offered>) => offered(...of).flatMap(({ files }) => files.map(({ name }) => name));
