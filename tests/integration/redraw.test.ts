@@ -77,13 +77,17 @@ const chosen = (frame: Frame) =>
   });
 const plan = (frame: Frame) => frame.locator(".plan code").allTextContents();
 
+const [CLAUDES, SHARED] = [[".claude", ".agents"], [".agents", ".claude"]].map((all) =>
+  all.map((one) => onScreen(`~/${one}/skills/tidy`)),
+);
+
 async function changing(t: TestContext) {
   const one = await card(t, { shown: skillDoc() });
   await tabTo(one.frame, "Change");
   await one.frame.page().keyboard.press("Enter");
   await one.frame.page().keyboard.press("Tab");
   await one.frame.page().keyboard.press("ArrowDown");
-  await becomes(() => plan(one.frame), [onScreen("~/claude")]);
+  await becomes(() => plan(one.frame), CLAUDES);
   return one;
 }
 
@@ -93,10 +97,10 @@ describe("told again while the person is in it", () => {
     const { frame } = one;
     await toldAgain(one, skillDoc);
     assert.match(await chosen(frame), /^Only Claude Code/);
-    assert.deepEqual(await plan(frame), [onScreen("~/claude")]);
+    assert.deepEqual(await plan(frame), CLAUDES);
     await frame.page().keyboard.press("ArrowDown");
     assert.match(await chosen(frame), /^Only the shared folder/);
-    await becomes(() => plan(frame), [onScreen("~/shared")]);
+    await becomes(() => plan(frame), SHARED);
     await toldAgain(one, skillDoc);
     assert.match(await chosen(frame), /^Only the shared folder/);
   });
@@ -108,7 +112,7 @@ describe("told again while the person is in it", () => {
     assert.ok((await chosen(frame)).startsWith(es.skillWhomClaude), await chosen(frame));
     assert.equal(await radio(frame, es.skillWhomClaude).isChecked(), true);
     assert.equal(await button(frame, es.skillSave).isDisabled(), false);
-    assert.deepEqual(await plan(frame), [onScreen("~/claude")]);
+    assert.deepEqual(await plan(frame), CLAUDES);
   });
 
   it("keeps the focus on a link, and Enter still works", async (t) => {

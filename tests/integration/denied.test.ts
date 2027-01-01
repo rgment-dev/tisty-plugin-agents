@@ -17,6 +17,7 @@ import {
   opens,
   outside,
   place,
+  places,
   quiet,
   says,
   skillBody,
@@ -179,10 +180,10 @@ describe("what Tisty refuses on the card", () => {
     const { mine, frame, press } = await card(
       t,
       { shown: skillDoc() },
-      { answers: { "agents.planSkill": no } },
+      { answers: { "places.list": no } },
     );
     await press("Change");
-    await refused(mine, "agents.planSkill");
+    await refused(mine, "places.list");
     assert.equal(await offered(frame, "Save"), true);
     assert.equal(await count(frame, ".plan"), 0);
     assert.ok(!(await text(frame)).includes("Written: a new copy"));
@@ -305,8 +306,8 @@ describe("what was refused before", () => {
     });
 
   it("is no longer said once they try again", async (t) => {
-    const planned = () => ({ items: [], next: null });
-    const answers = { "agents.planSkill": onceNo(planned), "card.copyPath": no };
+    const planned = () => places();
+    const answers = { "places.list": onceNo(planned), "card.copyPath": no };
     const shown = skillDoc({ level: "shared" });
     const { frame, press } = await card(t, { shown }, { answers });
     const refusals = () => frame.locator("p.trouble").count();

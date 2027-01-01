@@ -1,4 +1,4 @@
-import type { AgentRow, MirrorAsked, MirrorTo } from "tisty-api";
+import type { AgentRow, AgentWhom, MirrorAsked, MirrorTo } from "tisty-api";
 import { HERE } from "./founded.ts";
 
 /** Those whose files come back to Tisty too, or only what Tisty writes. */
@@ -71,6 +71,15 @@ export const linksFor = (places: ReadonlySet<string>, way: Ways): readonly Mirro
   Object.entries(LINKS)
     .filter(([, [, files]]) => files.some(({ place }) => places.has(place)))
     .map(([mirror]) => linkOf(mirror, way));
+
+const SKILLS_OF: Readonly<Record<AgentWhom, string>> = {
+  global: "all-skills",
+  claude: "claude-skills",
+  shared: "codex-skills",
+};
+
+/** The places a skill goes to, by whom it is for. */
+export const skillPlaces = (to: AgentWhom): readonly string[] => LINKS[SKILLS_OF[to]][1].map(({ place }) => place);
 
 const LED = ["tisty-rules.md", "tisty-memory.md"];
 

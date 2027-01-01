@@ -9,6 +9,7 @@ import {
   called,
   card,
   doc,
+  gave,
   hookDoc,
   quiet,
   row,
@@ -77,23 +78,18 @@ describe("each permission the person may take away", () => {
         [
           row("style", { label: "Style" }),
           skillRow("tidy", { everyone: false }),
+          skillRow("sweep", { level: "shared" }),
         ],
         [paper("style", "all"), paper("tidy", "home")],
       ),
       "activity.get": activityBy(() => skillActivity(0)),
-      "agents.getReaders": {
-        readers: [
-          { id: "cline", name: "Cline", said: "unasked" as const, folder: "{home}/.cline", clashes: [] },
-        ],
-        short: [{ id: "tidy", name: "tidy", left: false, readers: [] }],
-      },
+      ...gave("claude"),
     };
     const links = async (without: readonly string[]) => {
       const { mine, frame } = await folderPage(t, answers, { without });
       const named = frame.locator(".papers button, .idle button, .short .link, .files-waiting .link");
       const said = await text(frame);
-      for (const one of ["Style", "tidy"]) assert.ok(said.includes(one), one);
-      assert.equal(said.includes("Cline"), !without.includes("ui.open"));
+      for (const one of ["Style", "tidy", "sweep"]) assert.ok(said.includes(one), one);
       for (const one of await named.all()) await one.click();
       await quiet(mine);
       return [await named.count(), sent(mine, "ui.open").length];

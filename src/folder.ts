@@ -3,11 +3,11 @@ import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
-import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/folder.ts";
+import { bringHook, hooksFound, readAwaited, readFolder } from "./api/folder.ts";
 import { leaveShort, makeHook, makeSkill, moveSkills } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { keepInStep, runSync, setSync } from "./api/places.ts";
+import { keepInStep, runSync, setSync, skillCopies } from "./api/places.ts";
 import { openProposed } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
@@ -86,7 +86,7 @@ const NEEDS: Partial<Record<Asks, Used>> = {
 
 async function planOf(name: string, to: AgentWhom): Promise<Plan> {
   try {
-    return { folders: await planFor(name, to), unseen: null };
+    return { folders: await skillCopies(name, to), unseen: null };
   } catch (why) {
     return { folders: [], unseen: said(why) };
   }

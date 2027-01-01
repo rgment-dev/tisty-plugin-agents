@@ -1,8 +1,9 @@
-import type { AgentDoc, AgentRow, Answer, PlaceCard } from "tisty-api";
+import type { AgentDoc, AgentRow, AgentWhom, Answer, PlaceCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { besideNew } from "../core/folder.ts";
 import { leadOf, leadsFor, linksFor } from "../core/links.ts";
 import type { Mirrored } from "../core/mirrors.ts";
+import { copiesOfSkill, type SkillCopy } from "../core/skill-copies.ts";
 import { wholeSkill } from "../core/skill-folders.ts";
 import { ended } from "../core/settling.ts";
 import { SYNCED_PLACES } from "../core/suggested.ts";
@@ -16,6 +17,10 @@ type Has = (permission: string) => boolean;
 /** The folders the person gave the plugin. */
 export const placesGiven = async (): Promise<readonly PlaceCard[]> =>
   (await call("places.list", {})).items;
+
+/** What would change in each folder if a skill were for someone else, or were made for them. */
+export const skillCopies = async (name: string, to: AgentWhom, from?: AgentWhom): Promise<readonly SkillCopy[]> =>
+  copiesOfSkill(await placesGiven(), name, to, from);
 
 const ledHere = async (): Promise<readonly string[]> => {
   const [state, rows, folders] = await Promise.all([agentsState(), agentRows(), foldersHeld()]);

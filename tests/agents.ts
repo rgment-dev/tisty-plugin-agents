@@ -89,13 +89,18 @@ export const readOf = (text: string): DocRead => ({
 export const given = (name: string): PlaceCard => ({
   place: name,
   kind: "folder",
-  title: name,
+  title: `.${name}`,
   state: "ready",
   uses: ["out", "obeyed", "in"],
   distro: null,
   once: false,
   suggested: `{home}/.${name}`,
 });
+
+export const places = (...names: readonly string[]) => ({ items: names.map(given), next: null });
+
+/** The folders given before. */
+export const gave = (...names: readonly string[]) => ({ "places.list": places(...names) });
 
 /** A person who gives those folders, and no other. */
 export const gives = (...names: readonly string[]): Answers => ({
@@ -137,10 +142,7 @@ export const answersOf = (world: World): Answers => {
     "history.get": ({ of }) => ({ of, text: "the whole file", print: "p", next: null, veiled: 0 }),
     "history.restore": () => ({ ...done(), things: [], print: null, review: null }),
     "reviews.open": () => ({ ...done(), things: [] }),
-    "agents.planSkill": ({ to }) => ({
-      items: [{ folder: `{home}/${to}`, readers: ["Claude Code"], change: "add" }],
-      next: null,
-    }),
+    ...gave("claude", "codex", "agents"),
     "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
     "mirror.pause": () => settled(world.answer),
     "mirror.drop": () => settled(world.answer),

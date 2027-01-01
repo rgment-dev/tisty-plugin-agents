@@ -7,12 +7,12 @@ import type {
   HookAgent,
   HookLook,
   ReviewCard,
-  SkillFolder,
 } from "tisty-api";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto, NotCopied } from "./founded.ts";
 import type { Figures } from "./hook-figures.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
+import type { SkillCopy } from "./skill-copies.ts";
 import type { SkillUse } from "./skill-use.ts";
 
 export interface Hooked {
@@ -81,7 +81,7 @@ export interface Compared extends Differing {
 
 /** What would change in each folder if a skill were for someone else. */
 export interface Plan {
-  readonly folders: readonly SkillFolder[];
+  readonly folders: readonly SkillCopy[];
   /** Why it could not be known, or null. */
   readonly unseen: string | null;
 }

@@ -23,7 +23,6 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   memoriesWaiting: [],
   filesNew: 0,
   short: [],
-  unasked: [],
   idle: [],
   hookAgents: [],
   kept: null,

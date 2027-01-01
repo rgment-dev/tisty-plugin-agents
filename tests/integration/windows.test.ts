@@ -2,20 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { Answers } from "../../sdk/simulated.mjs";
-import { becomes, called, count, offered, quiet, radio, says, sent, UNASKED } from "../agents.ts";
+import { becomes, called, count, gave, offered, onScreen, places, quiet, radio, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
 import { CHECKED, folderPage } from "../folder.ts";
 
-const WRITTEN = { folder: "{home}/tidy", readers: ["Codex"], change: "add" };
-
 type Page = Awaited<ReturnType<typeof folderPage>>;
 
+const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 const field = (frame: Frame, at: number) => frame.locator("dialog input[type=text]").nth(at);
 const open = (frame: Frame) => count(frame, "dialog[open]");
 const title = (frame: Frame) => frame.locator("dialog h2").allTextContents();
 
 async function skillWindow(t: Parameters<typeof folderPage>[0], answers = {}) {
-  const page = await folderPage(t, answers);
+  const page = await folderPage(t, { ...gave("claude"), ...answers });
   await page.press("New skill");
   const { frame, inside } = page;
   return { ...page, name: field(frame, 0), about: field(frame, 1), make: inside("Create skill") };
@@ -53,10 +52,10 @@ describe("a page opened at one of its windows", () => {
 
 describe("the window of a new skill", () => {
   it("opens over the page, with what it would write", async (t) => {
-    const { mine, frame, make } = await skillWindow(t);
+    const { frame, make } = await skillWindow(t);
     assert.deepEqual(await title(frame), ["New skill"]);
     await says(frame, "For all your computers.");
-    assert.deepEqual(sent(mine, "agents.planSkill"), [{ name: "skill", to: "global" }]);
+    await becomes(() => texts(frame, ".plan code"), [onScreen("~/.claude/skills/skill")]);
     assert.equal(await make.isDisabled(), true);
   });
 
@@ -80,10 +79,7 @@ describe("the window of a new skill", () => {
     const card = await skillWindow(t);
     await card.name.fill("sweep");
     await radio(card.frame, "Only Claude Code").click();
-    await becomes(
-      () => sent(card.mine, "agents.planSkill").at(-1),
-      { name: "sweep", to: "claude" },
-    );
+    await becomes(() => texts(card.frame, ".plan code"), [onScreen("~/.claude/skills/sweep")]);
     await card.about.fill("Sweeps up");
     await card.make.click();
     await quiet(card.mine);
@@ -123,21 +119,20 @@ describe("the window of a new skill", () => {
   });
 
   it("says what it would write could not be known", async (t) => {
-    const card = await skillWindow(t, { "agents.planSkill": no });
-    assert.equal(called(card.mine, "agents.planSkill")[0]?.refused, "denied");
+    const card = await skillWindow(t, { "places.list": no });
+    assert.equal(called(card.mine, "places.list").at(-1)?.refused, "denied");
     await alerted(card.frame, "dialog");
   });
 
   it("asks again what it would write when they try again", async (t) => {
     let shut = true;
     const { mine, frame, inside } = await skillWindow(t, {
-      "agents.planSkill": () => (shut ? no() : { items: [WRITTEN], next: null }),
+      "places.list": () => (shut ? no() : places("claude")),
     });
     await alerted(frame, "dialog");
     shut = false;
     await inside("Try again").click();
     await quiet(mine);
-    assert.equal(called(mine, "agents.planSkill").length, 2);
     assert.equal(await count(frame, "dialog [role=alert]"), 0);
     assert.equal(await count(frame, ".plan li"), 1);
   });
@@ -166,9 +161,7 @@ describe("the window of a new skill", () => {
   });
 
   it("stays as it is, with what it would write, when Tisty opens it again", async (t) => {
-    const { mine, frame, name, askedToOpen } = await skillWindow(t, {
-      "agents.planSkill": { items: [WRITTEN], next: null },
-    });
+    const { mine, frame, name, askedToOpen } = await skillWindow(t);
     await name.fill("sweep");
     await quiet(mine);
     await askedToOpen("skill");

@@ -12,12 +12,11 @@ import type {
   HookListed,
   PlaceCard,
   ReviewCard,
-  SkillReader,
-  SkillShort,
 } from "tisty-api";
 import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
 import { isOfAssistants } from "./proposed.ts";
+import { type ShortSkill, shortOfClaude } from "./skill-copies.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
 import type { Trigger } from "./trigger.ts";
@@ -57,9 +56,7 @@ export interface FolderRead {
   /** The folders whose memories have not been brought. */
   readonly memoriesWaiting: readonly string[];
   /** The skills for all that some assistant does not get, but for the ones the person left so. */
-  readonly short: readonly SkillShort[];
-  /** Who has a folder of skills of its own, and gets none of the ones for all until the person says so. */
-  readonly unasked: readonly SkillReader[];
+  readonly short: readonly ShortSkill[];
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
   readonly idle: readonly AgentRow[];
   readonly hookAgents: readonly HookAgent[];
@@ -72,9 +69,6 @@ export interface FolderRead {
 /** Whether the folder of some assistant was not given yet. */
 export const lacksAny = (places: readonly PlaceCard[]): boolean =>
   SYNCED_PLACES.some(({ place }) => !places.some((one) => one.place === place));
-
-export const stillShort = (all: readonly SkillShort[], left: ReadonlySet<string>): readonly SkillShort[] =>
-  all.filter((one) => !one.left && !left.has(one.id));
 
 export type Stage = "unbrought" | "brought" | "syncs";
 
@@ -138,6 +132,12 @@ const heldHere = ({ state: { folder: root, home }, docs, folders: all }: Omit<He
   const folders = new Map(all.map((one) => [one.id, one]));
   return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
 };
+
+/** The skills for all that Claude does not get, but for the ones the person left so. Before the first yes there is nothing to get. */
+export const shortIn = (read: Held, places: readonly PlaceCard[], left: ReadonlySet<string>): readonly ShortSkill[] =>
+  read.state.consented
+    ? shortOfClaude([...besideNew(read, true), ...besideNew(read, false)], places).filter(({ id }) => !left.has(id))
+    : [];
 
 /** What a new one for all, or for this computer alone, is told apart from by its name. */
 export function besideNew(read: Held, everyone: boolean): readonly AgentRow[] {

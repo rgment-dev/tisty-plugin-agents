@@ -1,6 +1,5 @@
 import { describe, it, type TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { TistyMethods } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
   becomes,
@@ -10,6 +9,7 @@ import {
   focused,
   hookDoc,
   hookLook,
+  places,
   quiet,
   skillDoc,
   worldOf,
@@ -33,12 +33,6 @@ function flaky<T>(good: T) {
   return { answer, settle };
 }
 
-type Planned = TistyMethods["agents.planSkill"]["value"];
-const planned: Planned = {
-  items: [{ folder: "{home}/all", readers: ["Claude Code"], change: "add" }],
-  next: null,
-};
-
 const PLACES = [
   [
     "a first reading",
@@ -60,9 +54,9 @@ const PLACES = [
   [
     "the plan of a skill",
     async (t: TestContext) => {
-      const { answer, settle } = flaky(planned);
+      const { answer, settle } = flaky(places("claude"));
       const shown = skillDoc({ level: "shared" });
-      const one = await card(t, { shown }, { answers: { "agents.planSkill": answer } });
+      const one = await card(t, { shown }, { answers: { "places.list": answer } });
       await one.press("Give it to all");
       return { ...one, settle };
     },

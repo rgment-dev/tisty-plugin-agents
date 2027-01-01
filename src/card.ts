@@ -13,7 +13,7 @@ import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/f
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { leadTo, setHere as goHere, setSync } from "./api/places.ts";
+import { leadTo, setHere as goHere, setSync, skillCopies } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
@@ -86,7 +86,7 @@ async function compare(id: string, waits: Waits): Promise<Compared> {
 
 async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Plan> {
   try {
-    return { folders: await agents.planOf(name, to, from), unseen: null };
+    return { folders: await skillCopies(name, to, from), unseen: null };
   } catch (why) {
     return { folders: [], unseen: said(why) };
   }

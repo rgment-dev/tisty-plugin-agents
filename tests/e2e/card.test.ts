@@ -71,10 +71,6 @@ test("a file changed outside is seen, compared and overwritten, and the card say
 test("a skill of the shared folder is given to all and shows its new folders", async (t) => {
   const own = skillDoc({ level: "shared", places: [shared()] });
   const given = (world: World) => ({
-    "agents.planSkill": () => ({
-      items: [{ folder: FOLDER, readers: ["Claude Code"], change: "add" as const }],
-      next: null,
-    }),
     "docs.setFields": () => {
       world.shown = skillDoc({ places: [inClaude({ kind: "synced" }), shared()] });
       return settled();

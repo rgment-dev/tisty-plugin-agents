@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { TistyMethods } from "tisty-api";
 import { lookIn, type Mine, refuses } from "../../sdk/simulated.mjs";
 import { es } from "../../src/words/es.ts";
 import {
@@ -17,6 +16,7 @@ import {
   offered,
   onScreen,
   outside,
+  places,
   quiet,
   radio,
   readOf,
@@ -98,16 +98,13 @@ describe("a hook of which it cannot be read how it stands", () => {
   });
 });
 
-type Planned = TistyMethods["agents.planSkill"]["value"];
-const planned: Planned = {
-  items: [{ folder: "{home}/all", readers: ["Claude Code"], change: "add" }],
-  next: null,
-};
+type Planned = ReturnType<typeof places>;
+const planned = places("agents");
 
 describe("what a change of whom a skill is for would write", () => {
   it("is asked again when it could not be known, and only then can be saved", async (t) => {
     let broken = true;
-    const answers = { "agents.planSkill": () => (broken ? failed() : planned) };
+    const answers = { "places.list": () => (broken ? failed() : planned) };
     const shown = skillDoc({ level: "shared" });
     const { mine, frame, press } = await card(t, { shown }, { answers });
     await press("Give it to all");
@@ -116,11 +113,10 @@ describe("what a change of whom a skill is for would write", () => {
 
     broken = false;
     await press("Try again");
-    await says(frame, onScreen("~/all"));
+    await says(frame, onScreen("~/.agents/skills/tidy"));
     assert.deepEqual(await alerts(frame), []);
     assert.equal(await button(frame, "Save").isDisabled(), false);
-    const choice = { name: "tidy", from: "shared", to: "global" };
-    assert.deepEqual(sent(mine, "agents.planSkill"), [choice, choice]);
+    assert.equal(sent(mine, "places.list").length, 2);
   });
 
   it("cannot be saved before it first arrives", async (t) => {
@@ -128,7 +124,7 @@ describe("what a change of whom a skill is for would write", () => {
     const pending = new Promise<Planned>((done) => {
       arrive = () => done(planned);
     });
-    const answers = { "agents.planSkill": () => pending };
+    const answers = { "places.list": () => pending };
     const shown = skillDoc({ level: "shared" });
     const { frame, press } = await card(t, { shown }, { answers });
     await press("Give it to all");
@@ -144,11 +140,10 @@ describe("a choice whose plan is slow to come", () => {
     let arrive = () => {};
     const slow = new Promise<Planned>((done) => {
       arrive = () =>
-        done({ ...planned, items: [{ ...planned.items[0], folder: "{home}/claude" }] });
+        done(places("claude"));
     });
-    const answers = {
-      "agents.planSkill": ({ to }: { to: string }) => (to === "claude" ? slow : planned),
-    };
+    let isSlow = false;
+    const answers = { "places.list": () => (isSlow ? slow : planned) };
     const { mine, frame, press } = await card(
       t,
       { shown: skillDoc({ level: "shared" }) },
@@ -156,11 +151,12 @@ describe("a choice whose plan is slow to come", () => {
     );
     await press("Give it to all");
     assert.equal(await button(frame, "Save").isDisabled(), false);
+    isSlow = true;
     await radio(frame, "Only Claude Code").click();
-    await becomes(() => sent(mine, "agents.planSkill").length, 2);
+    await becomes(() => sent(mine, "places.list").length, 2);
     assert.equal(await button(frame, "Save").isDisabled(), true);
     arrive();
-    await says(frame, onScreen("~/claude"));
+    await says(frame, onScreen("~/.claude/skills/tidy"));
     await becomes(() => button(frame, "Save").isDisabled(), false);
   });
 });
@@ -183,12 +179,12 @@ describe("drawn again", () => {
   ] as const)
     it(`asks neither how a file differs nor what would be written, once ${how}`, async (t) => {
       const shown = skillDoc({ places: [outside({ folder: "{home}/.claude/skills" })] });
-      const answers = { "agents.planSkill": answer };
+      const answers = { "places.list": answer };
       const { mine, frame, press } = await card(t, { shown, lines: changed }, { answers });
       await press("Change");
       const asks = () => [
         sent(mine, "history.compare").length,
-        sent(mine, "agents.planSkill").length,
+        sent(mine, "places.list").length,
       ];
       assert.deepEqual(asks(), [1, 1]);
       await drawnAgain(mine, frame);

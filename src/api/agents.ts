@@ -1,5 +1,4 @@
 import type {
-  AgentWhom,
   HookEntry,
   TistyMethods,
 } from "tisty-api";
@@ -11,8 +10,6 @@ export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 export const agentsState = () => call("agents.check", {});
 export const agentRows = async () => (await call("agents.list", {})).items;
 export const agentDoc = (id: string) => call("agents.get", { id });
-export const planOf = async (name: string, to: AgentWhom, from: AgentWhom) =>
-  (await call("agents.planSkill", { name, from, to })).items;
 
 export const hooksHeld = async (): Promise<readonly AgentHook[]> => {
   const { items } = await call("agents.listHooks", { kind: "tisty" });

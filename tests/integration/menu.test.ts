@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { activityBy, becomes, called, doc, folder, row, sent, skillActivity, state } from "../agents.ts";
+import { activityBy, becomes, called, doc, folder, gave, row, sent, skillActivity, state } from "../agents.ts";
 import { mirroredOf } from "../mirrored.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
@@ -98,19 +98,18 @@ const waits = {
   "agents.list": {
     items: [
       row("tidy", { kind: "skill", name: "tidy/SKILL.md", skill: "tidy", level: "shared" }),
+      row("old", { kind: "skill", name: "old/SKILL.md", skill: "old", level: "shared" }),
       row("first", { kind: "skill", name: "plan/SKILL.md", skill: "plan", everyone: false }),
     ],
     next: null,
   },
   "activity.get": activityBy(() => skillActivity(0)),
   "agents.getWaiting": { files: null, fresh: 0, memories: ["claude"] },
-  "agents.getReaders": {
-    readers: [],
-    short: [
-      { id: "tidy", name: "tidy", left: false, readers: [] },
-      { id: "old", name: "old", left: true, readers: [] },
-    ],
-  },
+  ...gave("claude"),
+  "store.getAll": ({ key = "" }: { key?: string }) => ({
+    items: key === "left-short" ? [{ key, of: { doc: "old" }, value: true, synced: false }] : [],
+    next: null,
+  }),
   "docs.listFolders": {
     items: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
     next: null,
@@ -142,7 +141,7 @@ describe("the rows that lead somewhere", () => {
         ...waits,
         "activity.get": no,
         "agents.getWaiting": no,
-        "agents.getReaders": no,
+        "places.list": no,
       },
     });
     assert.equal(shown(shut.mine), 1);
