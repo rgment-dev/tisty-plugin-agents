@@ -11,7 +11,6 @@ import {
   stageOf,
 } from "../../src/core/folder.ts";
 import { isUnused } from "../../src/core/skill-use.ts";
-import { proposed } from "../answered.ts";
 import { doc, docCard, folder, place, row, quietActivity, skillActivity, state } from "../samples.ts";
 
 const read = (over: Partial<FolderRead> = {}): FolderRead => ({
@@ -19,8 +18,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   rows: [],
   folders: [folder("root", null, "AGENTS"), folder("all", "root", "Global")],
   docs: [],
-  drafts: [],
-  reviews: [],
+  proposals: [],
   filesWaiting: 0,
   memoriesWaiting: [],
   filesNew: 0,
@@ -90,7 +88,7 @@ describe("what waits for the person in a document", () => {
 
   it("is told by every reason it has", () => {
     const places = [place({ state: { kind: "both" } })];
-    const found = awaitingIn("a", doc({ places, here: "approved-waiting", proposal: proposed() }));
+    const found = awaitingIn("a", doc({ places, here: "approved-waiting" }), true);
     assert.deepEqual(found?.whys, ["outside", "approve", "apply"]);
   });
 

@@ -1,6 +1,5 @@
 import type {
   AgentDoc,
-  AgentDraft,
   AgentFound,
   AgentKind,
   AgentPlace,
@@ -17,6 +16,7 @@ import type {
 } from "tisty-api";
 import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
+import { isOfAssistants } from "./proposed.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import type { Trigger } from "./trigger.ts";
 
@@ -45,10 +45,9 @@ export interface FolderRead {
   readonly rows: readonly AgentRow[];
   readonly folders: readonly FolderCard[];
   readonly docs: readonly DocCard[];
-  readonly drafts: readonly AgentDraft[];
-  readonly draftsFailed?: unknown;
-  /** All that waits to be made, as Tisty names it to open where the person decides. Empty when it could not be read. */
-  readonly reviews: readonly ReviewCard[];
+  /** What the assistants propose, to change or to make, as Tisty names it to open where the person decides. */
+  readonly proposals: readonly ReviewCard[];
+  readonly proposalsFailed?: unknown;
   /** How many files of the assistants could still be brought. */
   readonly filesWaiting: number;
   /** How many of them came since the person last looked. */
@@ -178,14 +177,23 @@ export interface Awaited {
   readonly isWhole: boolean;
 }
 
+/** The documents the assistants propose to change. */
+export const changesIn = (proposals: readonly ReviewCard[]): ReadonlySet<string> =>
+  new Set(proposals.flatMap(({ kind, of }) => (kind === "change" && of?.doc ? [of.doc] : [])));
+
+/** What they ask to make. */
+export const draftsIn = (proposals: readonly ReviewCard[]): readonly ReviewCard[] =>
+  proposals.filter((one) => one.kind === "new" && isOfAssistants(one));
+
 export function awaitingIn(
   id: string,
-  { label, places, here, proposal, level }: AgentDoc,
+  { label, places, here, level }: AgentDoc,
+  isProposed = false,
 ): Awaiting | null {
   const changed = places.filter(touched);
   const found = new Set<Why | undefined>([
     changed.length > 0 ? "outside" : undefined,
-    proposal ? "approve" : undefined,
+    isProposed ? "approve" : undefined,
     WAITS_HERE[here],
   ]);
   const whys = WHYS.filter((one) => found.has(one));

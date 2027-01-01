@@ -317,7 +317,7 @@ function syncsRow({ act }: With) {
     const { doc } = read;
     const mine = rights.spread ? pausable(doc) : [];
     return row(
-      { label: words.t("agentFileSyncs"), value: syncsOf(doc, words) },
+      { label: words.t("agentFileSyncs"), value: syncsOf(read, words) },
       ...turns(mine, now),
     );
   };

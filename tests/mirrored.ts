@@ -22,7 +22,8 @@ const STANDS: Partial<Record<AgentPlace["state"]["kind"], MirrorState>> = {
 };
 const LEFT: readonly MirrorState[] = ["waiting", "changed-outside", "changed-both", "missing"];
 
-const standsOf = ({ state, theirs }: AgentPlace): MirrorState => {
+const standsOf = ({ state, theirs }: AgentPlace, { here }: AgentDoc): MirrorState => {
+  if (here === "not-agreed") return "waiting";
   if (state.kind === "outside" && state.gone) return "missing";
   return theirs && !theirs.kept ? "waiting" : (STANDS[state.kind] ?? "cannot");
 };
@@ -40,7 +41,7 @@ export const clashOf = (path: string): string => `clash:${path}`;
 export const mirroredOf = (shown: AgentDoc | null, id = DOC): readonly MirrorCard[] =>
   (shown?.places ?? []).map((one, at) => {
     const to = fileOf(one);
-    const state = standsOf(one);
+    const state = standsOf(one, shown as AgentDoc);
     const review = LEFT.includes(state) ? clashOf(one.path) : null;
     const end = { to, part: null, state, review, against: null, rivals: [], changedAt: null, said: "", stopped: null };
     return {

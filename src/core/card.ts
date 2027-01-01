@@ -1,9 +1,9 @@
 import type {
-  AgentChanges,
   AgentDoc,
   AgentLine,
   AgentRow,
   CardChangedArgs,
+  FieldsRead,
   HookAgent,
   HookLook,
   ReviewCard,
@@ -21,24 +21,34 @@ export interface Hooked {
   readonly figures: Figures | null;
 }
 
-/** Whether what is proposed there is told and settled as any other change that waits. A yes to a hook also registers it, which only the calls of its own do. */
-export const isReviewed = ({ proposal, kind }: AgentDoc): boolean => proposal !== null && kind !== "hook";
+/** Whether an assistant may propose a change to it: a memory it writes by itself. */
+export const isProposable = ({ kind }: AgentDoc): boolean => kind !== "memory";
 
 export interface CardRead {
   readonly doc: AgentDoc;
   /** Null when it could not be read, and why in `bodyFailed`: the rest of the card stands without it. */
   readonly body: string | null;
   readonly bodyFailed?: unknown;
+  /** What its header says, or null when Tisty cannot read it. */
+  readonly fields?: FieldsRead | null;
   readonly use?: SkillUse;
   /** Whether how much it is used is missing because the person does not allow it. */
   readonly figuresDenied?: boolean;
   readonly hook?: Hooked;
   readonly hookFailed?: unknown;
-  /** The words that wait for the person, or null when none do or they could not be read. */
-  readonly changes?: AgentChanges | null;
-  readonly changesFailed?: unknown;
   /** What an assistant proposes, as Tisty names it to open where the person decides. */
-  readonly review?: ReviewCard;
+  readonly proposed?: ReviewCard;
+  readonly proposedFailed?: unknown;
+  /** How that differs from what the document says now. */
+  readonly proposedWords?: Differing;
+  /** What opens where the person approves what the document says now, where a file waits for that. */
+  readonly unagreed?: Waits;
+  /** How that differs from what they last approved. */
+  readonly unagreedWords?: Differing;
+  /** Why one of those two could not be compared. */
+  readonly wordsFailed?: unknown;
+  /** What its `agent` field would say by the folder it is in, when it says another computer. */
+  readonly byFolder?: readonly string[] | null;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
   readonly copies: FileCopies;
@@ -52,8 +62,8 @@ export interface CardRead {
   readonly hookAgents?: readonly HookAgent[];
 }
 
-/** How a file differs from what Tisty has of it. */
-export interface Compared {
+/** How one thing differs from another. */
+export interface Differing {
   readonly lines: readonly AgentLine[];
   /** Whether there are more lines than the ones compared. */
   readonly cut: boolean;
@@ -61,6 +71,10 @@ export interface Compared {
   readonly endings: boolean;
   /** How many passwords or keys are covered in it, whose change is not told. */
   readonly veiled: number;
+}
+
+/** How a file differs from what Tisty has of it. */
+export interface Compared extends Differing {
   /** Why it could not be compared, or null. */
   readonly unseen: string | null;
 }
@@ -89,10 +103,11 @@ export interface Rights {
   /** Whether it may tell the copies kept of a file, and put one back. */
   readonly copies: boolean;
   readonly goBack: boolean;
-  /** Whether it may settle what only the calls of the assistants do: a hook, words not approved, a folder apart. */
-  readonly settle: boolean;
-  readonly seesSettling: boolean;
-  /** Whether it may tell what is proposed to a rule or a skill, and open it to be settled. */
+  /** Whether it may read what those files say. */
+  readonly files: boolean;
+  /** Whether it may change what the header of the document says. */
+  readonly organize: boolean;
+  /** Whether it may tell what is proposed to a document, and open it to be settled. */
   readonly review: boolean;
   readonly decide: boolean;
   readonly copy: boolean;
@@ -102,7 +117,6 @@ export interface Rights {
     readonly see: boolean;
     readonly copies: boolean;
     readonly review: boolean;
-    readonly settle: boolean;
     readonly hooks: boolean;
     readonly figures: boolean;
   };
@@ -128,8 +142,8 @@ export const rightsOf = (
   see: has("reviews.read") && has("mirror.in"),
   copies: has("history.read"),
   goBack: !locked && may("history.restore"),
-  settle: !locked && has("agents.resolve"),
-  seesSettling: has("agents.resolve"),
+  files: has("mirror.in"),
+  organize: !locked && may("docs.organize"),
   review: has("reviews.read"),
   decide: !locked && has("reviews.read"),
   copy: may("ui.copy"),
@@ -138,7 +152,6 @@ export const rightsOf = (
     see: asks("reviews.read"),
     copies: asks("history.read"),
     review: asks("reviews.read"),
-    settle: asks("agents.resolve"),
     hooks: asks("agents.hooks"),
     figures: asks("activity.read"),
   },

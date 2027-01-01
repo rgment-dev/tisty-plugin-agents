@@ -1,4 +1,4 @@
-import type { DocCard, FolderCard } from "tisty-api";
+import type { DocCard, DocRead, FolderCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 
 const PAGES_AT_MOST = 20;
@@ -22,8 +22,12 @@ export const foldersHeld = async (): Promise<readonly FolderCard[]> =>
 export const docsIn = async (folder: string): Promise<DocCard[]> =>
   (await pages((after) => call("docs.list", { folder, ...after }))).flatMap((one) => one.items);
 
-export const textOf = async (id: string): Promise<string> =>
-  (await pages((after) => call("docs.get", { id, ...after }))).map((one) => one.body.text).join("");
+/** All a document says, with its header told apart and where it is. */
+export async function wordsIn(id: string): Promise<Pick<DocRead, "fields" | "folder"> & { readonly body: string }> {
+  const all = await pages((after) => call("docs.get", { id, ...after }));
+  const [{ fields, folder }] = all;
+  return { fields, folder, body: all.map((one) => one.body.text).join("") };
+}
 
 /** Opens the page of the folder, at one of the names in `opens` of the manifest. */
 export const openPage = (at: string) => call("ui.open", { kind: "page", id: at });

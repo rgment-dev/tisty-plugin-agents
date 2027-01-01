@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
+import type { AgentDoc, FolderCard } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
   asked,
@@ -9,7 +9,10 @@ import {
   count,
   DOC,
   doc,
+  folder,
   says,
+  sent,
+  type World,
 } from "../agents.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
@@ -79,7 +82,7 @@ describe("what keeps this computer from writing a document", () => {
     ["is another computer's memory", { here: "other-memory" }, "Another computer's agent", []],
     ["is another computer's", { here: "other-computer" }, "It belongs to another", []],
     ["names an unknown agent", { here: "newer" }, "this Tisty does not know", []],
-    ["says two computers", { here: "apart" }, "its text says another's", ["Go by its folder"]],
+    ["says two computers", { here: "apart" }, "its text says another's", []],
   ];
 
   for (const [how, over, said, buttons] of cases)
@@ -93,9 +96,44 @@ describe("what keeps this computer from writing a document", () => {
 
   for (const here of ["applied", "away", "not-agreed", "hook-waiting"] as const)
     it(`is not told of one ${here}`, async (t) => {
-      const { frame } = await card(t, { shown: doc({ here }) }, { without: ["agents.resolve"] });
+      const { frame } = await card(t, { shown: doc({ here }) });
       assert.equal(await count(frame, ".here"), 0);
     });
+
+  const inFolder = (computer: FolderCard["computer"]): Partial<World> => ({
+    shown: doc({ here: "apart", print: "p-doc", places: [] }),
+    held: { folder: "inner", fields: { agent: ["claude/rule/style.md", "on-b2"] } },
+    folders: [{ ...folder("home", "root", "Home"), computer }, folder("inner", "home", "Claude")],
+  });
+  const SETTLE = "Go by its folder";
+
+  for (const [computer, agent] of [
+    ["this", ["claude/rule/style.md", "on-{computer}"]],
+    ["everyone", ["claude/rule/style.md"]],
+  ] as const)
+    it(`has it say the computer of its folder, which is for ${computer}`, async (t) => {
+      const answers = { "docs.setFields": { answer: "done" as const, items: [], things: [], print: null, review: null } };
+      const { mine: page, press } = await card(t, inFolder(computer), { founds: true, answers });
+      await press(SETTLE);
+      assert.deepEqual(sent(page, "docs.setFields"), [{ items: [{ id: DOC, print: "p-doc", fields: { agent } }] }]);
+    });
+
+  it("leaves it as it is in the folder of another, locked or without docs.organize", async (t) => {
+    for (const [computer, how] of [
+      ["other", { founds: true }],
+      ["this", { founds: true, locked: true }],
+      ["this", {}],
+    ] as const)
+      assert.deepEqual(await hereDoes((await card(t, inFolder(computer), how)).frame), []);
+  });
+
+  it("says why it could not go by its folder", async (t) => {
+    const answers = { "docs.setFields": refuses("denied") };
+    const { frame, press } = await card(t, inFolder("this"), { founds: true, answers });
+    await press(SETTLE);
+    await says(frame, DENIED);
+    assert.deepEqual(await hereDoes(frame), [SETTLE]);
+  });
 
   it("applies it here or leaves it out, as they press", async (t) => {
     const { mine: page, press } = await card(t, { shown: doc({ here: "waiting", places: [] }) });

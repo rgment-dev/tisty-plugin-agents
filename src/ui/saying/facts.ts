@@ -1,4 +1,5 @@
 import type { AgentDoc, AgentHere as Here, AgentPlace as Place, VersionCard } from "tisty-api";
+import type { CardRead } from "../../core/card.ts";
 import { addressOf } from "../../core/front.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import { weigh } from "../../words/weigh.ts";
@@ -74,8 +75,8 @@ function standsOf(doc: AgentDoc, { t, fill }: Speech): string {
   return t(doc.kind === "memory" ? "agentFileSyncsReads" : "agentFileSyncsYes");
 }
 
-export const syncsOf = (doc: AgentDoc, words: Speech): string =>
-  doc.proposal ? words.fill("agentFileSyncsProposal", standsOf(doc, words)) : standsOf(doc, words);
+export const syncsOf = ({ doc, proposed }: Pick<CardRead, "doc" | "proposed">, words: Speech): string =>
+  proposed ? words.fill("agentFileSyncsProposal", standsOf(doc, words)) : standsOf(doc, words);
 
 const WHOLE = { none: "agentFileNone", many: "agentBackups", shut: "agentBackupsShut", unread: "agentBackupsUnread" } as const;
 const AMONG = { none: "agentNoCopies", many: "agentCopies", shut: "agentCopiesShut", unread: "agentCopiesUnread" } as const;

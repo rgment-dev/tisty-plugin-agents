@@ -46,15 +46,10 @@
       "why": "Show how your rules, skills, hooks and memory stand on this computer."
     },
     {
-      "id": "agents.resolve",
-      "required": false,
-      "why": "Compare your documents with your assistants' files, show you the copies kept of them and the changes that wait for your yes, and let you choose which side stays or put a copy back."
-    },
-    {
       "id": "reviews.read",
       "required": false,
       "root": "agents",
-      "why": "Show what an assistant proposes to a rule or a skill and what changed in its files, and open the window where you decide on that or on what it asks to make."
+      "why": "Show what an assistant proposes to a rule, a skill or a hook and what changed in its files, and open the window where you decide on that or on what it asks to make."
     },
     {
       "id": "history.read",
@@ -453,8 +448,7 @@
         "reading": true,
         "ahead": [
           { "method": "agents.get" },
-          { "method": "docs.get" },
-          { "method": "agents.getChanges" }
+          { "method": "docs.get" }
         ]
       }
     ]

@@ -17,6 +17,7 @@ import {
   skillDoc,
   text,
 } from "../agents.ts";
+import { review } from "../answered.ts";
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 const pills = (frame: Frame) => texts(frame, ".pills > span");
@@ -33,17 +34,6 @@ describe("the head of the card", () => {
     label: "demo.md",
   });
   const elsewhere = doc({ here: "other-computer" });
-  const proposed = doc({
-    proposal: {
-      via: null,
-      at: "2026-06-10T09:00:00Z",
-      print: "q1",
-      against: null,
-      retimed: null,
-      stale: false,
-      unfit: null,
-    },
-  });
   const EDIT = ["Edit", "History", "Copy link"];
   const READ = ["History", "Copy link"];
 
@@ -94,7 +84,7 @@ describe("the head of the card", () => {
   });
 
   it("says a proposal waits, and Tisty's own memory file is a memory", async (t) => {
-    const { frame, world, open } = await card(t, { shown: proposed });
+    const { frame, world, open } = await card(t, { proposals: [review()] });
     assert.equal((await pills(frame)).at(-1), "Proposal");
     world.shown = doc({ name: "tisty-memory.md" });
     assert.equal((await pills(await open()))[0], "Agent memory");

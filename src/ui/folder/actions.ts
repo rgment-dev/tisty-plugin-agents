@@ -1,4 +1,4 @@
-import type { AgentDraft, AgentLeaning, AgentWhom, ShortAnswer } from "tisty-api";
+import type { AgentWhom, ReviewCard, ReviewLeaning, ShortAnswer } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
 import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
@@ -22,7 +22,9 @@ export interface FolderActions {
   giveAll(id: string): void;
   resolveShort(ids: readonly string[], answer: ShortAnswer): void;
   /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
-  resolveDraft(draft: AgentDraft, leaning: AgentLeaning): void;
+  settleDraft(draft: ReviewCard, leaning: ReviewLeaning): void;
+  /** Asks the person to let it tell what their assistants propose. */
+  seeProposed(): void;
   /** Thinks of whom the skill to make is for. */
   choose(name: string, to: AgentWhom): void;
 }
@@ -30,8 +32,9 @@ export interface FolderActions {
 export interface FolderRights {
   /** Whether it may make skills and hooks. */
   readonly add: boolean;
-  /** Whether it may open what an assistant asks to make. */
+  /** Whether it may tell what the assistants propose and open it, or the person is still to be asked for that. */
   readonly decide: boolean;
+  readonly asksToDecide: boolean;
   readonly write: boolean;
   readonly hooks: boolean;
   readonly open: boolean;
@@ -48,8 +51,8 @@ export interface FolderNow {
   readonly plan: Asked<Plan> | null;
   /** The hooks already in the files of the assistants, or null until they are read. */
   readonly found: readonly FoundHook[] | null;
-  /** Why what the assistants ask to make could not be read, or null. */
-  readonly draftsUnread: string | null;
+  /** Why what the assistants propose could not be read, or null. */
+  readonly proposalsUnread: string | null;
   /** Why the last thing was not done, or null. */
   readonly trouble: string | null;
   readonly words: Speech;

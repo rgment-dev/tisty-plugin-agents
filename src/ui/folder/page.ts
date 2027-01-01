@@ -9,7 +9,7 @@ import { button, linked, unread } from "../parts.ts";
 import { shelves } from "./shelves.ts";
 import { reviewShort } from "./short.ts";
 import { syncing } from "./syncing.ts";
-import { waits } from "./waits.ts";
+import { untold, waits } from "./waits.ts";
 
 interface Tools {
   readonly act: FolderActions;
@@ -141,7 +141,7 @@ function body(tools: Tools) {
     syncing(tools),
     idle(tools),
   ];
-  const [awaits, held] = [waits(tools), shelves(tools)];
+  const [awaits, without, held] = [waits(tools), untold(tools), shelves(tools)];
   const trouble = made("p", { className: "trouble", role: "alert" });
   const one = made("main");
   return (now: FolderNow): HTMLElement => {
@@ -151,6 +151,7 @@ function body(tools: Tools) {
       now.trouble && !now.asks ? trouble : null,
       stageOf(now.read.state) === "unbrought" ? first(now) : null,
       awaits(now),
+      without(now),
       sync(now),
       ...held(now),
       unused(now),

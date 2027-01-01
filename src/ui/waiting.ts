@@ -1,31 +1,20 @@
-import type {
-  AgentHand,
-  AgentLeaning,
-  AgentProposal,
-  AgentUnfit,
-  AgentWords,
-  MeterSignal,
-  MeterSignalKind,
-} from "tisty-api";
-import { isReviewed } from "../core/card.ts";
+import type { AgentHand, ReviewCard, ReviewLeaning, ReviewSign } from "tisty-api";
+import type { Differing } from "../core/card.ts";
+import { isRetargeted, retimedBy } from "../core/proposed.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
-import { shutSaid, undecidedSaid } from "./allowing.ts";
-import { type Aside, type Change, notice, type Told } from "./notice.ts";
+import { shutSaid, unagreedSaid } from "./allowing.ts";
+import { type Aside, type Change, notice } from "./notice.ts";
+import { differsSaid } from "./saying/differs.ts";
 
-const SIGNAL: Record<MeterSignalKind, Word> = {
+const SIGN: Record<ReviewSign, Word> = {
   secret: "hookSafeSecret",
   fetched: "hookSafeFetched",
   network: "hookSafeNetwork",
   credentials: "hookSafeCreds",
-  "third-party": "agentHookFoundThirdParty",
 };
-
-const UNFIT: Record<AgentUnfit, Word> = {
-  retargeted: "agentProposalRetargeted",
-  unfit: "agentProposalUnfit",
-};
+const QUIET: readonly ReviewSign[] = ["network", "credentials"];
 
 const HAND: Record<AgentHand, Word> = {
   here: "agentHandHere",
@@ -35,12 +24,8 @@ const HAND: Record<AgentHand, Word> = {
   outside: "agentHandOutside",
 };
 
-const linesOf = (
-  waiting: AgentWords | null | undefined,
-  inTisty: string,
-  inFile: string,
-): Change["sides"] =>
-  waiting && waiting.lines.length > 0 ? { lines: waiting.lines, inTisty, inFile } : null;
+const sidesOf = (found: Differing | undefined, inTisty: string, inFile: string): Change["sides"] =>
+  found && found.lines.length > 0 ? { lines: found.lines, inTisty, inFile } : null;
 
 const alone = (
   change: Omit<Change, "key" | "files" | "reaches" | "discard"> & Partial<Change>,
@@ -52,25 +37,20 @@ const alone = (
   ...change,
 });
 
-/** Why the lines are not there, or that there are more than fit. */
-const cutOf = (waiting: AgentWords | null | undefined, { unseen, words }: Now): string[] => [
-  ...(unseen ? [unseen] : []),
-  ...(waiting?.more ? [words.t("agentDiffCut")] : []),
-];
+/** What the lines do not tell, or why they are not there. */
+const linesSaid = (found: Differing | undefined, { unseen, words }: Now): string[] =>
+  found ? differsSaid(found, words) : unseen ? [unseen] : [];
 
-function asidesOf({ retimed }: AgentProposal, signals: readonly MeterSignal[], { t }: Speech): Aside[] {
+function asidesOf(one: ReviewCard, { fields }: Now["read"], { t }: Speech): Aside[] {
+  const retimed = retimedBy(one, fields);
+  const signs = one.signs ?? [];
   return [
-    ...(retimed
-      ? [{ title: t("agentProposalRetimed"), was: retimed.from, now: retimed.to } as const]
-      : []),
-    ...(signals.length > 0
+    ...(retimed ? [{ title: t("agentProposalRetimed"), ...retimed }] : []),
+    ...(signs.length > 0
       ? [
           {
             title: t("agentProposalSignals"),
-            lines: signals.map(({ kind, level }) => ({
-              words: t(SIGNAL[kind]),
-              isQuiet: level === "medium",
-            })),
+            lines: signs.map((sign) => ({ words: t(SIGN[sign]), isQuiet: QUIET.includes(sign) })),
           },
         ]
       : []),
@@ -80,47 +60,38 @@ function asidesOf({ retimed }: AgentProposal, signals: readonly MeterSignal[], {
 /** What an assistant proposes. It is only told here: what settles it is asked in a window of Tisty's own. */
 export function proposal({ act }: With) {
   const drawn = notice();
-  return (one: AgentProposal, now: Now): HTMLElement => {
+  return (one: ReviewCard, now: Now): HTMLElement => {
     const { read, rights, busy, words } = now;
     const { t, fill } = words;
-    const waiting = read.changes?.proposal;
-    const isOpened = isReviewed(read.doc);
-    const maySettle = isOpened ? rights.decide : rights.settle;
-    const isHook = one.against !== null;
-    const watched = one.via
-      ? fill("agentProposalHookWatch", one.via)
-      : t("agentProposalHookWatchSomeone");
-    const choice = (leaning: AgentLeaning, label: Word) => ({
+    const { name } = one.by;
+    const isHook = read.doc.kind === "hook";
+    const isElsewhere = isRetargeted(one, read.fields);
+    const watched = name ? fill("agentProposalHookWatch", name) : t("agentProposalHookWatchSomeone");
+    const choice = (leaning: ReviewLeaning, label: Word) => ({
       label: t(label),
       disabled: busy,
-      press: () => void act.resolve("proposal", leaning),
+      press: () => void act.settleProposed(leaning),
     });
-    const told: Told = {
-      title: one.via ? fill("agentProposalBy", one.via) : t("agentProposalSomeone"),
+    return drawn({
+      title: name ? fill("agentProposalBy", name) : t("agentProposalSomeone"),
       at: stamped(words, one.at),
-      warnings: isOpened ? undecidedSaid(now) : shutSaid(now),
+      warnings: shutSaid(now),
       lead: "",
       changes: [
         alone({
           warnings: [
             ...(isHook ? [watched] : []),
-            ...(one.stale && !one.unfit ? [t("agentProposalStale")] : []),
-            ...(one.unfit ? [t(UNFIT[one.unfit])] : []),
-            ...cutOf(waiting, now),
+            ...(isElsewhere ? [t("agentProposalRetargeted")] : one.notes),
+            ...linesSaid(read.proposedWords, now),
           ],
           lead: t(isHook ? "agentProposalHookLead" : "agentProposalLead"),
-          asides: asidesOf(one, waiting?.signals ?? [], words),
-          sides: linesOf(
-            waiting,
-            t(one.against === "registered" ? "agentProposalRegistered" : "agentProposalApproved"),
-            t("agentProposalProposed"),
-          ),
-          approve: maySettle && !one.unfit ? choice("approve", "agentApproveChange") : null,
-          discard: maySettle ? choice("discard", "agentDiscardChange") : null,
+          asides: isHook ? asidesOf(one, read, words) : [],
+          sides: sidesOf(read.proposedWords, t("agentProposalApproved"), t("agentProposalProposed")),
+          approve: rights.decide && !isElsewhere ? choice("take", "agentApproveChange") : null,
+          discard: rights.decide ? choice("leave", "agentDiscardChange") : null,
         }),
       ],
-    };
-    return drawn(told);
+    });
   };
 }
 
@@ -131,29 +102,25 @@ export function unagreed({ act }: With) {
     const { read, rights, busy, words } = now;
     const { agreeing } = read.doc;
     const { t } = words;
-    const waiting = read.changes?.unagreed;
     const without =
       agreeing && agreeing.approved !== "kept"
         ? [t(agreeing.approved === "never" ? "agentAgreeNever" : "agentAgreeElsewhere")]
-        : [];
+        : linesSaid(read.unagreedWords, now);
     return drawn({
       title: t("agentHereNotAgreed"),
       at: null,
-      warnings: shutSaid(now),
+      warnings: unagreedSaid(now),
       lead: "",
       changes: [
         alone({
-          warnings: [...without, ...cutOf(waiting, now)],
+          warnings: without,
           lead: agreeing ? t(HAND[agreeing.hand]) : "",
           asides: [],
-          sides: linesOf(waiting, t("agentProposalApproved"), t("agentAgreeNow")),
-          approve: rights.settle
-            ? {
-                label: t("agentAgree"),
-                disabled: busy,
-                press: () => void act.resolve("unagreed", "approve"),
-              }
-            : null,
+          sides: sidesOf(read.unagreedWords, t("agentProposalApproved"), t("agentAgreeNow")),
+          approve:
+            rights.choose && read.unagreed
+              ? { label: t("agentAgree"), disabled: busy, press: () => void act.agree() }
+              : null,
         }),
       ],
     });

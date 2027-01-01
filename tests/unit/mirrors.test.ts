@@ -127,6 +127,7 @@ const file = (mirror: string, at: string, name: string, doc = "x"): MirroredFile
   doc,
   place: at,
   file: name,
+  state: "in-step",
 });
 const SKILL = "skills/review/SKILL.md";
 const skillIn = (agent: string, folder: string) => place({ agent, path: `{home}/${folder}/${SKILL}` });

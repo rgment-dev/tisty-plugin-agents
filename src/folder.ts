@@ -6,8 +6,8 @@ import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/folder.ts";
 import { giveShort, type Known, makeHook, makeSkill, moveSkill } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
-import { allowed, NotGiven } from "./api/permissions.ts";
-import { openDraft } from "./api/reviews.ts";
+import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { openProposed } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import type { Plan } from "./core/card.ts";
 import {
@@ -67,9 +67,10 @@ const said = (why: unknown): string => {
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
-const rightsOf = (may: (permission: string) => boolean): FolderRights => ({
+const rightsOf = ({ has, asks, may }: Allowed): FolderRights => ({
   add: may("docs.add"),
-  decide: may("reviews.read"),
+  decide: has("reviews.read"),
+  asksToDecide: asks("reviews.read"),
   write: may("agents.write"),
   hooks: may("agents.hooks"),
   open: may("ui.open"),
@@ -218,8 +219,8 @@ export async function start(into: HTMLElement): Promise<void> {
     resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => answer === "give" ? giveShort(ids, known()) : agents.resolveShort(ids, answer))),
     setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
     giveAll: (id) => void ask(allows.using("agents.write", () => moveSkill(id, "global", known()))),
-    resolveDraft: (draft, leaning) =>
-      void ask(allows.using("reviews.read", () => openDraft(draft, page.read?.reviews ?? [], leaning))),
+    settleDraft: (draft, leaning) => void ask(openProposed(draft, leaning)),
+    seeProposed: () => void ask(allows.using("reviews.read", async () => ({ answer: "done" }))),
     choose(name, to) {
       if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
       void plans.want(PLAN, JSON.stringify([name, to, page.tries]), name, to);
@@ -228,10 +229,10 @@ export async function start(into: HTMLElement): Promise<void> {
   const show = openFolder(into, act);
   const draw = () => {
     const { read, refused, unread } = page;
-    const draftsUnread = read?.draftsFailed === undefined ? null : said(read.draftsFailed);
+    const proposalsUnread = read?.proposalsFailed === undefined ? null : said(read.proposalsFailed);
     const trouble = refused ?? unread;
-    const rights = rightsOf(allows.may);
-    show({ ...page, rights, draftsUnread, trouble, plan: plans.of(PLAN), words: words() });
+    const rights = rightsOf(allows);
+    show({ ...page, rights, proposalsUnread, trouble, plan: plans.of(PLAN), words: words() });
     if (!read || !page.goesToIdle) return;
     page.goesToIdle = false;
     into.querySelector(`#${IDLE}`)?.scrollIntoView({ block: "center" });

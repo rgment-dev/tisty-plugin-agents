@@ -1,34 +1,38 @@
-import type { AgentDraft, AgentLeaning, SkillReader } from "tisty-api";
+import type { ReviewCard, ReviewLeaning, SkillReader } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
-import { type Awaiting, filesChanged, WHYS, type Why } from "../../core/folder.ts";
+import { type Awaiting, draftsIn, filesChanged, WHYS, type Why } from "../../core/folder.ts";
+import { type Made, madeBy } from "../../core/proposed.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { notice } from "../notice.ts";
 import { button, linked, unread } from "../parts.ts";
 import { shortSkills } from "./short.ts";
 
-const NAMED: Record<Exclude<AgentDraft["kind"], "memory">, Word> = {
+const NAMED: Record<Exclude<Made, "memory">, Word> = {
   rule: "agentDraftRule",
   skill: "agentDraftSkill",
   hook: "agentDraftHook",
 };
 
-const whatOf = ({ kind, name }: AgentDraft, { t, fill }: Speech): string =>
-  kind === "memory" ? t("agentDraftMemory") : fill(NAMED[kind], name);
+function whatOf(one: ReviewCard, { t, fill }: Speech): string {
+  const { kind, name } = madeBy(one);
+  if (kind === "memory") return t("agentDraftMemory");
+  return kind ? fill(NAMED[kind], name) : name;
+}
 
 function draftBox({ act }: FolderWith) {
   const drawn = notice();
-  return (one: AgentDraft, { rights, busy, words }: FolderNow): HTMLElement => {
+  return (one: ReviewCard, { rights, busy, words }: FolderNow): HTMLElement => {
     const { t, fill } = words;
     const what = whatOf(one, words);
-    const choice = (leaning: AgentLeaning, label: Word) => ({
+    const choice = (leaning: ReviewLeaning, label: Word) => ({
       label: t(label),
       disabled: busy,
-      press: () => act.resolveDraft(one, leaning),
+      press: () => act.settleDraft(one, leaning),
     });
     return drawn({
-      title: one.via ? fill("agentDraftBy", one.via, what) : fill("agentDraftSomeone", what),
+      title: one.by.name ? fill("agentDraftBy", one.by.name, what) : fill("agentDraftSomeone", what),
       at: stamped(words, one.at),
       warnings: [],
       lead: "",
@@ -37,12 +41,12 @@ function draftBox({ act }: FolderWith) {
           key: "",
           files: [],
           warnings: [],
-          lead: t(one.kind === "hook" ? "agentDraftHookLead" : "agentDraftLead"),
+          lead: t(madeBy(one).kind === "hook" ? "agentDraftHookLead" : "agentDraftLead"),
           asides: [],
           sides: null,
           reaches: [],
-          approve: rights.decide ? choice("approve", "agentDraftApprove") : null,
-          discard: rights.decide ? choice("discard", "agentDiscardChange") : null,
+          approve: rights.decide ? choice("take", "agentDraftApprove") : null,
+          discard: rights.decide ? choice("leave", "agentDiscardChange") : null,
         },
       ],
     });
@@ -100,11 +104,27 @@ function awaiting({ act }: FolderWith) {
   };
 }
 
+/** What the assistants propose, while it may not be told: the way to allow it, or where to. */
+export function untold({ act }: FolderWith) {
+  const see = button("link", () => act.seeProposed());
+  const one = made("p", { className: "files-waiting" });
+  return ({ read, rights, busy, words }: FolderNow): HTMLElement | null => {
+    if (rights.decide || !read.state.folder) return null;
+    const { t } = words;
+    place(one, [
+      rights.asksToDecide
+        ? see.draw({ label: t("agentAllowProposed"), disabled: busy })
+        : made("span", {}, t("agentProposedDenied")),
+    ]);
+    return one;
+  };
+}
+
 /** Everything that waits for the person, or null when nothing does. */
 export function waits(tools: FolderWith) {
   const title = made("h2");
   const drafts = each(
-    ({ id, print }: AgentDraft) => `${id}:${print}`,
+    ({ review, print }: ReviewCard) => `${review}:${print}`,
     () => draftBox(tools),
   );
   const missed = unread("trouble", tools.act.retry);
@@ -116,12 +136,13 @@ export function waits(tools: FolderWith) {
   const awaited = WHYS.map((why) => [why, awaiting(tools)] as const);
   const one = made("section", { className: "waits" });
   return (now: FolderNow): HTMLElement | null => {
-    const { read, rights, busy, words, draftsUnread: why } = now;
+    const { read, rights, busy, words, proposalsUnread: why } = now;
+    const made = draftsIn(read.proposals);
     const falls = short(now);
     const asks = unasked(now);
     const docs = awaited.flatMap(([why, drawn]) => drawn(why, now) ?? []);
     const brings = read.filesWaiting > 0 && rights.bring;
-    if (read.drafts.length === 0 && why === null && !brings && !falls && !asks && docs.length === 0)
+    if (made.length === 0 && why === null && !brings && !falls && !asks && docs.length === 0)
       return null;
     say(title, words.t("agentsWaitTitle"));
     say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
@@ -130,9 +151,9 @@ export function waits(tools: FolderWith) {
       title,
       why === null
         ? null
-        : missed({ what: words.t("agentDraftsUnread"), why }, busy, words.t("retry")),
+        : missed({ what: words.t("agentProposedUnread"), why }, busy, words.t("retry")),
       ...docs,
-      ...drafts(read.drafts, now),
+      ...drafts(made, now),
       falls,
       asks,
       brings ? waiting : null,

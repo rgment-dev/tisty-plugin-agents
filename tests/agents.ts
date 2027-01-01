@@ -2,7 +2,7 @@ import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Activity, AgentDoc, AgentLine, DocRead, HookLook, TistyMethods } from "tisty-api";
+import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, ReviewCard, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
 import { activityBy, DOC, doc, hookLook, quietActivity } from "./samples.ts";
@@ -39,6 +39,11 @@ export interface World {
   activity: Activity | null;
   answer: "done" | "declined";
   ran: Partial<Tried>;
+  /** What waits for the person over the document. */
+  proposals: readonly ReviewCard[];
+  /** What its header says, and the folder it is in. */
+  held: Partial<Pick<DocRead, "fields" | "folder">>;
+  folders: readonly FolderCard[];
 }
 
 export const worldOf = (over: Partial<World> = {}): World => ({
@@ -50,6 +55,9 @@ export const worldOf = (over: Partial<World> = {}): World => ({
   activity: quietActivity(),
   answer: "done",
   ran: {},
+  proposals: [],
+  held: {},
+  folders: [],
   ...over,
 });
 
@@ -78,7 +86,9 @@ export const answersOf = (world: World): Answers => {
   const done = () => ({ answer: world.answer });
   return {
     "agents.get": () => world.shown,
-    "docs.get": () => readOf(world.body),
+    "docs.get": () => ({ ...readOf(world.body), ...world.held }),
+    "docs.listFolders": () => ({ items: world.folders, next: null }),
+    "reviews.list": () => ({ items: world.proposals, next: null }),
     "activity.get": activityBy(() => world.activity),
     "agents.getHook": () => world.hooked,
     "history.compare": () => runsOf(world.lines, world.more),

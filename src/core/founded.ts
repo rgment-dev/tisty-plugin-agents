@@ -23,7 +23,8 @@ const RULES: Readonly<Record<string, Rules>> = {
   dsh: { main: "AGENTS.md" },
 };
 const MOST_NAMES = 999;
-const HERE = "on-{computer}";
+/** What the mark of a document only for this computer says. Tisty puts its name in. */
+export const HERE = "on-{computer}";
 /** The skills of the folder several assistants read are kept as those of the first of them. */
 const SHARED_LEVEL = "codex";
 const SKILL_FILE = "SKILL.md";

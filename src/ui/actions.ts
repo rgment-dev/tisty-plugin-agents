@@ -1,10 +1,9 @@
 import type {
-  AgentLeaning,
-  AgentWaits,
   AgentWhom,
   HookEntry,
   HookLook,
   HookTried,
+  ReviewLeaning,
   Thing,
 } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
@@ -34,8 +33,12 @@ export interface Actions {
   moveSkill(to: AgentWhom): Promise<boolean>;
   applyHere(): Promise<boolean>;
   takeOutHere(): Promise<boolean>;
-  /** Opens the window of Tisty where the person settles it: nothing here says what they chose. */
-  resolve(what: AgentWaits, leaning: AgentLeaning): Promise<boolean>;
+  /** Opens the window of Tisty where the person settles what an assistant proposes: nothing here says what they chose. */
+  settleProposed(leaning: ReviewLeaning): Promise<boolean>;
+  /** The same of what the document says now, for it to reach its files. */
+  agree(): Promise<boolean>;
+  /** Has the document say it is for the computer its folder is of. */
+  goByFolder(): Promise<boolean>;
   keepTheirs(path: string): Promise<boolean>;
   writeTisty(path: string): Promise<boolean>;
   setHeader(header: SkillHeader): Promise<boolean>;

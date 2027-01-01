@@ -187,14 +187,14 @@ export function hookFacts(tools: With) {
   );
   return (now: Now): readonly (HTMLElement | null)[] => {
     const { read, words } = now;
-    const { doc, hook } = read;
+    const { hook } = read;
     const { t } = words;
-    if (!hook) return [alone({ label: t("agentHookSeatHere"), value: syncsOf(doc, words) })];
+    if (!hook) return [alone({ label: t("agentHookSeatHere"), value: syncsOf(read, words) })];
     const { look } = hook;
     const missed = missedBy(look);
     const seated: Seat = {
       label: t("agentHookSeatHere"),
-      value: registrable(look.state) ? seatSaid(look, missed, words) : syncsOf(doc, words),
+      value: registrable(look.state) ? seatSaid(look, missed, words) : syncsOf(read, words),
       look,
       missed,
       registers: asks(look),

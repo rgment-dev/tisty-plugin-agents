@@ -1,4 +1,4 @@
-import type { AgentPlace, AgentProposal, CardChangedArgs } from "tisty-api";
+import type { AgentPlace, CardChangedArgs, ReviewCard } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
 import { touched } from "../core/places.ts";
 import { faultsOf } from "../core/skill-head.ts";
@@ -51,7 +51,7 @@ function body(tools: With) {
   const sync = button("link", () => void tools.act.setSync(true));
   const here = hereNote(tools);
   const waits = sometimes<Now, HTMLElement>(() => unagreed(tools));
-  const proposed = sometimes<readonly [AgentProposal, Now], HTMLElement>(() => {
+  const proposed = sometimes<readonly [ReviewCard, Now], HTMLElement>(() => {
     const draw = proposal(tools);
     return ([one, now]) => draw(one, now);
   });
@@ -120,7 +120,7 @@ function body(tools: With) {
       doc.folderOff ? idle : null,
       here(now),
       waits(doc.here === "not-agreed" ? now : null),
-      proposed(doc.proposal && [doc.proposal, now]),
+      proposed(read.proposed ? [read.proposed, now] : null),
       inState("fronted").length > 0 ? fronted : null,
       waiting.length > 0 ? held : null,
       ...leads(inState("unled"), now),

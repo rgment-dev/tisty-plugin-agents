@@ -1,12 +1,12 @@
 /** What is asked for as it is used, each by a call that needs it. */
 export const USED_BY = {
   "docs.add": "docs.create",
+  "docs.organize": "docs.setFields",
   "reviews.read": "reviews.list",
   "history.read": "history.list",
   "history.restore": "history.restore",
   "agents.write": "agents.setHere",
   "agents.hooks": "agents.getHook",
-  "agents.resolve": "agents.getChanges",
   "agents.import": "agents.openImport",
   "activity.read": "activity.get",
   "store.own": "store.set",

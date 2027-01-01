@@ -30,7 +30,7 @@ function whoseOf({ kind, called, levelName, missed }: AgentDoc, words: Speech): 
     : words.t("agentForAll");
 }
 
-function pillsOf(doc: AgentDoc, words: Speech): Pill[] {
+function pillsOf({ doc, proposed }: Now["read"], words: Speech): Pill[] {
   const state = worstOf(doc.places);
   const whose = whoseOf(doc, words);
   const { t } = words;
@@ -38,7 +38,7 @@ function pillsOf(doc: AgentDoc, words: Speech): Pill[] {
     { words: t(readsAsMemory(doc) ? "agentMemory" : KIND[doc.kind]), tone: "purple" },
     ...(whose ? [{ words: whose, tone: toneOf(doc.level) }] : []),
     ...(state ? [stateOf(state, words)] : []),
-    ...(doc.proposal
+    ...(proposed
       ? [{ words: t("agentProposalPill"), tone: "purple", icon: "pencil" } as const]
       : []),
   ];
@@ -88,7 +88,7 @@ export function head(tools: With) {
     say(title, doc.label);
     say(about, doc.own.about ?? "");
     say(note, noteOf(doc, now.words));
-    place(all, pills(pillsOf(doc, now.words)));
+    place(all, pills(pillsOf(now.read, now.words)));
     place(row, [all, acts(now)]);
     place(one, [
       row,

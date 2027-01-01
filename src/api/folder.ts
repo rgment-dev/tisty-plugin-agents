@@ -4,6 +4,7 @@ import {
   type Awaited,
   type Awaiting,
   awaitingIn,
+  changesIn,
   type FolderRead,
   type FoundHook,
   inTurn,
@@ -13,24 +14,30 @@ import {
 } from "../core/folder.ts";
 import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import { unusedOf } from "./activity.ts";
-import { agentDoc, agentRows, agentsState, draftsHeld } from "./agents.ts";
+import { agentDoc, agentRows, agentsState } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 import { keptByMirrors } from "./mirrors.ts";
-import { reviewsNew } from "./reviews.ts";
+import { proposalsHeld } from "./reviews.ts";
 
 const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch(() => without);
 
-/** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
+const proposedIn = async (
+  has: (permission: string) => boolean,
+): Promise<Pick<FolderRead, "proposals" | "proposalsFailed">> => {
+  if (!has("reviews.read")) return { proposals: [] };
+  return proposalsHeld().then(
+    (proposals) => ({ proposals }),
+    (why: unknown) => ({ proposals: [], proposalsFailed: why }),
+  );
+};
+
+/** All the page of the folder says. The state and the documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
-  const [told, rows, folders, drafts, reviews, waiting, readers, kept] = await Promise.all([
+  const [told, rows, folders, proposed, waiting, readers, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
-    draftsHeld().then(
-      (drafts) => ({ drafts }),
-      (why: unknown) => ({ drafts: [], draftsFailed: why }),
-    ),
-    has("reviews.read") ? orElse(reviewsNew(), []) : [],
+    proposedIn(has),
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
     orElse(keptByMirrors(has), null),
@@ -43,8 +50,7 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     rows,
     folders,
     docs,
-    ...drafts,
-    reviews,
+    ...proposed,
     filesWaiting: waiting.files?.length ?? 0,
     filesNew: waiting.fresh,
     memoriesWaiting: waiting.memories,
@@ -64,14 +70,16 @@ export async function readAwaited(
 ): Promise<Awaited> {
   const docs: Awaiting[] = [];
   const rest = new Map(before?.docs.map((one) => [one.id, one]));
-  let isWhole = true;
+  const proposed = changesIn(read.proposals);
+  // What is proposed is part of what waits, so none is said to be kept up without it.
+  let isWhole = read.proposalsFailed === undefined;
   // Once one is settled, that none waits rests on the others, which are still to be looked at again.
   let stands = before?.isWhole ?? false;
   for (const { id } of inTurn(writtenHere(read))) {
     try {
       const told = await agentDoc(id);
       const doc = told && docPausedIn(id, told, read.kept ?? NOT_KEPT);
-      const found = doc && awaitingIn(id, doc);
+      const found = doc && awaitingIn(id, doc, proposed.has(id));
       if (found) docs.push(found);
       const waited = rest.delete(id);
       if (waited && !found) stands = false;

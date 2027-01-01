@@ -1,26 +1,24 @@
 import type { AgentDoc } from "tisty-api";
-import { made, place, say } from "../../sdk/draw.ts";
-import { isReviewed } from "../core/card.ts";
+import { made, place } from "../../sdk/draw.ts";
+import { isProposable } from "../core/card.ts";
 import { touched } from "../core/places.ts";
-import type { Used } from "../core/used.ts";
 import type { Now, With } from "./actions.ts";
-import { button } from "./parts.ts";
-
-const isSettledApart = (doc: AgentDoc): boolean =>
-  (doc.proposal !== null && !isReviewed(doc)) || doc.here === "not-agreed" || doc.here === "apart";
+import { button, line, readOnly } from "./parts.ts";
 
 const hasCopies = ({ read }: Now): boolean => [...read.copies.values()].some((one) => one === null);
 
 const shut = (may: boolean, isGiven: boolean, isUnasked: boolean, { t }: Now["words"]): string[] =>
   may || isUnasked ? [] : [t(isGiven ? "agentChoiceShut" : "agentChoiceDenied")];
 
-/** Why what waits cannot be chosen here, unless the person is still to be asked for it. */
+/** Why what is proposed cannot be settled here: without the permission it is not even told. */
 export const shutSaid = ({ rights, words }: Now): string[] =>
-  shut(rights.settle, rights.seesSettling, rights.unasked.settle, words);
-/** The same of what is proposed to a rule or a skill. */
-export const undecidedSaid = ({ rights, words }: Now): string[] =>
-  shut(rights.decide, rights.review, rights.unasked.review, words);
-/** The same of a file that changed outside. */
+  rights.decide ? [] : [words.t("agentChoiceShut")];
+/** Why what the document says now cannot be approved here, or not compared. */
+export const unagreedSaid = ({ read, rights, words }: Now): string[] => {
+  if (!rights.choose) return [words.t(rights.isLocked ? "agentChoiceShut" : "agentChoiceDenied")];
+  return rights.files || !read.unagreed || read.doc.agreeing?.approved !== "kept" ? [] : [words.t("agentCompareDenied")];
+};
+/** The same of a file that changed outside, unless the person is still to be asked for it. */
 export const uncomparedSaid = ({ rights, words }: Now): string[] =>
   rights.see || rights.unasked.see || !rights.choose
     ? shut(rights.choose, rights.see, rights.unasked.see, words)
@@ -33,24 +31,25 @@ export const figuresDenied = ({ read, rights, words }: Now): string | null =>
 const isUsed = ({ kind, here }: AgentDoc): boolean =>
   kind === "hook" || (kind === "skill" && here !== "other-computer");
 
-const seesWith = ({ read: { doc }, rights: { unasked } }: Now): Used | null => {
-  if (unasked.review && (isReviewed(doc) || doc.places.some(touched))) return "reviews.read";
-  return unasked.settle && isSettledApart(doc) ? "agents.resolve" : null;
-};
+const differs = ({ places }: AgentDoc): boolean => places.some(touched);
+
+/** What its assistants propose, which cannot be known to wait until it may be read. */
+const proposedDenied = ({ read: { doc }, rights, words }: Now): string[] =>
+  rights.review || rights.unasked.review || !isProposable(doc) || differs(doc)
+    ? []
+    : [words.t("agentProposedDenied")];
 
 /** What the card would show too with a permission the person did not give. */
 export function allowing({ act }: With) {
-  let needs: Used | null = null;
-  const see = button("action", () => needs && act.allow(needs));
+  const see = button("action", () => act.allow("reviews.read"));
   const copies = button("action", () => act.allow("history.read"));
   const hooks = button("action", () => act.allow("agents.hooks"));
   const figures = button("action", () => act.allow("activity.read"));
   const buttons = made("div", { className: "actions" });
-  const without = made("p", { className: "about" });
+  const without = made("div");
   const one = made("div");
   return (now: Now): HTMLElement | null => {
     const { read, rights, busy, words } = now;
-    needs = seesWith(now);
     const lacksCopies = !rights.copies && hasCopies(now);
     const all = [
       rights.unasked.hooks && read.doc.kind === "hook"
@@ -59,16 +58,24 @@ export function allowing({ act }: With) {
       rights.unasked.figures && isUsed(read.doc)
         ? figures.draw({ label: words.t("agentAllowFigures"), disabled: busy })
         : null,
-      needs ? see.draw({ label: words.t("agentAllowSee"), disabled: busy }) : null,
+      rights.unasked.review && (isProposable(read.doc) || differs(read.doc))
+        ? see.draw({ label: words.t(differs(read.doc) ? "agentAllowSee" : "agentAllowProposed"), disabled: busy })
+        : null,
       lacksCopies && rights.unasked.copies
         ? copies.draw({ label: words.t("agentAllowCopies"), disabled: busy })
         : null,
     ];
     const isOffered = all.some((each) => each);
-    const isDenied = lacksCopies && !rights.unasked.copies;
-    say(without, isDenied ? words.t("agentCopiesDenied") : "");
+    const denied = [
+      ...(lacksCopies && !rights.unasked.copies ? [words.t("agentCopiesDenied")] : []),
+      ...proposedDenied(now),
+    ];
+    readOnly(
+      without,
+      denied.map((said) => line(said, "about")),
+    );
     place(buttons, all);
-    place(one, [isDenied ? without : null, isOffered ? buttons : null]);
-    return isOffered || isDenied ? one : null;
+    place(one, [denied.length > 0 ? without : null, isOffered ? buttons : null]);
+    return isOffered || denied.length > 0 ? one : null;
   };
 }
