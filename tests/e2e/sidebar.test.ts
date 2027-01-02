@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AgentRow, TreeRow } from "tisty-api";
-import { becomes, doc, factOf, founded, opens, quiet, readOf, roomy, row, sent } from "../agents.ts";
+import { becomes, doc, factOf, founded, opens, place, places, quiet, readOf, roomy, row, sent } from "../agents.ts";
+import { mirroredOf } from "../mirrored.ts";
 import { sidebar, told } from "../sidebar.ts";
 
+const CODEX = doc({ level: "codex", name: "AGENTS.md", places: [place({ path: "{home}/.codex/AGENTS.md" })] });
 const MADE = "2026-01-01-card.md";
 
 const rulesOf = (rows: readonly TreeRow[]): readonly string[] =>
@@ -23,8 +25,9 @@ test("a new rule made from the sidebar opens, shows in the rows and has its card
         rows.push(row(MADE, { level: "codex" }));
         return founded("done", MADE);
       },
-      "agents.get": () => doc({ level: "codex", name: MADE }),
-      "docs.get": readOf("Use tabs"),
+      "docs.get": { ...readOf("Use tabs"), fields: { agent: "codex/rule/AGENTS.md" } },
+      "mirror.list": { items: mirroredOf(CODEX), next: null },
+      "places.list": places("codex"),
     },
   });
   const drawn = () => rulesOf(told(mine).at(-1)?.rows ?? []);
@@ -37,5 +40,5 @@ test("a new rule made from the sidebar opens, shows in the rows and has its card
   const opened = await opens(mine, "card.html");
   await roomy(opened);
   await quiet(mine);
-  await becomes(() => factOf(opened, "Read by"), "Claude Code");
+  await becomes(() => factOf(opened, "Read by"), "Codex");
 });

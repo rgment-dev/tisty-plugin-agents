@@ -50,8 +50,9 @@ const offers = async (frame: Frame) => {
 };
 const rule = () => ({
   shown: doc({
-    copyTo: ["codex"],
-    places: [outside(), place({ path: "{home}/.gemini/GEMINI.md", state: { kind: "unled" } })],
+    given: ["claude", "codex"],
+    places: [outside(), place({ path: "{home}/.gemini/shared-style.md" })],
+    isUnled: true,
   }),
   lines: changed,
 });
@@ -120,7 +121,7 @@ describe("what writes", () => {
     const { frame } = await card(t, { shown: doc({ places: [outside()] }) });
     const posted = await sentWithTheClick(frame, "Discard");
     assert.deepEqual(posted.find((one) => one.method === "reviews.open")?.params, {
-      review: clashOf("{home}/.claude/CLAUDE.md"),
+      review: clashOf("{home}/.claude/rules/style.md"),
       suggest: "leave",
     });
   });

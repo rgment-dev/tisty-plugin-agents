@@ -1,4 +1,4 @@
-import type { AgentPlaceState } from "tisty-api";
+import type { MirrorState } from "tisty-api";
 import { made } from "../../sdk/draw.ts";
 import type { Speech, Word } from "../words/index.ts";
 import { glyph, type Icon } from "./icons.ts";
@@ -36,25 +36,34 @@ export interface Pill {
   readonly icon?: Icon;
 }
 
-const STATE: Record<AgentPlaceState["kind"], readonly [Word, PillTone, Icon]> = {
-  synced: ["agentSynced", "green", "done"],
-  pending: ["agentPending", "quiet", "refresh"],
-  held: ["agentHeldPill", "amber", "pause"],
-  unled: ["agentPaused", "amber", "pause"],
-  unproven: ["agentUnproven", "amber", "alert"],
-  outside: ["agentOutside", "amber", "alert"],
-  both: ["agentBoth", "red", "alert"],
-  off: ["agentPaused", "quiet", "pause"],
-  "no-consent": ["agentNotAllowed", "quiet", "lock"],
-  empty: ["agentNothing", "quiet", "alert"],
-  linked: ["agentLinkedFile", "red", "alert"],
-  broken: ["agentBroken", "red", "alert"],
-  fronted: ["agentFronted", "quiet", "alert"],
-  unreadable: ["agentUnreadable", "red", "alert"],
+const NOT_ALLOWED = ["agentNotAllowed", "quiet", "lock"] as const;
+const UNWRITTEN = ["agentUnwritten", "red", "alert"] as const;
+const WAITS = ["agentHeldPill", "amber", "pause"] as const;
+const OUTSIDE = ["agentOutside", "amber", "alert"] as const;
+
+const STATE: Record<MirrorState, readonly [Word, PillTone, Icon]> = {
+  "in-step": ["agentSynced", "green", "done"],
+  "to-write": ["agentPending", "quiet", "refresh"],
+  waiting: WAITS,
+  shared: WAITS,
+  behind: WAITS,
+  "changed-outside": OUTSIDE,
+  missing: OUTSIDE,
+  "changed-both": ["agentBoth", "red", "alert"],
+  paused: ["agentPaused", "quiet", "pause"],
+  unapproved: NOT_ALLOWED,
+  unplaced: NOT_ALLOWED,
+  unknown: NOT_ALLOWED,
+  blank: ["agentNothing", "quiet", "alert"],
+  cannot: UNWRITTEN,
+  "no-place": UNWRITTEN,
 };
 
-export function stateOf(kind: AgentPlaceState["kind"], { t }: Speech): Pill {
-  const [word, tone, icon] = STATE[kind];
+/** A rule that has a header of its own goes to an assistant only as text. */
+export const frontedPill = ({ t }: Speech): Pill => ({ words: t("agentFronted"), tone: "quiet", icon: "alert" });
+
+export function stateOf(state: MirrorState, { t }: Speech): Pill {
+  const [word, tone, icon] = STATE[state];
   return { words: t(word), tone, icon };
 }
 

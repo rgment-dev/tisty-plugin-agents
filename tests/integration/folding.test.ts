@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  docOf,
+  worldOf,
   activity,
   becomes,
   button,
@@ -47,7 +48,7 @@ describe("Escape and closing", () => {
   });
 
   it("folds the last thing opened first", async (t) => {
-    const shown = skillDoc({ places: [outside({ copies, folder: "{home}/.claude/skills" })] });
+    const shown = skillDoc({ places: [outside({ copies })] });
     const { frame, press, shut } = await card(t, { shown, lines: changed });
     await press("See");
     await press("Change");
@@ -132,9 +133,8 @@ describe("Escape and closing", () => {
 
   it("forgets a failed read once another succeeds", async (t) => {
     let failing = true;
-    const shown: AgentDoc = doc();
-    const get = () => (failing ? refuses("timeout")() : shown);
-    const { frame, tell } = await card(t, {}, { answers: { "agents.get": get } });
+    const get = () => (failing ? refuses("timeout")() : docOf(worldOf()));
+    const { frame, tell } = await card(t, {}, { answers: { "docs.get": get } });
     await saying(frame, null);
     await tell();
     await says(frame, "took too long");

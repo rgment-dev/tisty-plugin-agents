@@ -4,7 +4,7 @@ import type { TestContext } from "node:test";
 import type { MirrorCard, MirrorEnd, VersionCard } from "tisty-api";
 import type { Told } from "../../src/core/mirrors.ts";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
-import { called, DOC, doc, factOf, offered, place, sent } from "../agents.ts";
+import { called, count, DOC, doc, factOf, offered, place, says, sent } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const FILE = { place: "claude", file: "CLAUDE.md" };
@@ -104,14 +104,17 @@ describe("the copies of a file the mirrors keep", () => {
     assert.equal(await one.frame.locator("li pre").count(), 1);
   });
 
-  for (const [what, over, says] of [
-    ["they are not given", { "history.list": no }, "could not be read"],
-    ["no mirror keeps the file", { "mirror.list": { items: [], next: null } }, "none"],
-    ["the mirrors cannot be told", { "mirror.list": refuses("behind") }, "could not be read"],
-  ] as const)
-    it(`are not made up when ${what}`, async (t) => {
-      const { frame } = await shown(t, over);
-      assert.match((await factOf(frame, "File copies")) ?? "", new RegExp(says, "i"));
-      assert.equal(await offered(frame, "See"), false);
-    });
+  it("are not made up when they are not given", async (t) => {
+    const { frame } = await shown(t, { "history.list": no });
+    assert.match((await factOf(frame, "File copies")) ?? "", /could not be read/i);
+    assert.equal(await offered(frame, "See"), false);
+  });
+
+  it("go unsaid with its files when no mirror keeps them, and when that cannot be told it says so", async (t) => {
+    const none = await shown(t, { "mirror.list": { items: [], next: null } });
+    assert.equal(await count(none.frame, "[role=alert]"), 0);
+    const unread = await shown(t, { "mirror.list": refuses("behind") });
+    await says(unread.frame, "How the files of this document stand could not be read.");
+    for (const { frame } of [none, unread]) assert.equal(await offered(frame, "See"), false);
+  });
 });

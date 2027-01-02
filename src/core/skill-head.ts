@@ -1,4 +1,4 @@
-import type { AgentDoc } from "tisty-api";
+import type { Carried } from "./carried.ts";
 import { unfronted } from "./front.ts";
 import type { SkillUse } from "./skill-use.ts";
 
@@ -22,6 +22,8 @@ interface SkillHead {
   readonly trouble: HeadTrouble | null;
   readonly split: SkillSplit | null;
 }
+
+type Named = Pick<Carried, "kind" | "name">;
 
 const OPEN = /^\uFEFF?---[ \t]*$/;
 const SHUT = /^(---|\.\.\.)[ \t]*$/;
@@ -151,12 +153,12 @@ function headIn(words: string): SkillHead {
 }
 
 /** The header of the file a skill opens with, or null for any other document. */
-export const headOf = (doc: AgentDoc, body: string | null): SkillHead | null =>
+export const headOf = (doc: Named, body: string | null): SkillHead | null =>
   body !== null && doc.kind === "skill" && SKILL_FILE.test(doc.name)
     ? headIn(unfronted(body))
     : null;
 
-export const skillOf = (doc: AgentDoc, body: string | null): SkillSplit | null =>
+export const skillOf = (doc: Named, body: string | null): SkillSplit | null =>
   headOf(doc, body)?.split ?? null;
 
 /** The properties a header that can be read does not say. */
@@ -176,7 +178,7 @@ const PERSON_ONLY = /^disable-model-invocation[ \t]*:[ \t]*["']?true["']?[ \t]*(
 const countLines = (text: string): number =>
   text === "" ? 0 : text.replace(/\r?\n$/, "").split(/\r?\n/).length;
 
-export const folderOf = (doc: AgentDoc): string => doc.name.split("/")[0];
+export const folderOf = (doc: Named): string => doc.name.split("/")[0];
 
 const neverChosen = (use: SkillUse, head: string): boolean =>
   use.byPerson > 0 &&
@@ -190,7 +192,7 @@ export type Fault =
   | { readonly kind: "long" | "body"; readonly many: number }
   | { readonly kind: "never-chosen" };
 
-export function faultsOf(doc: AgentDoc, body: string | null, use?: SkillUse): Fault[] {
+export function faultsOf(doc: Named, body: string | null, use?: SkillUse): Fault[] {
   const skill = skillOf(doc, body);
   if (!skill) return [];
   const faults: Fault[] = [];

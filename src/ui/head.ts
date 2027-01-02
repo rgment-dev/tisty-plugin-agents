@@ -1,12 +1,14 @@
-import type { AgentDoc } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
-import { readsAsMemory, worstOf } from "../core/standing.ts";
+import type { CardRead } from "../core/card.ts";
+import { type Carried, levelNamed } from "../core/carried.ts";
+import type { Whose } from "../core/here.ts";
+import { isFronted, readsAsMemory, worstOf } from "../core/standing.ts";
 import type { Speech, Word } from "../words/index.ts";
 import { mayWrite, type Now, type With } from "./actions.ts";
 import { button } from "./parts.ts";
 import { type Pill, pill, stateOf, toneOf } from "./pill.ts";
 
-const KIND: Record<AgentDoc["kind"], Word> = {
+const KIND: Record<Carried["kind"], Word> = {
   rule: "agentRule",
   skill: "agentSkill",
   memory: "agentMemory",
@@ -14,15 +16,17 @@ const KIND: Record<AgentDoc["kind"], Word> = {
 };
 
 // A hook says in a row of its own which assistants run it, so its pill says on which computers.
-const HOOK_OF: Record<AgentDoc["called"]["of"]["kind"], Word> = {
-  mine: "agentHookSeatHere",
+const HOOK_OF: Record<Whose["of"], Word> = {
+  this: "agentHookSeatHere",
   everyone: "agentHookEverywhere",
   other: "agentHookElsewhere",
 };
 
-function whoseOf({ kind, called, levelName, missed }: AgentDoc, words: Speech): string | null {
+function whoseOf({ doc, whose, reach: { missed } }: CardRead, words: Speech): string | null {
+  const { kind } = doc;
+  const levelName = levelNamed(doc);
   if (kind === "skill") return null;
-  if (kind === "hook") return words.t(HOOK_OF[called.of.kind]);
+  if (kind === "hook") return words.t(HOOK_OF[whose.of]);
   if (levelName) return levelName;
   if (kind !== "rule") return words.t("agentGlobal");
   return missed.length > 0
@@ -30,9 +34,10 @@ function whoseOf({ kind, called, levelName, missed }: AgentDoc, words: Speech): 
     : words.t("agentForAll");
 }
 
-function pillsOf({ doc, proposed }: Now["read"], words: Speech): Pill[] {
-  const state = worstOf(doc.places);
-  const whose = whoseOf(doc, words);
+function pillsOf(read: CardRead, words: Speech): Pill[] {
+  const { doc, files, proposed } = read;
+  const state = worstOf(files.filter((one) => !isFronted(one, doc)));
+  const whose = whoseOf(read, words);
   const { t } = words;
   return [
     { words: t(readsAsMemory(doc) ? "agentMemory" : KIND[doc.kind]), tone: "purple" },
@@ -44,8 +49,8 @@ function pillsOf({ doc, proposed }: Now["read"], words: Speech): Pill[] {
   ];
 }
 
-function noteOf({ kind, here }: AgentDoc, { t }: Speech): string {
-  if (kind !== "memory") return "";
+function noteOf({ doc, here }: CardRead, { t }: Speech): string {
+  if (doc.kind !== "memory") return "";
   const isHere = here !== "other-memory" && here !== "other-computer";
   return [t("agentMemoryOwn"), ...(isHere ? [t("agentMemoryRules")] : [])].join(" ");
 }
@@ -85,9 +90,9 @@ export function head(tools: With) {
   const one = made("header");
   return (now: Now): HTMLElement => {
     const { doc } = now.read;
-    say(title, doc.label);
+    say(title, now.read.title);
     say(about, doc.own.about ?? "");
-    say(note, noteOf(doc, now.words));
+    say(note, noteOf(now.read, now.words));
     place(all, pills(pillsOf(now.read, now.words)));
     place(row, [all, acts(now)]);
     place(one, [

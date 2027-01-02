@@ -1,25 +1,30 @@
-import type { AgentDoc, DocRead } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import { type CardRead, isProposable } from "../core/card.ts";
-import { docPausedIn, type Mirrored, NOT_KEPT, unagreedIn, waitsAt } from "../core/mirrors.ts";
-import { byFolder } from "../core/proposed.ts";
+import { filesIn } from "../core/card-files.ts";
+import { type Carried, carriedIn } from "../core/carried.ts";
+import { hereOf, isAllOff, type Rival, whoseOf } from "../core/here.ts";
 import type { Period } from "../core/hook-figures.ts";
+import { unledIn } from "../core/links.ts";
+import { type FileAt, type Mirrored, NOT_KEPT, rivalsOf, unagreedIn } from "../core/mirrors.ts";
+import { byFolder, whoseIn } from "../core/proposed.ts";
+import { type Reach, reachIn } from "../core/reach.ts";
 import { skillUseOf } from "../core/skill-use.ts";
 import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { agentDoc, agentsState, hookOf } from "./agents.ts";
+import { agentsState, hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto, rowsHere } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
+import { placesGiven } from "./places.ts";
 import { differenceOf, proposedTo } from "./reviews.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
 export const resize = (height: number) => call("card.resize", { height });
 export const copyText = (text: string) => call("ui.copy", { text });
 export const copyLink = (id: string) => call("ui.copy", { doc: id });
-export const copyPath = (path: string) => call("card.copyPath", { kind: "agent-place", path });
-export const openMenu = (path: string, x: number, y: number) =>
-  call("card.openMenu", { kind: "agent-place", path, x, y });
+export const copyPath = ({ place, file }: FileAt) => call("card.copyPath", { kind: "place", place, path: file });
+export const openMenu = ({ place, file }: FileAt, x: number, y: number) =>
+  call("card.openMenu", { kind: "place", place, path: file, x, y });
 
 /** The figures, or only whether the person has to allow them: the rest of the card stands without. */
 const counted = async <T>(
@@ -55,14 +60,14 @@ const hookedOf = async (
 };
 
 const moreOf = async (
-  doc: AgentDoc,
+  { kind }: Carried,
   id: string,
   seesHooks: boolean,
   period: Period,
   has: Has,
 ): Promise<Partial<CardRead>> => {
-  if (doc.kind === "skill") return counted(has, () => useOf(id));
-  if (doc.kind !== "hook" || !seesHooks) return {};
+  if (kind === "skill") return counted(has, () => useOf(id));
+  if (kind !== "hook" || !seesHooks) return {};
   return hookedOf(id, period, has).catch((why: unknown) => ({ hookFailed: why }));
 };
 
@@ -71,7 +76,7 @@ type Waiting = Pick<
   "proposed" | "proposedFailed" | "proposedWords" | "unagreed" | "unagreedWords" | "wordsFailed"
 >;
 
-const proposedOf = async (doc: AgentDoc, id: string, has: Has): Promise<Waiting> => {
+const proposedOf = async (doc: Carried, id: string, has: Has): Promise<Waiting> => {
   if (!has("reviews.read") || !isProposable(doc)) return {};
   const proposed = await proposedTo(id).catch((why: unknown) => ({ proposedFailed: why }));
   if (!proposed || "proposedFailed" in proposed) return proposed ?? {};
@@ -81,37 +86,34 @@ const proposedOf = async (doc: AgentDoc, id: string, has: Has): Promise<Waiting>
   );
 };
 
-const unagreedOf = async (doc: AgentDoc, id: string, kept: Mirrored | null, has: Has): Promise<Waiting> => {
-  const its = doc.here === "not-agreed" ? unagreedIn(id, kept?.files ?? []) : undefined;
+const unagreedOf = async (id: string, { files }: Mirrored, has: Has): Promise<Waiting> => {
+  const its = unagreedIn(id, files);
   if (!its) return {};
   const { place, file, waits: unagreed } = its;
-  if (!has("mirror.in") || doc.agreeing?.approved !== "kept") return { unagreed };
+  if (!has("mirror.in")) return { unagreed };
   return differenceOf({ place, file }, { doc: id }).then(
     (unagreedWords) => ({ unagreed, unagreedWords }),
     (why: unknown) => ({ unagreed, wordsFailed: why }),
   );
 };
 
-const byFolderOf = async (
-  { here }: AgentDoc,
-  reading: Promise<Partial<Pick<DocRead, "fields" | "folder">>>,
-): Promise<Pick<CardRead, "byFolder">> => {
-  if (here !== "apart") return {};
-  const [{ fields, folder = null }, folders] = await Promise.all([reading, foldersHeld().catch(() => [])]);
-  return { byFolder: byFolder(fields, folder, folders) };
-};
-
 /** What its changes write in other documents, read before the click that asks for them. */
 const reachingOf = async (
-  { kind, level, copyTo }: AgentDoc,
-  reading: Promise<Pick<CardRead, "body">>,
+  { kind }: Carried,
+  body: string,
+  { copyTo }: Reach,
 ): Promise<Pick<CardRead, "rows" | "copiesInto">> => {
-  const isCopied = kind === "rule" && level === "global" && copyTo.length > 0;
-  if (kind !== "skill" && !isCopied) return {};
+  if (kind !== "skill" && copyTo.length === 0) return {};
   const rows = await rowsHere().catch(() => undefined);
-  if (!rows || !isCopied) return { rows };
-  const { body } = await reading;
-  return { rows, ...(body !== null && { copiesInto: await copiesInto(body, copyTo, rows) }) };
+  if (!rows || kind === "skill") return { rows };
+  return { rows, copiesInto: await copiesInto(body, copyTo, rows) };
+};
+
+const rivalIn = async (id: string, folders: Parameters<typeof whoseIn>[1]): Promise<readonly Rival[]> => {
+  const said = await wordsIn(id);
+  const carried = carriedIn(said);
+  if (!carried) return [];
+  return [{ title: said.title ?? carried.label, whose: whoseOf(whoseIn(said.folder, folders), carried) }];
 };
 
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
@@ -127,25 +129,38 @@ export async function readCard(
     readonly period: Period;
   },
 ): Promise<CardRead | null> {
-  const [told, kept] = await Promise.all([agentDoc(id), keptByMirrors(has).catch(() => null)]);
-  if (!told) return null;
-  const doc = docPausedIn(id, told, kept ?? NOT_KEPT);
-  const waits = new Map(
-    doc.places.flatMap((at) => {
-      const its = waitsAt(at, id, kept?.files ?? []);
-      return its ? [[at.path, its] as const] : [];
-    }),
-  );
-  const words: Promise<Pick<CardRead, "body" | "bodyFailed"> & Partial<Pick<DocRead, "fields" | "folder">>> =
-    wordsIn(id).catch((why: unknown) => ({ body: null, bodyFailed: why }));
-  const [copies, read, more, proposed, unagreed, apart, reaching] = await Promise.all([
-    copiesOf(id, doc, kept, has("history.read")),
-    words,
+  const [said, told, places, folders] = await Promise.all([
+    wordsIn(id),
+    keptByMirrors(has).then(
+      (kept) => ({ kept }),
+      (why: unknown) => ({ kept: null, keptFailed: why }),
+    ),
+    placesGiven().catch(() => []),
+    foldersHeld().catch(() => []),
+  ]);
+  const doc = carriedIn(said);
+  if (!doc) return null;
+  const { body, fields, folder, changedAt } = said;
+  const kept = told.kept ?? NOT_KEPT;
+  const files = filesIn(id, doc, body, kept, places);
+  const whose = whoseOf(whoseIn(folder, folders), doc);
+  const here = hereOf(id, doc, files, whose, kept);
+  const reach = reachIn(doc, places);
+  const [copies, rivals, ...parts] = await Promise.all([
+    copiesOf(files, has("history.read")),
+    Promise.all(rivalsOf(id, kept.files).map((one) => rivalIn(one, folders).catch(() => []))),
     moreOf(doc, id, seesHooks, period, has),
     proposedOf(doc, id, has),
-    unagreedOf(doc, id, kept, has),
-    byFolderOf(doc, words),
-    reachingOf(doc, words),
+    here === "not-agreed" ? unagreedOf(id, kept, has) : {},
+    reachingOf(doc, body, reach),
   ]);
-  return { doc, kept, copies, waits, ...read, ...more, ...proposed, ...unagreed, ...apart, ...reaching };
+  return {
+    ...{ doc, title: said.title ?? doc.label, body, fields, files, here, whose, reach, changedAt, copies },
+    ...told,
+    isOff: told.kept !== null && isAllOff(kept),
+    unled: unledIn(doc, kept.own),
+    rivals: rivals.flat(),
+    ...(here === "apart" && { byFolder: byFolder(fields, folder, folders) }),
+    ...Object.assign({}, ...parts),
+  };
 }

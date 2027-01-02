@@ -1,19 +1,13 @@
 import { call } from "../../sdk/bridge.ts";
 import {
-  type Awaited,
-  type Awaiting,
-  awaitingIn,
-  changesIn,
   type FolderRead,
   type FoundHook,
-  inTurn,
   ownSkills,
   shortIn,
-  writtenHere,
 } from "../core/folder.ts";
-import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
+import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import { unusedOf } from "./activity.ts";
-import { agentDoc, agentRows, agentsState } from "./agents.ts";
+import { agentRows, agentsState, hooksHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
@@ -35,12 +29,13 @@ const proposedIn = async (
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean, files: Files): Promise<FolderRead> {
-  const [told, rows, folders, proposed, left, kept, places] = await Promise.all([
+  const [told, rows, folders, proposed, left, hooks, kept, places] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
     proposedIn(has),
     leftShort(has),
+    has("agents.hooks") ? orElse(hooksHeld(), null) : [],
     orElse(keptByMirrors(has), null),
     orElse(placesGiven(), []),
   ]);
@@ -58,38 +53,10 @@ export async function readFolder(has: (permission: string) => boolean, files: Fi
     short: shortIn(own, places, left),
     idle: await unusedOf(ownSkills(own), has),
     hookAgents: state.hookAgents,
+    hooks,
     kept,
     places,
   };
-}
-
-/** Which documents wait for the person, and why. Tisty tells it of one at a time, so each change is told as it is found. */
-export async function readAwaited(
-  read: FolderRead,
-  before: Awaited | null,
-  tell: (sofar: Awaited) => void,
-): Promise<Awaited> {
-  const docs: Awaiting[] = [];
-  const rest = new Map(before?.docs.map((one) => [one.id, one]));
-  const proposed = changesIn(read.proposals);
-  // What is proposed is part of what waits, so none is said to be kept up without it.
-  let isWhole = read.proposalsFailed === undefined;
-  // Once one is settled, that none waits rests on the others, which are still to be looked at again.
-  let stands = before?.isWhole ?? false;
-  for (const { id } of inTurn(writtenHere(read))) {
-    try {
-      const told = await agentDoc(id);
-      const doc = told && docPausedIn(id, told, read.kept ?? NOT_KEPT);
-      const found = doc && awaitingIn(id, doc, proposed.has(id));
-      if (found) docs.push(found);
-      const waited = rest.delete(id);
-      if (waited && !found) stands = false;
-      if (waited || found) tell({ docs: [...docs, ...rest.values()], isWhole: stands });
-    } catch {
-      isWhole = false;
-    }
-  }
-  return { docs, isWhole };
 }
 
 export const hooksFound = async (): Promise<readonly FoundHook[]> => {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { ReviewCard } from "tisty-api";
-import { called, clashOf, count, DOC, doc, hookDoc, offered, says, sent, type World } from "../agents.ts";
+import { called, clashOf, count, DOC, doc, hookDoc, hookLook, offered, says, sent, type World } from "../agents.ts";
 import { alerted, answered, no, review, RUNS } from "../answered.ts";
 
 const APPROVE = "Approve the change";
@@ -22,7 +22,7 @@ const asks = (over: Partial<ReviewCard> = {}, world: Partial<World> = {}): Parti
   proposals: [review(over)],
   ...world,
 });
-const HOOK = { agent: ["claude/hook/guard.ps1", "on-{computer}"], "hook-event": "before-tool", "hook-tools": "shell" };
+const HOOK = { agent: ["global/hook/guard.ps1", "on-{computer}"], "hook-event": "before-tool", "hook-tools": "shell" };
 const overHook = (over: Partial<ReviewCard> = {}) =>
   asks({ fields: HOOK, ...over }, { shown: hookDoc(), held: { fields: HOOK } });
 
@@ -168,10 +168,8 @@ describe("what an assistant proposes", () => {
     });
 });
 
-const unagreed = (approved: "kept" | "never" | "elsewhere" = "kept") => ({
-  shown: doc({ here: "not-agreed", print: "p-doc", agreeing: { hand: "agent", approved } }),
-});
-const FILE = { place: "claude", file: "CLAUDE.md" };
+const unagreed = () => ({ shown: doc({ here: "not-agreed", print: "p-doc" }) });
+const FILE = { place: "claude", file: "rules/style.md" };
 
 describe("words the person has not approved", () => {
   it("are compared with the last approved, with one button", async (t) => {
@@ -179,25 +177,13 @@ describe("words the person has not approved", () => {
     assert.deepEqual(await title(frame), [
       "Its text does not have your approval yet, so it reaches no agent until you approve it.",
     ]);
-    assert.deepEqual(await lead(frame), ["Written by an agent."]);
-    assert.deepEqual(await warned(frame), []);
+    assert.deepEqual(await lead(frame), []);
     assert.deepEqual(await legend(frame), ["− Approved", "+ Now"]);
     assert.deepEqual(await buttons(frame), [AGREE]);
     assert.deepEqual(sent(mine, "history.compare"), [{ was: FILE, now: { doc: DOC } }]);
     await press(AGREE);
-    assert.deepEqual(sent(mine, "reviews.open"), [{ review: clashOf("{home}/.claude/CLAUDE.md") }]);
+    assert.deepEqual(sent(mine, "reviews.open"), [{ review: clashOf("{home}/.claude/rules/style.md") }]);
   });
-
-  for (const [approved, said] of [
-    ["never", /^Never approved/],
-    ["elsewhere", /^The words last approved are not kept/],
-  ] as const)
-    it(`says to read it all when approved is ${approved}`, async (t) => {
-      const { mine, frame } = await answered(t, unagreed(approved));
-      assert.match((await warned(frame))[0] ?? "", said);
-      assert.deepEqual(called(mine, "history.compare"), []);
-      assert.deepEqual(await buttons(frame), [AGREE]);
-    });
 
   it("says why when approving is denied", async (t) => {
     const { frame, press } = await answered(t, unagreed(), { "reviews.open": no });
@@ -220,8 +206,7 @@ describe("words the person has not approved", () => {
   });
 
   it("have no button in a hook, which no mirror keeps yet", async (t) => {
-    const shown = hookDoc({ here: "not-agreed", agreeing: { hand: "agent", approved: "kept" } });
-    const { frame } = await answered(t, { shown });
+    const { frame } = await answered(t, { shown: hookDoc(), hooked: hookLook({ state: "not-agreed" }) });
     assert.equal(await offered(frame, AGREE), false);
   });
 

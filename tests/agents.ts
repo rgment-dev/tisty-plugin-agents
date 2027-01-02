@@ -2,13 +2,15 @@ import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
-import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
+import type { Activity, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
+import { clashOf, copiesIn, foldersFor, given, mirroredOf, placesFor, runsOf, wordsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, DOC, doc, fileCard, hookLook, quietActivity, row } from "./samples.ts";
+import { activityBy, DOC, fileCard, hookLook, quietActivity, row } from "./samples.ts";
+import { doc, type Shown } from "./shown.ts";
 
 export * from "./samples.ts";
-export { clashOf };
+export * from "./shown.ts";
+export { clashOf, given };
 
 // A runner may stop for ten seconds with every browser at once.
 const WAIT_MS = 30_000;
@@ -34,7 +36,7 @@ type Tried = TistyMethods["agents.runHook"]["value"];
 
 /** What the simulated Tisty knows; a test changes it and tells the card again. */
 export interface World {
-  shown: AgentDoc | null;
+  shown: Shown | null;
   body: string;
   lines: readonly AgentLine[];
   more: boolean;
@@ -44,8 +46,8 @@ export interface World {
   ran: Partial<Tried>;
   /** What waits for the person over the document. */
   proposals: readonly ReviewCard[];
-  /** What its header says, and the folder it is in. */
-  held: Partial<Pick<DocRead, "fields" | "folder">>;
+  /** What its header says, the folder it is in, and when it was last written. */
+  held: Partial<Pick<DocRead, "changedAt" | "fields" | "folder">>;
   folders: readonly FolderCard[];
 }
 
@@ -85,19 +87,7 @@ export const readOf = (text: string): DocRead => ({
   wordsFields: null,
 });
 
-/** The folder of an assistant the person gave. */
-export const given = (name: string): PlaceCard => ({
-  place: name,
-  kind: "folder",
-  title: `.${name}`,
-  state: "ready",
-  uses: ["out", "obeyed", "in"],
-  distro: null,
-  once: false,
-  suggested: `{home}/.${name}`,
-});
-
-/** The same, that the person lets be looked in too. */
+/** The folder of an assistant the person gave, and lets be looked in too. */
 export const readable = (name: string): PlaceCard => ({ ...given(name), uses: ["out", "obeyed", "in", "read"] });
 
 /** Those files, each in a folder that may be read, with what it says. */
@@ -149,16 +139,21 @@ const rowsOf = ({ shown }: World) =>
     ? [row(DOC, { kind: shown.kind, level: shown.level, name: shown.name, skill: shown.kind === "skill" ? shown.name.split("/")[0] : null })]
     : [];
 
+/** What Tisty says of the words of the document of the card, or of another that goes to its files. */
+export const docOf = (world: World, id = DOC): DocRead => {
+  const words = { ...readOf(world.body), ...wordsOf(world.shown, world.body, id) };
+  return { ...words, ...world.held, fields: { ...words.fields, ...world.held.fields } };
+};
+
 export const answersOf = (world: World): Answers => {
   const done = () => ({ answer: world.answer });
   return {
-    "agents.get": () => world.shown,
     "agents.list": () => ({ items: rowsOf(world), next: null }),
     "docs.create": () => founded(world.answer),
     "docs.append": () => founded(world.answer),
     "docs.setFields": () => settled(world.answer),
-    "docs.get": () => ({ ...readOf(world.body), ...world.held }),
-    "docs.listFolders": () => ({ items: world.folders, next: null }),
+    "docs.get": ({ id }) => docOf(world, id),
+    "docs.listFolders": () => ({ items: [...foldersFor(world.shown), ...world.folders], next: null }),
     "reviews.list": () => ({ items: world.proposals, next: null }),
     "activity.get": activityBy(() => world.activity),
     "agents.getHook": () => world.hooked,
@@ -167,7 +162,7 @@ export const answersOf = (world: World): Answers => {
     "history.get": ({ of }) => ({ of, text: "the whole file", print: "p", next: null, veiled: 0 }),
     "history.restore": () => ({ ...done(), things: [], print: null, review: null }),
     "reviews.open": () => ({ ...done(), things: [] }),
-    ...gave("claude", "codex", "agents"),
+    "places.list": () => ({ items: placesFor(world.shown), next: null }),
     "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
     "mirror.pause": () => settled(world.answer),
     "mirror.drop": () => settled(world.answer),

@@ -1,8 +1,6 @@
 import type {
-  AgentDoc,
   AgentFound,
   AgentKind,
-  AgentPlace,
   AgentRow,
   AgentsState,
   AgentWhom,
@@ -10,16 +8,20 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  HookState,
   PlaceCard,
   ReviewCard,
 } from "tisty-api";
-import type { Mirrored } from "./mirrors.ts";
-import { touched } from "./places.ts";
-import { isOfAssistants } from "./proposed.ts";
+import { type CardFile, filesIn, isTouched } from "./card-files.ts";
+import { levelOf } from "./founded.ts";
+import { type Here, hereOf, whoseOf } from "./here.ts";
+import { type Mirrored, type MirroredFile, NOT_KEPT } from "./mirrors.ts";
+import { isOfAssistants, whoseIn } from "./proposed.ts";
 import { type ShortSkill, shortOfClaude } from "./skill-copies.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { memoryFolders, type Offered } from "./spots.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
+import type { AgentHook } from "./tree.ts";
 import type { Trigger } from "./trigger.ts";
 
 export type FoundHook = Extract<HookListed, { kind: "found" }>;
@@ -57,6 +59,8 @@ export interface FolderRead {
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
   readonly idle: readonly AgentRow[];
   readonly hookAgents: readonly HookAgent[];
+  /** The hooks Tisty has here, none without their permission, or null when they could not be read. */
+  readonly hooks: readonly AgentHook[] | null;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
   /** The folders the person gave the plugin. */
@@ -146,7 +150,7 @@ export function besideNew(read: Held, everyone: boolean): readonly AgentRow[] {
 const isAttached = ({ name, skill }: AgentRow): boolean => skill !== null && !name.endsWith("SKILL.md");
 
 /** The files a skill carries along, which may be hundreds, go after what the person writes. */
-export const inTurn = (rows: readonly AgentRow[]): readonly AgentRow[] => [
+const inTurn = (rows: readonly AgentRow[]): readonly AgentRow[] => [
   ...rows.filter((one) => !isAttached(one)),
   ...rows.filter(isAttached),
 ];
@@ -155,77 +159,91 @@ export const inTurn = (rows: readonly AgentRow[]): readonly AgentRow[] => [
 export const WHYS = ["outside", "approve", "apply", "settle"] as const;
 export type Why = (typeof WHYS)[number];
 
-const WAITS_HERE: Partial<Record<AgentDoc["here"], Why>> = {
+const WAITS_HERE: Partial<Record<Here, Why>> = {
   "not-agreed": "approve",
   waiting: "apply",
-  "approved-waiting": "apply",
   contested: "settle",
   apart: "settle",
-  "placed-by-agent": "settle",
 };
+const HOOK_WAITS: Partial<Record<HookState, Why>> = { "not-agreed": "approve", "placed-by-agent": "settle" };
 
 export interface Awaiting {
   readonly id: string;
   readonly label: string;
   readonly whys: readonly Why[];
   /** The files that changed outside Tisty. */
-  readonly changed: readonly AgentPlace[];
-  readonly places: readonly AgentPlace[];
+  readonly changed: readonly CardFile[];
+  readonly files: readonly CardFile[];
   readonly level: string;
 }
 
-export interface Awaited {
+export interface Waited {
   readonly docs: readonly Awaiting[];
-  /** Whether every document could be read, so that none waits but the ones in `docs`. */
+  /** Whether all that could wait was read, so that none waits but the ones in `docs`. */
   readonly isWhole: boolean;
 }
 
 /** The documents the assistants propose to change. */
-export const changesIn = (proposals: readonly ReviewCard[]): ReadonlySet<string> =>
+const changesIn = (proposals: readonly ReviewCard[]): ReadonlySet<string> =>
   new Set(proposals.flatMap(({ kind, of }) => (kind === "change" && of?.doc ? [of.doc] : [])));
 
 /** What they ask to make. */
 export const draftsIn = (proposals: readonly ReviewCard[]): readonly ReviewCard[] =>
   proposals.filter((one) => one.kind === "new" && isOfAssistants(one));
 
-export function awaitingIn(
-  id: string,
-  { label, places, here, level }: AgentDoc,
-  isProposed = false,
-): Awaiting | null {
-  const changed = places.filter(touched);
-  const found = new Set<Why | undefined>([
-    changed.length > 0 ? "outside" : undefined,
-    isProposed ? "approve" : undefined,
-    WAITS_HERE[here],
-  ]);
-  const whys = WHYS.filter((one) => found.has(one));
-  return whys.length > 0 ? { id, label, whys, changed, places, level } : null;
+function awaitingIn(read: FolderRead): readonly Awaiting[] {
+  const { docs, folders, places, proposals, kept } = read;
+  const proposed = changesIn(proposals);
+  const held = kept ?? NOT_KEPT;
+  const hooks = new Map(read.hooks?.map((one) => [one.id, one.state]));
+  const inside = new Map(docs.map((one) => [one.id, one.folder]));
+  const filed = new Map<string, MirroredFile[]>();
+  for (const one of held.files) filed.set(one.doc, [...(filed.get(one.doc) ?? []), one]);
+  return inTurn(writtenHere(read)).flatMap(({ id, kind, level, name, label, everyone }) => {
+    const headed = { kind, level, name, flags: [], isMarked: !everyone, address: `${levelOf(level)}/${kind}/${name}` };
+    const files = filesIn(id, headed, null, { ...held, files: filed.get(id) ?? [] }, places);
+    const whose = whoseOf(whoseIn(inside.get(id) ?? null, folders), headed);
+    const changed = files.filter(isTouched);
+    const state = hooks.get(id);
+    const found = new Set<Why | undefined>([
+      changed.length > 0 ? "outside" : undefined,
+      proposed.has(id) ? "approve" : undefined,
+      WAITS_HERE[hereOf(id, headed, files, whose, held)],
+      state && HOOK_WAITS[state],
+    ]);
+    const whys = WHYS.filter((one) => found.has(one));
+    return whys.length > 0 ? [{ id, label, whys, changed, files, level }] : [];
+  });
 }
+
+/** The documents that wait for the person, and why each does. */
+export const waitedIn = (read: FolderRead): Waited => ({
+  docs: awaitingIn(read),
+  isWhole: read.kept?.isKept === true && read.hooks !== null && read.proposalsFailed === undefined,
+});
 
 /** How many files changed outside. One made of several documents is told by each of them, and is one file. */
 export const filesChanged = (docs: readonly Awaiting[]): number =>
   new Set(docs.flatMap(({ changed }) => changed.map(({ path }) => path))).size;
 
-const reads = (places: readonly AgentPlace[], { id, name }: AgentFound): boolean =>
+const reads = (places: readonly CardFile[], { id, name }: AgentFound): boolean =>
   places.some((one) => one.agent === id || one.readers.includes(name));
 
 // With no file yet, whom it is for is all there is to go by. The folder several share is not read by Claude.
-const isFor = ({ level, places }: Awaiting, agent: AgentFound): boolean => {
-  if (places.length > 0) return reads(places, agent);
+const isFor = ({ level, files }: Awaiting, agent: AgentFound): boolean => {
+  if (files.length > 0) return reads(files, agent);
   return level === "global" || level === agent.id || (level === "shared" && agent.id !== "claude");
 };
 
 export type Kept = "paused" | "outside" | "waits" | "kept" | "unknown";
 
 /** How the files of an assistant stand. It is only said to be kept up once each document was looked at and none waits. */
-export function keptOf(agent: AgentFound, awaited: Awaited | null): Kept {
+export function keptOf(agent: AgentFound, { docs, isWhole }: Waited): Kept {
   if (!agent.on) return "paused";
-  const docs = awaited?.docs ?? [];
   if (docs.some((one) => reads(one.changed, agent))) return "outside";
   if (docs.some((one) => one.whys.some((why) => why !== "outside") && isFor(one, agent)))
     return "waits";
-  return awaited?.isWhole ? "kept" : "unknown";
+  return isWhole ? "kept" : "unknown";
 }
 
 /** The skills by the file each is found by: the others of its folder are parts of it. */

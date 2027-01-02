@@ -1,4 +1,4 @@
-import type { AgentDoc, AgentPlace, AgentsState, MirrorCard, MirrorEnd, MirrorState, MirrorWay } from "tisty-api";
+import type { AgentsState, MirrorCard, MirrorEnd, MirrorState, MirrorWay } from "tisty-api";
 
 /** A file of a mirror, with what waits for the person in it where Tisty tells it apart. */
 export type End = MirrorEnd & {
@@ -151,37 +151,6 @@ export const partsOf = (agent: string): readonly Part[] => [
 export const isIn = (agent: string, { mirror, place }: Omit<Pause, "doc">): boolean =>
   partsOf(agent).some((one) => one.place === place && (one.mirror ?? mirror) === mirror);
 
-// Two of its folders hold the same skills under the same assistant.
-const ENDS_IN: Readonly<Record<string, string>> = {
-  "antigravity-skills": "config",
-  "antigravity-own": "antigravity",
-};
-
-const holds = ({ agent, path }: AgentPlace, { mirror, place, file }: MirroredFile): boolean => {
-  if (!isIn(agent, { mirror, place }) || !path.endsWith(`/${file}`)) return false;
-  const root = path.slice(0, -file.length - 1);
-  return !(place in ENDS_IN) || root.endsWith(`/${ENDS_IN[place]}`);
-};
-
-/** The file a place of the document is, as the mirrors name it, or null unless it can only be one. */
-export function fileAt(at: AgentPlace, doc: string, files: readonly MirroredFile[]): FileAt | null {
-  const all = new Map(
-    files
-      .filter((one) => one.doc === doc && holds(at, one))
-      .map(({ place, file }) => [`${place}/${file}`, { place, file }]),
-  );
-  const [only] = all.values();
-  return all.size === 1 ? only : null;
-}
-
-/** What the mirrors leave for the person to decide in that place of the document, or null when they leave nothing. */
-export function waitsAt(at: AgentPlace, doc: string, files: readonly MirroredFile[]): Waits | null {
-  const thing = fileAt(at, doc, files);
-  if (!thing) return null;
-  const its = files.filter((one) => one.doc === doc && one.place === thing.place && one.file === thing.file);
-  return its.find(({ waits }) => waits)?.waits ?? null;
-}
-
 /** A file of the document that waits for the person's yes to what it says now, or undefined when none does. */
 export const unagreedIn = (doc: string, files: readonly MirroredFile[]): MirroredFile | undefined =>
   files.find((one) => one.doc === doc && one.state === "waiting" && one.waits);
@@ -218,33 +187,4 @@ export function pausedIn(state: AgentsState, kept: Mirrored): AgentsState {
       on: !isPaused(one.id) && (one.on || goesOn(one.id, kept)),
     })),
   };
-}
-
-const STANDS: Partial<Record<AgentDoc["here"], AgentDoc["here"]>> = { applied: "declined" };
-const GOES_ON: Partial<Record<AgentDoc["here"], AgentDoc["here"]>> = { declined: "applied" };
-
-/** The document with what is paused as the mirrors have it. One that waits for its first yes goes on waiting for it. */
-export function docPausedIn(id: string, doc: AgentDoc, kept: Mirrored): AgentDoc {
-  const { pauses } = kept;
-  if (!pauses || doc.kind === "hook") return doc;
-  const isAllOff = pauses.some(isWhole);
-  const stood = (one: AgentPlace): AgentPlace => {
-    if (isAllOff || pauses.some((pause) => isPart(one.agent, pause)))
-      return one.state.kind === "no-consent" ? one : { ...one, state: { kind: "off" } };
-    // Tisty writes it a moment after it goes on.
-    return one.state.kind === "off" && goesOn(one.agent, kept) ? { ...one, state: { kind: "pending" } } : one;
-  };
-  const its = pauses.filter((one) => one.doc === id);
-  const leftAs = (one: AgentPlace): AgentPlace => {
-    if (!one.theirs) return one;
-    const place = fileAt(one, id, kept.files)?.place;
-    return { ...one, theirs: { ...one.theirs, kept: place !== undefined && its.some((pause) => pause.place === place) } };
-  };
-  // A skill is taken out with its files, which leaves each place of it paused on its own.
-  const goes = doc.kind === "skill" ? kept.files.filter((one) => one.doc === id) : [];
-  const isStill =
-    its.some((one) => one.place === null) ||
-    (goes.length > 0 && goes.every(({ place }) => its.some((one) => one.place === place)));
-  const here = (isStill ? STANDS[doc.here] : its.length === 0 && GOES_ON[doc.here]) || doc.here;
-  return { ...doc, folderOff: isAllOff, here, places: doc.places.map((one) => leftAs(stood(one))) };
 }

@@ -442,7 +442,6 @@
         "shows": ["proposal"],
         "reading": true,
         "ahead": [
-          { "method": "agents.get" },
           { "method": "docs.get" }
         ]
       }

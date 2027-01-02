@@ -16,11 +16,12 @@ import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { leadTo, setHere as goHere, setSync, skillCopies } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
+import { type CardFile, isTouched } from "./core/card-files.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { markAt, type Period } from "./core/hook-figures.ts";
 import { latest } from "./core/latest.ts";
-import { fileAt, type Mirrored, type Waits } from "./core/mirrors.ts";
-import { touched, whomOf } from "./core/places.ts";
+import type { Mirrored, Waits } from "./core/mirrors.ts";
+import { whomOf } from "./core/places.ts";
 import type { Side } from "./core/settling.ts";
 import { folderOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
@@ -57,8 +58,8 @@ const said = (why: unknown): string => {
   return foundingSaid(why, words()) ?? saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
-function partUnread({ bodyFailed, hookFailed, proposedFailed }: CardRead): Now["partUnread"] {
-  if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
+function partUnread({ keptFailed, hookFailed, proposedFailed }: CardRead): Now["partUnread"] {
+  if (keptFailed !== undefined) return { what: "agentKeptUnread", why: said(keptFailed) };
   if (hookFailed !== undefined) return { what: "agentHookUnread", why: said(hookFailed) };
   return proposedFailed === undefined ? null : { what: "agentProposedUnread", why: said(proposedFailed) };
 }
@@ -151,14 +152,12 @@ export async function start(into: HTMLElement): Promise<void> {
   const lookFurther = async () => {
     const read = now();
     if (!read?.card || !page.told) return;
-    const { doc, waits } = read.card;
-    const differ = rightsOf(page.told, allows).see ? doc.places.filter((one) => touched(one) && waits.has(one.path)) : [];
+    const { doc, files } = read.card;
+    const differ = rightsOf(page.told, allows).see ? files.filter((one) => isTouched(one) && one.waits) : [];
     compares.keep(differ.map(({ path }) => path));
-    for (const place of differ) {
-      const { path, state, changedAt } = place;
-      const its = waits.get(path);
-      const since = JSON.stringify([state, page.turn, changedAt, doc.print, its]);
-      if (its) void compares.want(path, since, read.id, its);
+    for (const { path, state, changedAt, waits } of differ) {
+      const since = JSON.stringify([state, page.turn, changedAt, doc.print, waits]);
+      if (waits) void compares.want(path, since, read.id, waits);
     }
     if (!page.to) return plans.keep([]);
     const about = [folderOf(doc), page.to, whomOf(doc.level)] as const;
@@ -271,8 +270,13 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     }
   };
   const done = async (question: Promise<{ readonly answer: Answer }>) => (await ask(question)) !== null;
+  const fileOf = (path: string): CardFile => {
+    const file = page.read?.card?.files.find((one) => one.path === path);
+    if (!file) throw new Error("no mirror keeps it");
+    return file;
+  };
   const settle = async (path: string, side: Side) => {
-    const waits = page.read?.card?.waits.get(path);
+    const { waits } = fileOf(path);
     if (!waits) throw new Error("it no longer waits");
     return openWaiting(waits, side);
   };
@@ -283,14 +287,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     const one = page.read?.card && of(page.read.card);
     return one ? done(doing(one)) : false;
   };
-  const placeOf = (path: string) => page.read?.card?.doc.places.find((one) => one.path === path);
-  const isLeft = (path: string) => placeOf(path)?.theirs?.kept === true;
-  const leave = async (path: string, isLeftNow: boolean) => {
-    const at = placeOf(path);
-    const file = at && fileAt(at, id, page.read?.card?.kept?.files ?? []);
-    if (!file) throw new Error("no mirror keeps it");
-    return leaveToThem(id, file.place, isLeftNow);
-  };
+  const isLeft = (path: string) => page.read?.card?.files.some((one) => one.path === path && one.isLeft) === true;
+  const leave = async (path: string, isLeftNow: boolean) => leaveToThem(id, fileOf(path).place, isLeftNow);
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {
       return await afresh(reading);
@@ -315,7 +313,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     },
     (why) => refuse(why),
   );
-  const docPrint = (): string => page.read?.card?.doc.print ?? "";
+  const docPrint = () => page.read?.card?.doc.print ?? null;
   // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.card?.kept ?? (await keptByMirrors(allows.has)));
@@ -331,7 +329,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
   const setHere = (here: boolean) =>
     withKept((kept) => {
       const { doc = null, rows = [] } = page.read?.card ?? {};
-      return goHere(allows.has, here, { id, doc, rows }, kept);
+      return goHere(here, { id, kind: doc?.kind ?? null, rows }, kept);
     });
 
   return {
@@ -389,8 +387,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
         return false;
       }
     },
-    copyPath: (path) => tell(allows.using("ui.copy", () => copyPath(path))),
-    openMenu: (path, x, y) => tell(openMenu(path, x, y)),
+    copyPath: (path) => tell(allows.using("ui.copy", async () => copyPath(fileOf(path)))),
+    openMenu: (path, x, y) => tell((async () => openMenu(fileOf(path), x, y))()),
   };
 }
 

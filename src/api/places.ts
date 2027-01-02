@@ -1,5 +1,6 @@
-import type { AgentDoc, AgentRow, AgentWhom, Answer, PlaceCard } from "tisty-api";
+import type { AgentRow, AgentWhom, Answer, PlaceCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import type { Kind } from "../core/carried.ts";
 import { besideNew } from "../core/folder.ts";
 import { leadOf, leadsFor, linksFor } from "../core/links.ts";
 import type { Mirrored } from "../core/mirrors.ts";
@@ -34,6 +35,9 @@ const ledHere = async (): Promise<readonly string[]> => {
   return leadsFor([...besideNew(read, true), ...besideNew(read, false)]);
 };
 
+/** The most Tisty takes in one question. */
+const MOST_MIRRORS = 50;
+
 // Tisty takes what asks the person only within a second of their click, and their yes counts as one.
 /** Has the person tick the folders of the assistants they use, and then say yes to what Tisty keeps in them. */
 export async function keepInStep(has: Has): Promise<{ readonly answer: Answer }> {
@@ -53,8 +57,12 @@ export async function keepInStep(has: Has): Promise<{ readonly answer: Answer }>
   if (answer !== "done" || links.length === 0) return { answer: "declined" };
   const files = given.has("gemini") && has("store.own") ? await led : [];
   for (const file of files) await keepOwn(...leadOf(file).own);
-  const kept = await call("mirror.set", { mirrors: [...links, ...files.map((file) => leadOf(file).mirror)] });
-  return { answer: ended(kept.answer) };
+  const mirrors = [...links, ...files.map((file) => leadOf(file).mirror)];
+  for (let from = 0; from < mirrors.length; from += MOST_MIRRORS) {
+    const kept = await call("mirror.set", { mirrors: mirrors.slice(from, from + MOST_MIRRORS) });
+    if (ended(kept.answer) !== "done") return { answer: ended(kept.answer) };
+  }
+  return { answer: "done" };
 }
 
 /** Looks at the files again and writes what is missing. Until the person gives a folder there is none to look at. */
@@ -64,17 +72,13 @@ export const runSync = (has: Has, { isKept }: Mirrored): Promise<Round> => (isKe
 export const setSync = (has: Has, on: boolean, { isKept }: Mirrored, agent?: string) =>
   on && !isKept ? keepInStep(has) : pauseMirrors(on, agent);
 
-/** Has a document apply on this computer, or not. What no mirror keeps yet lacks the folder it goes to. */
+/** Has a document apply on this computer, or not. */
 export function setHere(
-  has: Has,
   here: boolean,
-  { id, doc, rows }: { readonly id: string; readonly doc: AgentDoc | null; readonly rows: readonly AgentRow[] },
+  { id, kind, rows }: { readonly id: string; readonly kind: Kind | null; readonly rows: readonly AgentRow[] },
   kept: Mirrored,
 ): Promise<{ readonly answer: Answer }> {
-  const skill = doc?.kind === "skill" ? wholeSkill(id, rows) : null;
-  const isHeld = (one: { readonly doc: string | null }) => one.doc !== null && (skill ?? [id]).includes(one.doc);
-  const lacksFolder = doc?.kind !== "hook" && ![...kept.files, ...(kept.pauses ?? [])].some(isHeld);
-  if (here && lacksFolder) return keepInStep(has);
+  const skill = kind === "skill" ? wholeSkill(id, rows) : null;
   return (here ? applyHere : takeOutHere)(id, skill, kept);
 }
 

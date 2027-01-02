@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import {
+  ALL_FOLDERS,
   asked,
   becomes,
   button,
@@ -28,7 +29,7 @@ const texts = (frame: Frame, selector: string) => frame.locator(selector).allTex
 describe("a skill", () => {
   it("shows each folder with its state, and its use and cost", async (t) => {
     const { frame } = await card(t, {
-      shown: skillDoc(),
+      shown: skillDoc({ given: [...ALL_FOLDERS, "gemini"] }),
       body: skillBody(),
       activity: skillActivity(),
     });
@@ -37,12 +38,12 @@ describe("a skill", () => {
       .evaluateAll((all) => all.map((one) => one.closest("div")?.textContent ?? ""));
     assert.equal(folders.length, 2);
     assert.ok(folders[0]?.includes(`${onScreen("~/.claude/skills")}In sync`), folders[0]);
-    assert.ok(folders[0]?.includes("Claude Code1.5 kB · no copies"), folders[0]);
+    assert.ok(folders[0]?.includes("Claude63 B · no copies"), folders[0]);
     assert.ok(
       folders[1]?.includes(`${onScreen("~/.agents/skills")}About to be written`),
       folders[1],
     );
-    assert.ok(folders[1]?.includes("CodexGeminiOne copy they read together · 1.5 kB"), folders[1]);
+    assert.ok(folders[1]?.includes("CodexGeminiOne copy they read together"), folders[1]);
     assert.equal(
       await factOf(frame, "Use"),
       "3 times in 30 days · last yesterday · the agent chose 2, you 1",
@@ -81,8 +82,7 @@ describe("a skill", () => {
     const { mine, press } = await card(t, { shown: skillDoc({ here: "applied" }) });
     await press("Take it out of this computer");
     assert.deepEqual(asked(mine), [
-      { method: "mirror.drop", args: { mirror: "claude-0", of: [{ doc: DOC }], remove: true } },
-      { method: "mirror.drop", args: { mirror: "codex-skills", of: [{ doc: DOC }], remove: true } },
+      { method: "mirror.drop", args: { mirror: "all-skills", of: [{ doc: DOC }], remove: true } },
     ]);
   });
 
@@ -116,18 +116,18 @@ describe("a skill", () => {
 
   it("waits for the plan from where it was moved to before it can be saved", async (t) => {
     let hold = false;
-    let release = () => {};
+    const held: (() => void)[] = [];
     const planned = places("claude");
     const answers = {
       "places.list": () =>
         hold
           ? new Promise<typeof planned>((done) => {
-              release = () => done(planned);
+              held.push(() => done(planned));
             })
           : planned,
     };
     const shown = skillDoc({ level: "shared" });
-    const { mine, frame, world, press, tell } = await card(t, { shown }, { answers });
+    const { frame, world, press, tell } = await card(t, { shown }, { answers });
     const save = button(frame, "Save");
     await press("Give it to all");
     assert.equal(await save.isDisabled(), false);
@@ -135,9 +135,11 @@ describe("a skill", () => {
     hold = true;
     world.shown = skillDoc({ level: "claude" });
     await tell();
-    await becomes(() => sent(mine, "places.list").length, 2);
+    await becomes(() => held.length, 1);
+    held[0]?.();
+    await becomes(() => held.length, 2);
     assert.equal(await save.isDisabled(), true);
-    release();
+    held[1]?.();
     await becomes(() => save.isDisabled(), false);
   });
 
@@ -175,18 +177,18 @@ describe("the menu of a skill's folder", () => {
     });
     await becomes(
       () => sent(mine, "card.openMenu"),
-      [{ kind: "agent-place", path: shown.places[1]?.path, x: at.left, y: at.bottom + BELOW }],
+      [{ kind: "place", place: "agents", path: "skills/tidy/SKILL.md", x: at.left, y: at.bottom + BELOW }],
     );
   });
 
   it("is not there with the folder off or a place not allowed", async (t) => {
     const { frame, world, open } = await card(t, { shown: skillDoc() });
     assert.equal(await count(frame, MORE), 2);
-    world.shown = skillDoc({ folderOff: true });
+    world.shown = skillDoc({ isOff: true });
     assert.equal(await count(await open(), MORE), 0);
     const [first] = skillDoc().places;
     assert.ok(first);
-    world.shown = skillDoc({ places: [{ ...first, state: { kind: "no-consent" } }] });
+    world.shown = skillDoc({ places: [{ ...first, state: "unplaced" }] });
     assert.equal(await count(await open(), MORE), 0);
   });
 });

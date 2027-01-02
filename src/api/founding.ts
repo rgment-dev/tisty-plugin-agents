@@ -140,22 +140,22 @@ export async function leaveShort(ids: readonly string[]): Promise<Founded> {
 
 const headed = async (
   id: string,
-  print: string,
+  print: string | null,
   fields: FieldsRead,
   header?: "words",
 ): Promise<Founded> => {
-  const { answer } = await call("docs.setFields", { items: [{ id, print, fields, ...(header && { header }) }] });
+  const { answer } = await call("docs.setFields", { items: [{ id, ...(print !== null && { print }), fields, ...(header && { header }) }] });
   return { answer: ended(answer) };
 };
 
 /** Has it say it is for the computer its folder is of. */
-export const goByFolder = (id: string, print: string, agent: readonly string[]) => headed(id, print, { agent });
+export const goByFolder = (id: string, print: string | null, agent: readonly string[]) => headed(id, print, { agent });
 
 /** A field is on one line, so what is written on several is joined. */
-export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
+export const setHeader = (id: string, print: string | null, { name, description }: SkillHeader) =>
   headed(id, print, { name, description: description.trim().split(/\s+/).join(" ") }, "words");
 
-export const setTrigger = (id: string, print: string, { event, tools, timeoutSeconds, agents }: Trigger) =>
+export const setTrigger = (id: string, print: string | null, { event, tools, timeoutSeconds, agents }: Trigger) =>
   headed(id, print, {
     "hook-event": event,
     "hook-tools": tools,

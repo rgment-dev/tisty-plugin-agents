@@ -1,6 +1,6 @@
 import type { AgentFound } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { type Kept, keptOf, lacksAny, stageOf } from "../../core/folder.ts";
+import { type Kept, keptOf, lacksAny, stageOf, waitedIn } from "../../core/folder.ts";
 import type { Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { button, fact } from "../parts.ts";
@@ -24,9 +24,9 @@ export function syncing({ act }: FolderWith) {
     ({ id, on }) => {
       const row = fact();
       const turn = button("link", () => act.setSync(!on, id));
-      return (agent: AgentFound, { awaited, rights, busy, words }: FolderNow) => {
+      return (agent: AgentFound, { read, rights, busy, words }: FolderNow) => {
         const { name } = agent;
-        const kept = keptOf(agent, awaited);
+        const kept = keptOf(agent, waitedIn(read));
         return row(
           {
             label: name,

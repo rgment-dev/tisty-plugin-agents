@@ -342,7 +342,7 @@ describe("the window that brings a hook", () => {
 
   it("lists what the assistants have, and offers to bring what can be", async (t) => {
     const { mine, frame } = await foundWindow(t, two);
-    assert.deepEqual(sent(mine, "agents.listHooks"), [{ kind: "found" }]);
+    assert.deepEqual(sent(mine, "agents.listHooks").at(-1), { kind: "found" });
     assert.deepEqual(await frame.locator("dialog li code").allTextContents(), [
       "guard.ps1",
       "echo done",

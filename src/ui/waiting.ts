@@ -1,4 +1,4 @@
-import type { AgentHand, ReviewCard, ReviewLeaning, ReviewSign } from "tisty-api";
+import type { ReviewCard, ReviewLeaning, ReviewSign } from "tisty-api";
 import type { Differing } from "../core/card.ts";
 import { isRetargeted, retimedBy } from "../core/proposed.ts";
 import { stamped } from "../words/format.ts";
@@ -15,14 +15,6 @@ const SIGN: Record<ReviewSign, Word> = {
   credentials: "hookSafeCreds",
 };
 const QUIET: readonly ReviewSign[] = ["network", "credentials"];
-
-const HAND: Record<AgentHand, Word> = {
-  here: "agentHandHere",
-  elsewhere: "agentHandElsewhere",
-  agent: "agentHandAgent",
-  earlier: "agentHandEarlier",
-  outside: "agentHandOutside",
-};
 
 const sidesOf = (found: Differing | undefined, inTisty: string, inFile: string): Change["sides"] =>
   found && found.lines.length > 0 ? { lines: found.lines, inTisty, inFile } : null;
@@ -100,12 +92,7 @@ export function unagreed({ act }: With) {
   const drawn = notice();
   return (now: Now): HTMLElement => {
     const { read, rights, busy, words } = now;
-    const { agreeing } = read.doc;
     const { t } = words;
-    const without =
-      agreeing && agreeing.approved !== "kept"
-        ? [t(agreeing.approved === "never" ? "agentAgreeNever" : "agentAgreeElsewhere")]
-        : linesSaid(read.unagreedWords, now);
     return drawn({
       title: t("agentHereNotAgreed"),
       at: null,
@@ -113,8 +100,8 @@ export function unagreed({ act }: With) {
       lead: "",
       changes: [
         alone({
-          warnings: without,
-          lead: agreeing ? t(HAND[agreeing.hand]) : "",
+          warnings: linesSaid(read.unagreedWords, now),
+          lead: "",
           asides: [],
           sides: sidesOf(read.unagreedWords, t("agentProposalApproved"), t("agentAgreeNow")),
           approve:

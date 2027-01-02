@@ -1,7 +1,7 @@
 import type { AgentWhom, ReviewCard, ReviewLeaning } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
-import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
+import type { Asks, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
 import type { Offered } from "../../core/spots.ts";
 import type { Speech } from "../../words/index.ts";
 
@@ -62,8 +62,6 @@ export interface FolderRights {
 
 export interface FolderNow {
   readonly read: FolderRead;
-  /** The documents that wait for the person, or null until they are looked at. */
-  readonly awaited: Awaited | null;
   readonly rights: FolderRights;
   readonly busy: boolean;
   readonly asks: Asks | null;

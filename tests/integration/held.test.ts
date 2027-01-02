@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc, FolderCard } from "tisty-api";
+import type { FolderCard } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
+import type { Shown } from "../shown.ts";
 import {
   called,
   card,
@@ -14,43 +15,35 @@ import {
   sent,
   type World,
 } from "../agents.ts";
-import { mirroredOf } from "../mirrored.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 const hereSaid = (frame: Frame) => texts(frame, ".here p");
 const hereDoes = (frame: Frame) => texts(frame, ".here button");
-const other = { title: "Other", of: { kind: "everyone" as const } };
-const third = { title: "Third", of: { kind: "other" as const, name: "Pear" } };
-const mine = { title: "Style", of: { kind: "mine" as const } };
+const other = { title: "Other", of: "everyone" } as const;
+const third = { title: "Third", of: "other", name: "Pear" } as const;
 const APPLY = ["Apply here", "Not on this computer"];
 const CHOOSE = ["Use «Style» from this computer", "Use «Other» for all your computers"];
 const OTHER = "«Other» for all your computers";
 
 describe("what keeps this computer from writing a document", () => {
-  const cases: readonly (readonly [string, Partial<AgentDoc>, string, readonly string[]])[] = [
+  const cases: readonly (readonly [string, Partial<Shown>, string, readonly string[]])[] = [
     ["waits here", { here: "waiting" }, "This document comes from another computer.", APPLY],
     [
-      "was approved and waits",
-      { here: "approved-waiting" },
-      "You approved its words on this computer",
-      APPLY,
-    ],
-    [
       "waits against another",
-      { here: "waiting", rivals: [other], called: mine },
+      { here: "waiting", rivals: [other], of: "this" },
       `On this computer ${OTHER} already goes to the same file. Which one rules here?`,
       CHOOSE,
     ],
     [
       "waits against two",
-      { here: "waiting", rivals: [other, third], called: mine },
+      { here: "waiting", rivals: [other, third], of: "this" },
       `On this computer ${OTHER}, «Third» from Pear already goes`,
       ["Use «Style» from this computer", "Not on this computer"],
     ],
     [
       "is contested with a rival",
-      { here: "contested", rivals: [other], called: mine },
+      { here: "contested", rivals: [other], of: "this" },
       "Which one rules here?",
       CHOOSE,
     ],
@@ -62,25 +55,12 @@ describe("what keeps this computer from writing a document", () => {
     ],
     ["was declined", { here: "declined" }, "You chose not to apply it", ["Apply here"]],
     [
-      "was declined beside a rival",
-      { here: "declined", rivals: [other], called: mine },
-      "You chose not to apply it",
-      ["Apply here"],
-    ],
-    [
-      "stands aside",
-      { here: "aside" },
-      "another document writes this file.",
-      ["Apply here"],
-    ],
-    [
       "stands aside for a rival",
-      { here: "aside", rivals: [other], called: mine },
+      { here: "aside", rivals: [other], of: "this" },
       `On this computer ${OTHER} rules.`,
       ["Use «Style» from this computer"],
     ],
-    ["was put there by an agent", { here: "placed-by-agent" }, "An agent put it here", []],
-    ["is another computer's memory", { here: "other-memory" }, "Another computer's agent", []],
+    ["is another computer's memory", { kind: "memory", here: "other-memory" }, "Another computer's agent", []],
     ["is another computer's", { here: "other-computer" }, "It belongs to another", []],
     ["names an unknown agent", { here: "newer" }, "this Tisty does not know", []],
     ["says two computers", { here: "apart" }, "its text says another's", []],
@@ -95,22 +75,22 @@ describe("what keeps this computer from writing a document", () => {
       assert.deepEqual(await hereDoes(frame), buttons);
     });
 
-  for (const here of ["applied", "away", "not-agreed", "hook-waiting"] as const)
+  for (const here of ["applied", "not-agreed"] as const)
     it(`is not told of one ${here}`, async (t) => {
       const { frame } = await card(t, { shown: doc({ here }) });
       assert.equal(await count(frame, ".here"), 0);
     });
 
   const inFolder = (computer: FolderCard["computer"]): Partial<World> => ({
-    shown: doc({ here: "apart", print: "p-doc", places: [] }),
-    held: { folder: "inner", fields: { agent: ["claude/rule/style.md", "on-b2"] } },
+    shown: doc({ here: "apart", level: "claude", name: "rules/style.md", print: "p-doc", places: [] }),
+    held: { folder: "inner", fields: { agent: ["claude/rule/rules/style.md", "on-b2"] } },
     folders: [{ ...folder("home", "root", "Home"), computer }, folder("inner", "home", "Claude")],
   });
   const SETTLE = "Go by its folder";
 
   for (const [computer, agent] of [
-    ["this", ["claude/rule/style.md", "on-{computer}"]],
-    ["everyone", ["claude/rule/style.md"]],
+    ["this", ["claude/rule/rules/style.md", "on-{computer}"]],
+    ["everyone", ["claude/rule/rules/style.md"]],
   ] as const)
     it(`has it say the computer of its folder, which is for ${computer}`, async (t) => {
       const answers = { "docs.setFields": { answer: "done" as const, items: [], things: [], print: null, review: null } };
@@ -142,7 +122,6 @@ describe("what keeps this computer from writing a document", () => {
   ] as const)
     it(`says why when «${name}» is denied`, async (t) => {
       const answers = {
-        "mirror.list": { items: mirroredOf(doc({ here: "not-agreed" })), next: null },
         [method]: refuses("denied"),
       };
       const { mine: page, frame, press } = await card(t, { shown: doc({ here: "waiting", places: [] }) }, { answers });

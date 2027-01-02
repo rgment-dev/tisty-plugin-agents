@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc } from "tisty-api";
 import { lookIn, tisty } from "../../sdk/simulated.mjs";
+import type { DocRead } from "tisty-api";
 import {
+  docOf,
   answersOf,
   becomes,
-  called,
   card,
   DOC,
   doc,
@@ -24,16 +24,17 @@ const TALLEST = 2400;
 const MANY = 100;
 
 const later = () => {
-  const waiting: ((said: AgentDoc) => void)[] = [];
-  const answer = () => new Promise<AgentDoc>((done) => waiting.push(done));
+  const waiting: ((said: DocRead) => void)[] = [];
+  const answer = () => new Promise<DocRead>((done) => waiting.push(done));
   return { waiting, answer };
 };
-const opened = async (t: Parameters<typeof tisty>[0], get: () => Promise<AgentDoc>, shown = doc()) => {
-  const mine = await tisty(t, { answers: { ...answersOf(worldOf({ shown })), "agents.get": get } });
+const opened = async (t: Parameters<typeof tisty>[0], get: () => Promise<DocRead>, shown = doc()) => {
+  const mine = await tisty(t, { answers: { ...answersOf(worldOf({ shown })), "docs.get": get } });
   const frame = await opens(mine, "card.html");
   await roomy(frame);
   return { mine, frame };
 };
+const saying = (marker: string) => docOf(worldOf({ body: `---\nagent: x\n---\n---\nmarker: ${marker}\n---\nUse tabs\n` }));
 const heightOf = (frame: Frame) =>
   frame.evaluate(() =>
     Math.ceil(document.getElementById("root")?.getBoundingClientRect().height ?? Number.NaN),
@@ -54,19 +55,18 @@ describe("the card as time goes by", () => {
       rowsAbove: false,
     });
     await eventually(() => waiting.length === 2, "it is asked again");
-    waiting[1]?.(doc({ missed: ["Newer"] }));
-    await becomes(() => factOf(frame, "Not given to"), "Newer");
-    waiting[0]?.(doc({ missed: ["Stale"] }));
-    await eventually(() => called(mine, "docs.get").length === 2, "the stale one is read through");
+    waiting[1]?.(saying("Newer"));
+    await becomes(() => factOf(frame, "marker"), "Newer");
+    waiting[0]?.(saying("Stale"));
     await quiet(mine);
-    assert.equal(await factOf(frame, "Not given to"), "Newer");
+    assert.equal(await factOf(frame, "marker"), "Newer");
   });
 
   it("tells its height once read, again when it changes, and never more than 2400", async (t) => {
     const { waiting, answer } = later();
     const places = [
       place({ copies: copiesOf(3) }),
-      place({ path: "{home}/b.md", copies: copiesOf(MANY) }),
+      place({ path: "{home}/.copilot/instructions/style.instructions.md", copies: copiesOf(MANY) }),
     ];
     const shown = doc({ places });
     const { mine, frame } = await opened(t, answer, shown);
@@ -75,7 +75,7 @@ describe("the card as time goes by", () => {
     await mine.ask(frame, "look.changed", lookIn("en"));
     await quiet(mine);
     assert.deepEqual(heights(), []);
-    waiting[0]?.(shown);
+    waiting[0]?.(docOf(worldOf({ shown })));
     await eventually(() => heights().length === 1, "it says its height");
     const first = await heightOf(frame);
     assert.deepEqual(heights(), [{ height: first }]);

@@ -1,9 +1,9 @@
-import type { AgentPlace, CardChangedArgs, ReviewCard } from "tisty-api";
+import type { CardChangedArgs, ReviewCard } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
-import { touched } from "../core/places.ts";
+import { type CardFile, isTouched } from "../core/card-files.ts";
+import type { Carried } from "../core/carried.ts";
 import { faultsOf } from "../core/skill-head.ts";
-import { isUnfitForAll, theirsOf } from "../core/standing.ts";
-import type { Speech } from "../words/index.ts";
+import { isFronted, isUnfitForAll, standsStill, theirsOf } from "../core/standing.ts";
 import type { Actions, Now, With } from "./actions.ts";
 import { allowing } from "./allowing.ts";
 import { copying } from "./copying.ts";
@@ -19,30 +19,23 @@ import { faultSaid } from "./saying/skills.ts";
 import { theirs } from "./theirs.ts";
 import { proposal, unagreed } from "./waiting.ts";
 
-/** A place that waits for another document that is written there. */
-function heldSaid({ clash, heldBy }: AgentPlace, { t, fill }: Speech): HTMLElement {
-  return made(
-    "div",
-    { className: "warning" },
-    ...(clash || heldBy.length === 0 ? [line(t("agentHeldClash"))] : []),
-    ...(heldBy.length > 0 ? [line(fill("agentHeldSaid", heldBy.join(", ")))] : []),
-  );
-}
-
 /** A file its assistant no longer reads through, and the way to mend it. */
 function unled({ act }: With) {
   const said = made("p");
   let file = "";
   const again = button("action", () => void act.addLead(file), "refresh");
   const one = made("div", { className: "warning" });
-  return ({ name }: AgentPlace, { rights, busy, words }: Now): HTMLElement => {
-    file = name;
-    say(said, words.fill("agentUnledSaid", name));
+  return ({ read, rights, busy, words }: Now): HTMLElement => {
+    file = read.unled ?? "";
+    say(said, words.fill("agentUnledSaid", file));
     const label = words.t("agentsLeadAgain");
     place(one, [said, rights.spread ? again.draw({ label, disabled: busy }) : null]);
     return one;
   };
 }
+
+/** What the mirrors carry: a hook says how it stands in rows of its own, and a memory is only read. */
+const CARRIED: readonly Carried["kind"][] = ["rule", "skill"];
 
 function body(tools: With) {
   const header = head(tools);
@@ -60,7 +53,7 @@ function body(tools: With) {
   const mending = repair(tools);
   const allows = allowing(tools);
   const own = each(
-    ({ theirs: at, path }: AgentPlace) => at?.unit ?? path,
+    ({ unit }: CardFile) => unit,
     () => theirs(tools),
   );
   const unfit = made("p", { className: "warning" });
@@ -68,13 +61,10 @@ function body(tools: With) {
   const partUnread = unread("trouble", tools.act.retry);
   const fronted = made("p", { className: "fronted" });
   const held = made("div");
-  const leads = each(
-    ({ path }: AgentPlace) => path,
-    () => unled(tools),
-  );
-  const changed = sometimes<readonly [readonly AgentPlace[], Now], HTMLElement>(() => {
+  const leads = sometimes<Now, HTMLElement>(() => unled(tools));
+  const changed = sometimes<readonly [readonly CardFile[], Now], HTMLElement>(() => {
     const draw = outside(tools);
-    return ([places, now]) => draw(places, now);
+    return ([files, now]) => draw(files, now);
   });
   const faults = made("div", { className: "warning" });
   const copies = copying(tools);
@@ -82,24 +72,22 @@ function body(tools: With) {
 
   return (now: Now, why: string | null, goesOn: boolean): HTMLElement => {
     const { read, words } = now;
-    const { doc, use } = read;
-    const inState = (kind: AgentPlace["state"]["kind"]) =>
-      doc.places.filter((place) => place.state.kind === kind);
-    const waiting = inState("held").filter((place) => !place.theirs);
-    const differ = doc.places.filter(touched);
-    const amiss = faultsOf(doc, read.body, doc.here === "other-computer" ? undefined : use);
+    const { doc, files, use } = read;
+    const still = [...new Set(files.filter((one) => standsStill(one, doc)).map((one) => one.said))];
+    const differ = files.filter(isTouched);
+    const amiss = faultsOf(doc, read.body, read.here === "other-computer" ? undefined : use);
     one.ariaLabel = words.t("agentCard");
     say(trouble, why ?? "");
     say(fronted, words.t("agentFrontedSaid"));
     readOnly(
       held,
-      waiting.map((place) => heldSaid(place, words)),
+      still.map((said) => line(said)),
     );
     readOnly(
       faults,
       amiss.map((fault) => line(faultSaid(fault, words))),
     );
-    const isIdle = doc.places.length === 0 && (doc.here === "applied" || doc.here === "away");
+    const isIdle = CARRIED.includes(doc.kind) && files.length === 0 && read.here === "applied" && !read.isOff;
     say(quiet, words.t("agentNowhere"));
     say(idleSaid, `${words.t("agentsNotSynced")} · `);
     place(idle, [
@@ -119,17 +107,17 @@ function body(tools: With) {
           )
         : null,
       isIdle ? quiet : null,
-      doc.folderOff ? idle : null,
+      read.isOff ? idle : null,
       here(now),
-      waits(doc.here === "not-agreed" ? now : null),
+      waits(read.here === "not-agreed" || read.hook?.look.state === "not-agreed" ? now : null),
       proposed(read.proposed ? [read.proposed, now] : null),
-      inState("fronted").length > 0 ? fronted : null,
-      waiting.length > 0 ? held : null,
-      ...leads(inState("unled"), now),
+      files.some((one) => isFronted(one, doc)) ? fronted : null,
+      still.length > 0 ? held : null,
+      leads(read.unled ? now : null),
       changed(differ.length > 0 ? [differ, now] : null),
       allows(now),
       mending(now),
-      ...own(theirsOf(doc.places), now),
+      ...own(theirsOf(files), now),
       isUnfitForAll(doc) ? unfit : null,
       amiss.length > 0 ? faults : null,
       copies(now),

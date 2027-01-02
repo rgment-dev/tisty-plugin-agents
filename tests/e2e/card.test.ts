@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AgentDoc, AgentPlace } from "tisty-api";
+import type { Place, Shown } from "../shown.ts";
 import {
   asked,
   becomes,
@@ -26,25 +26,18 @@ import {
 const FOLDER = "{home}/.claude/skills";
 const PATH = `${FOLDER}/tidy/SKILL.md`;
 const SHARED = "{home}/.agents/skills";
-const inClaude = (state: AgentPlace["state"]) => place({ path: PATH, folder: FOLDER, state });
-const shared = () =>
-  place({
-    agent: "codex",
-    name: "Codex",
-    path: `${SHARED}/tidy/SKILL.md`,
-    folder: SHARED,
-    readers: ["Codex", "Gemini"],
-  });
+const inClaude = (state: Place["state"]) => place({ path: PATH, state });
+const shared = () => place({ path: `${SHARED}/tidy/SKILL.md` });
 const pills = (on: Awaited<ReturnType<typeof card>>["frame"]) =>
   on.locator(".pill").allTextContents();
 
 test("a file changed outside is seen, compared and overwritten, and the card says it is in sync", async (t) => {
-  const edited: AgentDoc = skillDoc({
-    places: [inClaude({ kind: "outside", mine: true, gone: false })],
+  const edited: Shown = skillDoc({
+    places: [inClaude("changed-outside")],
   });
   const overwritten = (world: World) => ({
     "reviews.open": () => {
-      world.shown = { ...edited, places: [inClaude({ kind: "synced" })] };
+      world.shown = { ...edited, places: [inClaude("in-step")] };
       world.lines = [];
       return { answer: "done" as const, things: [] };
     },
@@ -72,7 +65,7 @@ test("a skill of the shared folder is given to all and shows its new folders", a
   const own = skillDoc({ level: "shared", places: [shared()] });
   const given = (world: World) => ({
     "docs.setFields": () => {
-      world.shown = skillDoc({ places: [inClaude({ kind: "synced" }), shared()] });
+      world.shown = skillDoc({ places: [inClaude("in-step"), shared()] });
       return settled();
     },
   });

@@ -68,7 +68,7 @@ describe("each permission the person may take away", () => {
           await quiet(mine);
           assert.deepEqual(refused(mine), []);
           assert.ok((await frame.locator("dl").count()) > 0);
-          assert.ok(called(mine, "agents.get").length > 0);
+          assert.ok(called(mine, "docs.get").length > 0);
         });
   }
 
@@ -101,7 +101,7 @@ describe("each permission the person may take away", () => {
   });
 
   it("leaves out of the card the way to Settings once ui.open is taken away", async (t) => {
-    const shownDoc = skillDoc({ unasked: ["Cline"] });
+    const shownDoc = skillDoc({ unset: ["cline"] });
     const goes = wordsIn("en").t("agentUnaskedGo");
     const open = await card(t, { shown: shownDoc });
     assert.equal(await open.frame.getByRole("button", { name: goes }).count(), 1);

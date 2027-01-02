@@ -1,28 +1,19 @@
-import type { AgentDoc, Answer, Thing } from "tisty-api";
+import type { Answer, Thing, VersionCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import type { CardFile } from "../core/card-files.ts";
 import type { FileCopies } from "../core/copies.ts";
-import { fileAt, type Mirrored } from "../core/mirrors.ts";
 import { pages } from "./docs.ts";
 
-const versionsOf = async (of: Thing) =>
+const versionsOf = async (of: Thing): Promise<readonly VersionCard[]> =>
   (await pages((after) => call("history.list", { of, ...after }))).flatMap(({ items }) => items);
 
-/** The copies of each file the mirrors keep of the document. Without what the mirrors keep, or the permission, none could be read. */
-export async function copiesOf(
-  id: string,
-  { places }: AgentDoc,
-  kept: Mirrored | null,
-  isAllowed: boolean,
-): Promise<FileCopies> {
-  const all = await Promise.all(
-    places.map(async (at) => {
-      if (!kept) return [[at.path, null] as const];
-      const file = fileAt(at, id, kept.files);
-      if (!file) return [];
-      return [[at.path, isAllowed ? await versionsOf(file).catch(() => null) : null] as const];
-    }),
+/** The copies of each of those files, by its path. Without the permission none can be read. */
+export async function copiesOf(files: readonly CardFile[], isAllowed: boolean): Promise<FileCopies> {
+  const all = files.map(
+    async ({ path, place, file }) =>
+      [path, isAllowed ? await versionsOf({ place, file }).catch(() => null) : null] as const,
   );
-  return new Map(all.flat());
+  return new Map(await Promise.all(all));
 }
 
 export const copyText = async (of: Thing): Promise<string> =>

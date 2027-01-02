@@ -1,6 +1,7 @@
 import { each, made, place, say } from "../../sdk/draw.ts";
 import { assistantNamed } from "../core/assistants.ts";
 import type { CardRead } from "../core/card.ts";
+import { isFronted } from "../core/standing.ts";
 import { unfronted } from "../core/front.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
@@ -41,14 +42,14 @@ export function copying({ act, redraw }: With) {
     const { doc } = read;
     shown = read;
     if (doc.kind !== "rule" || doc.level !== "global") return null;
-    const to = rights.add ? doc.copyTo : [];
-    const isFronted = doc.places.some((place) => place.state.kind === "fronted");
+    const to = rights.add ? read.reach.copyTo : [];
+    const hasFronted = read.files.some((one) => isFronted(one, doc));
     const all = [
       ...adding(to, now),
-      rights.copy && doc.clipboard && read.body !== null
+      rights.copy && read.reach.isPasted
         ? forCursor.draw({ label: words.t("agentCopyForCursor") })
         : null,
-      rights.copy && isFronted && read.body !== null
+      rights.copy && hasFronted
         ? itsText.draw({ label: words.t("agentCopyText") })
         : null,
     ];

@@ -34,11 +34,9 @@ const no = refuses("denied");
 const OPENS = ["ui.open", "history.restore"];
 type Card = Awaited<ReturnType<typeof card>>;
 
-const refused = (mine: Card["mine"], method: string) =>
-  eventually(
-    () => called(mine, method).some((one) => one.refused === "denied"),
-    `${method} is refused`,
-  );
+const refusedAs = (mine: Card["mine"], method: string, why: string) =>
+  eventually(() => called(mine, method).some((one) => one.refused === why), `${method} is refused`);
+const refused = (mine: Card["mine"], method: string) => refusedAs(mine, method, "denied");
 const alerted = (frame: Card["frame"]) =>
   eventually(
     async () => (await frame.locator("[role=alert]").allTextContents()).join().includes(DENIED),
@@ -47,15 +45,20 @@ const alerted = (frame: Card["frame"]) =>
 
 const distro = { id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true };
 const ran = () => ({ shown: hookDoc(), hooked: hookLook({ state: "registered" }) });
+const fronted = () => ({
+  shown: doc({ places: [place({ state: "cannot" })] }),
+  body: "---\nagent: global/rule/style.md\n---\n---\npaths: src\n---\nUse tabs\n",
+});
+const LED = "{home}/.gemini/tisty-rules.md";
 const editedOutside = () => ({ shown: doc({ places: [outside()] }), lines: changed });
 
 const writes: readonly (readonly [string, () => Partial<World>, readonly string[]])[] = [
   [
     "mirror.set",
-    () => ({ shown: doc({ places: [place({ state: { kind: "unled" } })] }) }),
+    () => ({ shown: doc({ level: "gemini", name: "tisty-rules.md", places: [place({ path: LED })], isUnled: true }) }),
     ["Put the line back"],
   ],
-  ["docs.create", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
+  ["docs.create", () => ({ shown: doc({ given: ["codex"] }) }), ["Copy to Codex's rule"]],
   ["reviews.open", editedOutside, ["Discard"]],
   [
     "docs.setFields",
@@ -92,8 +95,7 @@ describe("what Tisty refuses on the card", () => {
     });
 
   for (const [method, permission] of [
-    ["agents.get", "agents.read"],
-    ["agents.get", "docs.read"],
+    ["docs.get", "docs.read"],
   ] as const)
     it(`says only why it could not be read without ${permission}`, async (t) => {
       const { mine, frame } = await card(t, {}, { without: [permission] });
@@ -102,10 +104,10 @@ describe("what Tisty refuses on the card", () => {
       assert.equal(await count(frame, "dl"), 0);
     });
 
-  it("says why when its words are denied, and shows the rest", async (t) => {
-    const { mine, frame } = await card(t, {}, { answers: { "docs.get": no } });
-    await refused(mine, "docs.get");
-    await says(frame, DENIED);
+  it("says why when its files cannot be told, and shows the rest", async (t) => {
+    const { mine, frame } = await card(t, {}, { answers: { "mirror.list": refuses("busy") } });
+    await refusedAs(mine, "mirror.list", "busy");
+    await says(frame, "What Tisty says of busy, in the language of the person.");
     assert.ok((await count(frame, "dl")) > 0);
   });
 
@@ -113,7 +115,7 @@ describe("what Tisty refuses on the card", () => {
     const { mine, frame } = await card(t, ran(), { without: ["agents.hooks"] });
     assert.deepEqual(called(mine, "agents.getHook"), []);
     assert.equal(await count(frame, "[role=alert]"), 0);
-    assert.equal(await factOf(frame, "This computer"), "Not registered here");
+    assert.equal(await factOf(frame, "This computer"), null);
     assert.equal(await offered(frame, "Verify"), false);
   });
 
@@ -206,7 +208,7 @@ describe("what Tisty refuses on the card", () => {
   });
 
   it("copies a rule for Cursor, and says so", async (t) => {
-    const { mine, frame, press } = await card(t, { shown: doc({ clipboard: true }) });
+    const { mine, frame, press } = await card(t, { shown: doc({ given: ["cursor"] }) });
     await press("Copy for Cursor");
     assert.deepEqual(
       called(mine, "ui.copy").map((one) => [one.args, one.refused]),
@@ -216,8 +218,7 @@ describe("what Tisty refuses on the card", () => {
   });
 
   it("says why the words of a rule could not be copied", async (t) => {
-    const shown = doc({ places: [place({ state: { kind: "fronted" } })] });
-    const { mine, frame, press } = await card(t, { shown }, { answers: { "ui.copy": no } });
+    const { mine, frame, press } = await card(t, fronted(), { answers: { "ui.copy": no } });
     await press("Copy its text");
     await refused(mine, "ui.copy");
     await alerted(frame);
@@ -290,15 +291,14 @@ describe("what was refused before", () => {
     await unalerted(frame);
   });
 
-  const fronted = () => doc({ places: [place({ state: { kind: "fronted" } })] });
   for (const [method, shown, name] of [
     ["ui.copy", fronted, "Copy its text"],
-    ["card.copyPath", skillDoc, "Copy the path"],
-    ["card.openMenu", skillDoc, "More for this copy"],
+    ["card.copyPath", () => ({ shown: skillDoc() }), "Copy the path"],
+    ["card.openMenu", () => ({ shown: skillDoc() }), "More for this copy"],
   ] as const)
     it(`is no longer said once ${method} works`, async (t) => {
       const answers = { [method]: onceNo(() => null) };
-      const { frame, press } = await card(t, { shown: shown() }, { answers });
+      const { frame, press } = await card(t, shown(), { answers });
       await press(name);
       await alerted(frame);
       await press(name);
@@ -306,12 +306,14 @@ describe("what was refused before", () => {
     });
 
   it("is no longer said once they try again", async (t) => {
-    const planned = () => places();
-    const answers = { "places.list": onceNo(planned), "card.copyPath": no };
+    let isShut = false;
+    const answers = { "places.list": () => (isShut ? no() : places()), "card.copyPath": no };
     const shown = skillDoc({ level: "shared" });
     const { frame, press } = await card(t, { shown }, { answers });
     const refusals = () => frame.locator("p.trouble").count();
+    isShut = true;
     await press("Give it to all");
+    isShut = false;
     await press("Copy the path");
     await eventually(async () => (await refusals()) === 1, "the path is refused");
     await press("Try again");

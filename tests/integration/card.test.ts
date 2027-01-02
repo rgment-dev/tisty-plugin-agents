@@ -1,31 +1,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import { button, called, clashOf, DOC, doc, factOf, offered, place, quiet, sent, skillBody, skillDoc } from "../agents.ts";
+import { button, called, clashOf, DOC, doc, factOf, offered, place, quiet, sent, SKILL_PATH, skillBody, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const two = () =>
   doc({
     places: [
       place(),
-      place({ agent: "codex", name: "Codex", path: "b", state: { kind: "off" } }),
+      place({ path: "{home}/.copilot/instructions/style.instructions.md", state: "paused" }),
     ],
   });
-const theirs = (kept: boolean) =>
+const theirs = (isLeft: boolean) =>
   skillDoc({
     places: [
       place({
-        state: { kind: "held" },
-        theirs: { unit: "{home}/.claude/skills/tidy", kept },
-        path: "{home}/.claude/skills/tidy/SKILL.md",
+        state: isLeft ? "paused" : "waiting",
+        path: SKILL_PATH,
+        isTheirs: true,
+        isLeft,
       }),
     ],
   });
 
 const does = (frame: Frame) => frame.locator("header .does button").allTextContents();
-const KEEP = "Keep Claude Code's";
+const KEEP = "Keep Claude's";
 const WRITE = "Write Tisty's, with a backup";
-const SKILL_PATH = "{home}/.claude/skills/tidy/SKILL.md";
 
 describe("the head of the card, pressed", () => {
   it("asks to write in the document, and to stop, as Tisty says it is", async (t) => {
@@ -48,14 +48,14 @@ describe("the head of the card, pressed", () => {
   });
 
   it("leads to where the person says who may read the skills of all", async (t) => {
-    const { mine, frame, press } = await answered(t, { shown: skillDoc({ unasked: ["OpenCode"] }) });
-    assert.equal(await factOf(frame, "Waiting for your yes"), "OpenCodeGo to Settings");
+    const { mine, frame, press } = await answered(t, { shown: skillDoc({ unset: ["cline"] }) });
+    assert.equal(await factOf(frame, "Waiting for your yes"), "ClineGo to Settings");
     await press("Go to Settings");
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "settings", section: "agents" }]);
   });
 
   it("says why when Settings cannot be opened", async (t) => {
-    const shown = skillDoc({ unasked: ["OpenCode"] });
+    const shown = skillDoc({ unset: ["cline"] });
     const { mine, frame, press } = await answered(t, { shown }, { "ui.open": no });
     await press("Go to Settings");
     assert.equal(called(mine, "ui.open")[0]?.refused, "denied");
@@ -76,12 +76,12 @@ describe("the head of the card, pressed", () => {
 });
 
 const turns: readonly (readonly [string, string, () => ReturnType<typeof doc>, string, object])[] = [
-  ["pauses the only one", "mirror.pause", () => doc(), "Pause Claude Code", { paused: true, place: "claude" }],
-  ["pauses one of two", "mirror.pause", two, "Pause Claude Code", { paused: true, place: "claude" }],
+  ["pauses the only one", "mirror.pause", () => doc(), "Pause Claude", { paused: true, place: "claude" }],
+  ["pauses one of two", "mirror.pause", two, "Pause Claude", { paused: true, place: "claude" }],
   [
     "starts to sync a folder that does not",
     "mirror.pause",
-    () => doc({ folderOff: true, places: [place({ state: { kind: "off" } })] }),
+    () => doc({ isOff: true, places: [place({ state: "paused" })] }),
     "Sync",
     { paused: false },
   ],
@@ -131,7 +131,7 @@ describe("a skill the assistant already had", () => {
   it("asks which stays, naming the folder", async (t) => {
     const { frame } = await answered(t, { shown: theirs(false), body: skillBody() });
     const said = await frame.locator(".warning").allTextContents();
-    assert.ok(said.some((one) => one.startsWith("Claude Code already has a skill of its own")), said.join());
+    assert.ok(said.some((one) => one.startsWith("Claude already has a skill of its own")), said.join());
     assert.equal(await offered(frame, KEEP), true);
     assert.equal(await offered(frame, WRITE), true);
   });

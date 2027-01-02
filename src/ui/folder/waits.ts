@@ -1,7 +1,7 @@
 import type { ReviewCard, ReviewLeaning } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
-import { type Awaiting, draftsIn, filesChanged, WHYS, type Why } from "../../core/folder.ts";
+import { type Awaiting, draftsIn, filesChanged, waitedIn, WHYS, type Why } from "../../core/folder.ts";
 import { type Made, madeBy } from "../../core/proposed.ts";
 import { filesIn } from "../../core/spots.ts";
 import type { Speech, Word } from "../../words/index.ts";
@@ -72,8 +72,8 @@ function awaiting({ act }: FolderWith) {
   );
   const one = made("p", { className: "files-waiting" });
   return (why: Why, now: FolderNow): HTMLElement | null => {
-    const { awaited, words } = now;
-    const docs = (awaited?.docs ?? []).filter((each) => each.whys.includes(why));
+    const { read, words } = now;
+    const docs = waitedIn(read).docs.filter((each) => each.whys.includes(why));
     if (docs.length === 0) return null;
     say(
       said,

@@ -1,6 +1,10 @@
-import type { AgentDoc, AgentHere as Here, AgentPlace as Place, VersionCard } from "tisty-api";
+import type { VersionCard } from "tisty-api";
 import type { CardRead } from "../../core/card.ts";
+import type { CardFile } from "../../core/card-files.ts";
+import { type Carried, levelNamed } from "../../core/carried.ts";
 import { addressOf } from "../../core/front.ts";
+import type { Here } from "../../core/here.ts";
+import { isFronted, isNotAllowed } from "../../core/standing.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import { weigh } from "../../words/weigh.ts";
 import type { Told } from "../parts.ts";
@@ -12,8 +16,8 @@ const CODEX_NEAR = 28 * 1024;
 const ANTIGRAVITY_CAP = 24_000;
 
 export function sizeOf(
-  { kind }: AgentDoc,
-  { agent, bytes }: Place,
+  { kind }: Carried,
+  { agent, bytes }: CardFile,
   words: Speech,
 ): Sized | null {
   const { fill } = words;
@@ -33,11 +37,11 @@ const endsOf = (flags: readonly string[], { t }: Speech): string => {
   return flags.includes("as-is") ? t("agentFileMixedEnds") : "LF";
 };
 
-export function formatOf({ code }: AgentDoc, body: string, words: Speech): string {
+export function formatOf({ isCode }: Carried, body: string, words: Speech): string {
   const [address = "", ...flags] = addressOf(body);
   const ending = address.match(/\.([a-z0-9]+)$/i)?.[1]?.toUpperCase();
   return [
-    code ? (ending ?? words.t("agentFilePlain")) : "Markdown",
+    isCode ? (ending ?? words.t("agentFilePlain")) : "Markdown",
     endsOf(flags, words),
     flags.includes("bom") && "BOM",
     flags.includes("open-end") && words.t("agentFileOpenEnd"),
@@ -46,37 +50,34 @@ export function formatOf({ code }: AgentDoc, body: string, words: Speech): strin
     .join(" · ");
 }
 
-const NOT_HERE: Record<Exclude<Here, "applied" | "away">, Word> = {
+const NOT_HERE: Record<Exclude<Here, "applied">, Word> = {
   waiting: "agentFileSyncsWaiting",
-  "approved-waiting": "agentFileSyncsWaiting",
   declined: "agentFileSyncsDeclined",
   "not-agreed": "agentFileSyncsNotAgreed",
-  "placed-by-agent": "agentFileSyncsPlacedByAgent",
   "other-memory": "agentFileSyncsOtherMemory",
   "other-computer": "agentFileSyncsOtherComputer",
   apart: "agentFileSyncsApart",
   contested: "agentFileSyncsContested",
   aside: "agentFileSyncsAside",
-  "hook-waiting": "agentHookWaiting",
-  "hook-registered": "agentHookRegistered",
   newer: "agentFileSyncsNewer",
 };
 
-function standsOf(doc: AgentDoc, { t, fill }: Speech): string {
-  if (doc.folderOff) return t("agentFileSyncsFolderOff");
-  if (doc.here !== "applied" && doc.here !== "away") return t(NOT_HERE[doc.here]);
-  if (doc.places.length === 0) return t("agentFileSyncsNowhere");
-  if (doc.places.every((one) => one.state.kind === "no-consent"))
-    return t("agentFileSyncsNotAllowed");
-  const stopped = doc.places.filter((one) => ["off", "no-consent"].includes(one.state.kind));
-  if (stopped.length === doc.places.length) return t("agentFileSyncsPaused");
-  if (stopped.length > 0)
-    return fill("agentFileSyncsBut", stopped.map((one) => one.name).join(", "));
-  return t(doc.kind === "memory" ? "agentFileSyncsReads" : "agentFileSyncsYes");
+type Standing = Pick<CardRead, "doc" | "files" | "here" | "isOff">;
+
+function standsOf({ doc, files, here, isOff }: Standing, { t, fill }: Speech): string {
+  if (isOff) return t("agentFileSyncsFolderOff");
+  if (here !== "applied") return t(NOT_HERE[here]);
+  if (doc.kind === "memory") return t("agentFileSyncsReads");
+  if (files.length === 0) return t("agentFileSyncsNowhere");
+  if (files.every(isNotAllowed)) return t("agentFileSyncsNotAllowed");
+  const stopped = files.filter((one) => one.state === "paused" || isNotAllowed(one));
+  if (stopped.length === files.length) return t("agentFileSyncsPaused");
+  if (stopped.length > 0) return fill("agentFileSyncsBut", stopped.map((one) => one.name).join(", "));
+  return t("agentFileSyncsYes");
 }
 
-export const syncsOf = ({ doc, proposed }: Pick<CardRead, "doc" | "proposed">, words: Speech): string =>
-  proposed ? words.fill("agentFileSyncsProposal", standsOf(doc, words)) : standsOf(doc, words);
+export const syncsOf = (read: Standing & Pick<CardRead, "proposed">, words: Speech): string =>
+  read.proposed ? words.fill("agentFileSyncsProposal", standsOf(read, words)) : standsOf(read, words);
 
 const WHOLE = { none: "agentFileNone", many: "agentBackups", shut: "agentBackupsShut", unread: "agentBackupsUnread" } as const;
 const AMONG = { none: "agentNoCopies", many: "agentCopies", shut: "agentCopiesShut", unread: "agentCopiesUnread" } as const;
@@ -95,16 +96,14 @@ export function copiesSaid(
   return copies.some(({ first }) => first) ? fill("agentCopiesWithOriginal", many) : many;
 }
 
-export function noteOf(doc: AgentDoc, place: Place, { t, fill }: Speech): string | null {
-  if (place.state.kind === "fronted") return t("agentFronted");
-  if (doc.level === "global" && doc.kind === "rule" && place.agent === "copilot")
-    return t("agentCopilotFiles");
-  if (place.shared === 2) return t("agentComposedOne");
-  return place.shared > 2 ? fill("agentComposed", String(place.shared - 1)) : null;
+export function noteOf(doc: Carried, file: CardFile, { t }: Speech): string | null {
+  if (isFronted(file, doc)) return t("agentFronted");
+  return doc.level === "global" && doc.kind === "rule" && file.agent === "copilot" ? t("agentCopilotFiles") : null;
 }
 
-export function forWhom({ level, levelName }: AgentDoc, { t, fill }: Speech): string {
+export function forWhom(doc: Carried, { t, fill }: Speech): string {
+  const { level } = doc;
   if (level === "global") return t("agentForAll");
   if (level === "shared") return t("agentForShared");
-  return fill("agentForOnly", levelName ?? level);
+  return fill("agentForOnly", levelNamed(doc) ?? level);
 }
