@@ -88,7 +88,7 @@
     {
       "id": "mirror.runnable",
       "required": false,
-      "why": "Put the line that runs each hook you approve in your assistants' files, and take it out."
+      "why": "Put the line that runs each hook you approve in your assistants' files, and take it out. Also take out or put back your own entry for that hook, when you say yes."
     },
     {
       "id": "processes.run",
@@ -100,11 +100,6 @@
       "required": false,
       "programs": ["node", "powershell", "pwsh", "py", "python", "python3"],
       "why": "Tell you, before you register a hook, that this computer has no program to run its script."
-    },
-    {
-      "id": "agents.hooks",
-      "required": false,
-      "why": "Bring the hooks you already have, and delete or restore its own entry."
     },
     {
       "id": "settings.state",

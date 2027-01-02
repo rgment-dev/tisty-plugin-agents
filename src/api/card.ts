@@ -1,5 +1,6 @@
 import type { PlaceCard } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
+import { cameFrom } from "../core/came.ts";
 import { type CardRead, isProposable } from "../core/card.ts";
 import { filesIn } from "../core/card-files.ts";
 import { type Carried, carriedIn } from "../core/carried.ts";
@@ -14,9 +15,9 @@ import { type Reach, reachIn } from "../core/reach.ts";
 import { skillUseOf } from "../core/skill-use.ts";
 import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto, rowsHere } from "./founding.ts";
+import { entriesOf } from "./hook-entries.ts";
 import { hooksKnown, lacksProgram } from "./hooks.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { placesGiven } from "./places.ts";
@@ -62,13 +63,15 @@ const hookedOf = async (
   has: Has,
 ): Promise<Pick<CardRead, "hook" | "figuresDenied">> => {
   const hook = hookIn(id, doc, said);
-  const [known, look, lacks, ran] = await Promise.all([
-    hooksKnown(has, kept, places),
-    has("agents.hooks") ? hookOf(id).catch(() => undefined) : undefined,
+  const known = await hooksKnown(has, kept, places);
+  const seats = seatsOf(hook, known, said.changedAt);
+  const [entries, lacks, ran] = await Promise.all([
+    entriesOf(hook, seats[0], known, has).catch(() => []),
     lacksProgram(hook.name, has).catch(() => false),
     counted(has, async () => ({ figures: await figuresOf(id, period, has) })),
   ]);
-  const hooked = { hook, seats: seatsOf(hook, known, said.changedAt), known, look, lacksProgram: lacks };
+  const came = cameFrom(said.by, said.changedAt);
+  const hooked = { hook, seats, known, entries, came, lacksProgram: lacks };
   if (!("figures" in ran)) return { hook: { ...hooked, figures: null }, ...ran };
   return { hook: { ...hooked, ...ran } };
 };

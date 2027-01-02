@@ -220,7 +220,6 @@ describe("a hook", () => {
       for (const missed of [["factory"], homes]) {
         const fields = headed({ "hook-agents": ["claude-code", ...missed] });
         const { frame } = await card(t, { shown, hooked: missing(fields, missed) }, { language });
-  await new Promise((r)=>setTimeout(r,1500)); console.log("SHOWN", await text(frame));
       await says(frame, said + missed.map(hookAgentNamed).join(", "));
         const spills = () =>
           frame.evaluate(() => {

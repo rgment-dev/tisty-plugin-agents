@@ -1,5 +1,5 @@
-import type { HookEntry } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
+import type { HookEntry } from "../core/hook-entries.ts";
 import { hookAgentNamed } from "../core/assistants.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
@@ -29,10 +29,10 @@ export function hookEntry(first: HookEntry, { act }: With) {
     if (!told) return null;
     const { state } = now;
     const named = hookAgentNamed(now.agent);
-    const isOffered = rights.settles && state === "offer";
+    const isOffered = rights.settles && (state === "offer" || state === "unread");
     const isAsked = rights.settles && state === "left-out";
     const draw = (which: typeof back, label: string) => which.draw({ label, disabled: busy });
-    one.className = state === "offer" || state === "left-out" ? "entry asked" : "entry";
+    one.className = ["offer", "unread", "left-out"].includes(state) ? "entry asked" : "entry";
     say(at, placeSaid(now.path));
     say(about, `${told} `);
     place(said, [

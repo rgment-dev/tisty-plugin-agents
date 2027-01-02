@@ -13,14 +13,14 @@ export const en = {
     "{{name}} still has this script in {{other}}, so it runs twice. Tisty does not take that entry out: the script answers the agent with text, and Tisty does not read that text, only whether the script asks to stop the action. Without the original entry it might stop working. If you try it and it works, take it out yourself in {{other}}.",
   agentHookOriginalBeside:
     "{{name}} still has this script in {{other}}, so it runs twice. Tisty does not take that entry out: the script looks for files next to it, and Tisty runs a copy kept in another folder. If you try it and it works, take it out yourself.",
-  agentHookOriginalChangedSince:
-    "{{name}}'s entry in {{other}} changed since you brought it, so Tisty leaves it alone. Take it out yourself if you want.",
   agentHookOriginalMany:
     "{{other}} has this entry more than once, so Tisty leaves it alone. Take out the ones you do not want yourself.",
   agentHookOriginalOtherMoment:
     "{{name}}'s entry in {{other}} runs at another moment or for other tools than this hook, so Tisty leaves it alone.",
-  agentHookOriginalLinked:
-    "{{other}} is a link, so Tisty does not write it. Take {{name}}'s entry out yourself.",
+  agentHookOriginalUnread:
+    "{{name}} also runs a script with this name from {{other}}. It is not in a folder you let Agents read, so check that it is the same one before taking that entry out.",
+  agentHookOriginalShared:
+    "{{name}} still has this script in {{other}}, so it runs twice. Tisty does not take that entry out because it runs something else too. Take only this script out of it yourself.",
   agentHookOriginalTaken: "Tisty took {{name}}'s own entry out of {{other}}.",
   agentHookOriginalTakenBack: "Put it back",
   agentHookOriginalPutBackAsk:
@@ -355,7 +355,7 @@ export const en = {
   whyUnasked:
     "You already said no to this, so Tisty did not ask you again. To have it ask, choose «Look again» in the menu of the AGENTS folder, or close Tisty and open it again",
   agentOriginalScript:
-    "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
+    "{{name}} also runs a script with this name from {{other}}, and it does not say the same as this one, so Tisty leaves that entry alone. Take it out yourself if you no longer want it.",
   agentCopyFirst: "the original, before Tisty",
   agentDiffCut: "Only the first 2,000 lines are compared.",
   retry: "Try again",

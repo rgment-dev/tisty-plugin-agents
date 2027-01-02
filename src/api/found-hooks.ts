@@ -35,15 +35,17 @@ const copilotFiles = async (place: string): Promise<readonly string[]> => {
   return items.flatMap(({ of }) => of.file ?? []).sort();
 };
 
-async function runsOf({ agent, place }: { readonly agent: string; readonly place: string }): Promise<readonly HookRun[]> {
+/** The files that assistant reads its hooks from in that folder, each with the person's own in it. */
+export async function hookFilesIn(agent: string, place: string): Promise<readonly { readonly file: string; readonly runs: readonly HookRun[] }[]> {
   const files = agentOf(agent) === "copilot" ? await copilotFiles(place).catch((why) => orNone(why, [])) : [HOOK_FILES[agent]];
-  const all = files.map((file) =>
-    call("files.read", { of: { place, file }, form: "data" }).then(
-      ({ content }) => (content.form === "data" ? runsIn(agent, content.value) : []),
-      (why: unknown) => orNone(why, []),
+  return Promise.all(
+    files.map((file) =>
+      call("files.read", { of: { place, file }, form: "data" }).then(
+        ({ content }) => ({ file, runs: content.form === "data" ? runsIn(agent, content.value) : [] }),
+        (why: unknown) => orNone(why, { file, runs: [] }),
+      ),
     ),
   );
-  return (await Promise.all(all)).flat();
 }
 
 const isThere = (place: string, file: string): Promise<boolean> =>
@@ -60,7 +62,7 @@ async function isCloned({ place, file }: Required<ScriptFile>): Promise<boolean>
 }
 
 /** Reads a script whole, or tells why it cannot be a hook. */
-async function lookAt({ place, file }: ScriptFile): Promise<Looked> {
+export async function lookAt({ place, file }: ScriptFile): Promise<Looked> {
   try {
     const [card] = await filesUnder({ of: { place, ...(file !== undefined && { file }) } });
     if (!card) return "missing";
@@ -77,7 +79,8 @@ async function lookAt({ place, file }: ScriptFile): Promise<Looked> {
 /** The hooks of the person's own in the folders they let be read, each with its script when it is in one of them. */
 export async function hooksFound(): Promise<readonly FoundHook[]> {
   const [places, { rows }] = await Promise.all([placesGiven(), agentsHeld()]);
-  const runs = (await Promise.all(hookFolders(places).map(runsOf))).flat();
+  const files = await Promise.all(hookFolders(places).map(({ agent, place }) => hookFilesIn(agent, place)));
+  const runs = files.flat().flatMap((one) => one.runs);
   return Promise.all(
     foundIn(runs, onWindows()).map(async (one) => {
       const at = one.runs && scriptIn(one.runs.script, places, onWindows());

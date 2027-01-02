@@ -1,11 +1,11 @@
 import type {
-  HookEntry,
   HookEvent,
   HookTools,
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
 import type { Override } from "../../core/droid-hooks.ts";
 import type { Distro, Hook } from "../../core/hook-links.ts";
+import type { EntryState, HookEntry } from "../../core/hook-entries.ts";
 import { endingOf, type Tried } from "../../core/hook-sample.ts";
 import { isShort, onTools, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
 import type { Seat, SeatState, Stand } from "../../core/hook-seats.ts";
@@ -118,21 +118,19 @@ export function triedSaid(
   return timedOut ? words.t("agentHookTriedLate") : endedSaid(code, event, words);
 }
 
-const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
-  waiting: null,
+const ORIGINAL_WORD: Readonly<Record<EntryState, Word>> = {
   offer: "agentHookOriginalTwice",
   taken: "agentHookOriginalTaken",
   "left-out": "agentHookOriginalTaken",
   "script-changed": "agentOriginalScript",
   speaks: "agentHookOriginalSpeaks",
   beside: "agentHookOriginalBeside",
-  changed: "agentHookOriginalChangedSince",
   twice: "agentHookOriginalMany",
   "other-moment": "agentHookOriginalOtherMoment",
-  link: "agentHookOriginalLinked",
+  unread: "agentHookOriginalUnread",
+  shared: "agentHookOriginalShared",
 };
 
-export function originalSaid({ agent, path, state }: HookEntry, { fill }: Speech): string | null {
-  const word = ORIGINAL_WORD[state];
-  return word ? fill(word, hookAgentNamed(agent), placeSaid(path)) : null;
+export function originalSaid({ agent, path, state }: HookEntry, { fill }: Speech): string {
+  return fill(ORIGINAL_WORD[state], hookAgentNamed(agent), placeSaid(path));
 }

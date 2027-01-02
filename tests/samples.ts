@@ -7,7 +7,6 @@ import type {
   DocListed,
   FileCard,
   FolderCard,
-  HookLook,
   Look,
   Thing,
 } from "tisty-api";
@@ -27,36 +26,6 @@ export const look = (over: Partial<Look> = {}): Look =>
     language: "en",
     ...over,
   }) as Look;
-
-export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
-  id: DOC,
-  name: "guard",
-  event: "before-tool",
-  tools: "shell",
-  timeoutSeconds: 10,
-  agents: ["claude-code", "codex"],
-  script: "exit 0",
-  state: "waiting",
-  doorOpen: true,
-  kept: true,
-  version: "v2",
-  needs: null,
-  came: null,
-  places: [
-    {
-      agent: "claude-code",
-      name: "Claude Code",
-      path: "{home}/.claude/settings.json",
-      state: "there",
-      wouldOverride: null,
-      sought: null,
-      trustedByHand: false,
-    },
-  ],
-  distros: [],
-  originals: [],
-  ...over,
-});
 
 export const state = (over: Partial<Stance> = {}): Stance => ({
   folder: "root",

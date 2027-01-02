@@ -53,6 +53,11 @@ function holdersOf(agent: string, file: Keyed): readonly (readonly [at: readonly
   return all.flatMap(([key, holder]) => (isKeyed(holder) ? [[[key], holder] as const] : []));
 }
 
+const runsOf = (item: Keyed): readonly Keyed[] => (Array.isArray(item.hooks) ? item.hooks : [item]).filter(isKeyed);
+
+/** All that one item of a list of hooks runs, each in one line. */
+export const commandsIn = (item: unknown): readonly string[] => (isKeyed(item) ? runsOf(item).flatMap((run) => commandOf(run) ?? []) : []);
+
 /** The hooks a file of that assistant has of the person's own: none of Tisty's. */
 export function runsIn(id: string, file: unknown): readonly HookRun[] {
   const agent = agentOf(id);
@@ -61,8 +66,8 @@ export function runsIn(id: string, file: unknown): readonly HookRun[] {
     listOf(listed)
       .filter(isKeyed)
       .flatMap((item) => {
-        const runs: readonly unknown[] = Array.isArray(item.hooks) ? item.hooks : [item];
-        return runs.filter(isKeyed).flatMap((run) => {
+        const runs = runsOf(item);
+        return runs.flatMap((run) => {
           const command = commandOf(run);
           if (command === null || TISTY.test(command)) return [];
           const seconds = secondsOf(agent, run);
