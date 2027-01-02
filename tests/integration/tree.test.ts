@@ -120,7 +120,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("asks where no hook runs and offers nothing without the permissions", async (t) => {
-    const without = ["processes.keep", "agents.hooks", "docs.add", "ui.commands"];
+    const without = ["processes.keep", "docs.add", "ui.commands"];
     const { mine } = await sidebar(t, { without });
     assert.deepEqual(called(mine, "processes.list"), []);
     assert.match(JSON.stringify(told(mine)[0]), /\{"kind":"doc","id":"guard"\}/);
@@ -237,12 +237,6 @@ describe("making something new from the sidebar", () => {
       assert.equal((await run(command)).refused?.message, "failed");
     });
   }
-
-  it("opens the page at the hooks that can be brought without docs.add", async (t) => {
-    const { mine, run } = await sidebar(t, { without: ["docs.add"] });
-    assert.equal((await run("hook-new")).ok, true);
-    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id: "found" }]);
-  });
 
   const unfit = (...rows: ReturnType<typeof row>[]) => ({
     "docs.create": refuses("unfit"),

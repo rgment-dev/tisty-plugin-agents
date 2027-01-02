@@ -372,7 +372,7 @@ describe("the page without a permission", () => {
   };
 
   for (const [permission, gone] of [
-    ["docs.add", ["New skill", "Bring another file"]],
+    ["docs.add", ["New skill", "New hook", "Bring another file"]],
     ["mirror.out", ["Look again", "Stop syncing", "Pause Claude"]],
     ["docs.organize", ["Give it to all"]],
     ["reviews.read", ["Approve", "Discard"]],

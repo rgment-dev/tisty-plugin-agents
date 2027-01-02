@@ -125,7 +125,7 @@
     {
       "id": "files.read",
       "required": false,
-      "why": "Look in the folders you choose for the rules, skills and memory your assistants already have, and bring the ones you pick to the AGENTS folder."
+      "why": "Look in the folders you choose for the rules, skills, hooks and memory your assistants already have, and bring the ones you pick to the AGENTS folder."
     },
     {
       "id": "platform.wsl",

@@ -34,8 +34,4 @@ export const newRule = ({ choice }: { readonly choice?: string | null }) => {
 /** A skill or a hook needs words first: the page of the folder asks for them. */
 export const newSkill = () => asked("skill", "docs.add");
 export const newSkillHere = () => asked("skill-here", "docs.add");
-/** Without it, one of the assistants can still be brought. */
-export const newHook = async () => {
-  await allows.looked;
-  return allows.may("docs.add") ? asked("hook", "docs.add") : asked("found", "agents.hooks");
-};
+export const newHook = () => asked("hook", "docs.add");

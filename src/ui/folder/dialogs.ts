@@ -1,4 +1,4 @@
-import type { AgentWhom, HookUnfit, HookWarning } from "tisty-api";
+import type { AgentWhom } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { onMac } from "../../../sdk/keys.ts";
 import { hookAgentNamed, hookAgents, hookAgentsIn } from "../../core/assistants.ts";
@@ -11,7 +11,7 @@ import {
   triggerFits,
 } from "../../core/trigger.ts";
 import type { Speech, Word } from "../../words/index.ts";
-import type { FoundHook } from "../../core/folder.ts";
+import { type FoundHook, type HookUnfit, type HookWarning, nameIn, unseenIn } from "../../core/hook-found.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { answers, field, triggerFields } from "../fields.ts";
 import { button, line, readOnly } from "../parts.ts";
@@ -88,7 +88,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
   const wrong = made("small", { className: "red" });
   const named = made("div", { className: "field" });
   const said = line("");
-  const found = button("link", () => act.ask("found"));
+  const found = button("link", () => act.openFound());
   const only = made("input", { type: "checkbox", checked: true });
   const onlySaid = made("span");
   const hereOnly = made("label", { className: "check" }, only, onlySaid);
@@ -119,7 +119,7 @@ export function newHook({ act, redraw }: FolderWith, first: FolderNow) {
       save: t("agentHookMake"),
       maySave: !busy && isNamed && picked !== null && triggerFits(picked),
     };
-    const bring = rights.hooks ? found.draw({ label: t("agentHookBring") }) : null;
+    const bring = rights.bring ? found.draw({ label: t("agentHookBring") }) : null;
     const inside = [said, bring, named, ...fields.draw(words), hereOnly];
     return [t("agentHookNew"), [form(now, ...inside)]];
   };
@@ -132,7 +132,6 @@ const UNFIT: Record<Exclude<HookUnfit, "matcher" | "narrower">, Word> = {
   arguments: "agentHookFoundArguments",
   extension: "agentHookFoundExtension",
   missing: "agentHookFoundMissing",
-  outside: "agentHookFoundOutside",
   "too-big": "agentHookFoundTooBig",
   "not-text": "agentHookFoundNotText",
   secret: "agentHookFoundSecret",
@@ -155,14 +154,20 @@ function unfitSaid({ matcher, fits }: FoundHook, unfit: HookUnfit, { t, fill }: 
 }
 
 function saidOf(one: FoundHook, words: Speech): HTMLElement[] {
-  const { event, tools, unfit, agents, timeoutSeconds, warns } = one;
+  const { runs, unfit, agents, timeoutSeconds, text, warns } = one;
   if (unfit) return [line(unfitSaid(one, unfit, words))];
-  if (!event || !tools) return [];
+  if (!runs) return [];
   return [
-    line(triggerSaid({ event, tools, timeoutSeconds, agents }, words)),
+    line(triggerSaid({ event: runs.event, tools: runs.tools, timeoutSeconds, agents }, words)),
+    ...(text === null ? [line(words.t("agentHookFoundOutside"))] : []),
     ...warns.map((warn) => line(words.t(WARNS[warn]), "amber")),
     line(words.fill("agentHookBringTwice", agents.map(hookAgentNamed).join(", ")), "amber"),
   ];
+}
+
+interface Offering {
+  readonly words: Speech;
+  readonly mayBring: boolean;
 }
 
 /** The hooks already in the files of the assistants, each brought on its own click. */
@@ -171,20 +176,20 @@ export function foundHooks({ act }: FolderWith) {
   const none = made("p");
   const rows = each(
     ({ key }: FoundHook) => key,
-    ({ key }) => {
+    (first) => {
+      let hook = first;
       const what = made("code");
       const about = made("div");
-      const bring = button("action", () => void act.bringHook(key));
+      const bring = button("action", () => void act.bringHook(hook));
+      const choose = button("action", () => act.chooseScript(hook));
       const one = made("li");
-      return (now: FoundHook, busy: boolean, words: Speech): HTMLElement => {
-        const mayBring = now.unfit === null && now.event !== null && now.tools !== null;
-        say(what, now.name ?? now.command ?? "");
+      return (now: FoundHook, busy: boolean, { words, mayBring }: Offering): HTMLElement => {
+        hook = now;
+        say(what, now.runs ? nameIn(now.runs.script) : now.command);
         readOnly(about, saidOf(now, words));
-        place(one, [
-          what,
-          about,
-          mayBring ? bring.draw({ label: words.t("agentHookBringIt"), disabled: busy }) : null,
-        ]);
+        const isFit = mayBring && now.runs !== null && now.unfit === null;
+        const [asked, label] = now.text === null ? ([choose, "agentHookChoose"] as const) : ([bring, "agentHookBringIt"] as const);
+        place(one, [what, about, isFit ? asked.draw({ label: words.t(label), disabled: busy }) : null]);
         return one;
       };
     },
@@ -192,16 +197,24 @@ export function foundHooks({ act }: FolderWith) {
   const list = made("ul", { className: "found" });
   let backTo: "hook" | null = "hook";
   const back = button("action", () => act.ask(backTo));
+  const more = button("link", () => act.letHooksBeRead());
   const foot = made("div", { className: "actions" });
   const one = made("div", { className: "ask" });
-  return ({ found, rights, busy, words }: FolderNow): Drawn => {
+  return ({ read, found, rights, busy, words }: FolderNow): Drawn => {
     const { t } = words;
     backTo = rights.add ? "hook" : null;
     say(said, t("agentHookBringSaid"));
     say(none, t("agentHookBringNone"));
-    place(list, rows(found ?? [], busy, words));
+    place(list, rows(found ?? [], busy, { words, mayBring: rights.bring }));
     place(foot, [back.draw({ label: t("cancel") })]);
-    place(one, [said, found?.length === 0 ? none : null, list, foot]);
+    const isMore = found !== null && unseenIn(read.places).length > 0;
+    place(one, [
+      said,
+      found?.length === 0 ? none : null,
+      list,
+      isMore ? more.draw({ label: t("agentsLookIn"), disabled: busy }) : null,
+      foot,
+    ]);
     return [t("agentHookBring"), [one]];
   };
 }

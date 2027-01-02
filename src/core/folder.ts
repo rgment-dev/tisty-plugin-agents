@@ -3,7 +3,6 @@ import type {
   AgentWhom,
   DocListed,
   FolderCard,
-  HookListed,
   PlaceCard,
   ReviewCard,
 } from "tisty-api";
@@ -19,8 +18,6 @@ import { memoryFolders, type Offered } from "./spots.ts";
 import type { Assistant, Stance } from "./stance.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
 import type { Trigger } from "./trigger.ts";
-
-export type FoundHook = Extract<HookListed, { kind: "found" }>;
 
 export interface NewSkill {
   readonly name: string;

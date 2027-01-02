@@ -5,7 +5,7 @@ import type { Frame } from "playwright-core";
 import type { Activity, AgentLine, DocRead, FolderCard, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
 import { fenced, hooksTold, type HookWorld, hookWorld } from "./hooked.ts";
 import { clashOf, copiesIn, foldersFor, given, mirroredOf, placesFor, runsOf, wordsOf } from "./mirrored.ts";
-import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
+import { type Answers, type Mine, refuses, tisty } from "../sdk/simulated.mjs";
 import { activityBy, DOC, docCard, fileCard, quietActivity } from "./samples.ts";
 import { doc, type Shown } from "./shown.ts";
 
@@ -108,6 +108,8 @@ export const filesIn = (told: Readonly<Record<string, string>>): Answers => {
     }),
     "files.read": ({ of, form }) => {
       const text = all.find(under(of.place, of.file ?? ""))?.text ?? "";
+      if (form === "data" && text === "") return refuses("missing")();
+      if (form === "data") return { of, content: { form, value: JSON.parse(text) }, next: null, print: "f1", unchecked: false, veiled: 0 };
       const content = form === "bytes" ? ({ form, bytes: Buffer.from(text).toString("base64") } as const) : ({ form: "text", text } as const);
       return { of, content, next: null, print: "f1", unchecked: false, veiled: text.includes("SECRET") ? 1 : 0 };
     },
