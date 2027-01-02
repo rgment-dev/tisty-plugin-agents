@@ -60,7 +60,12 @@ export async function keepInStep(has: Has): Promise<{ readonly answer: Answer }>
 }
 
 /** Looks at the files again and writes what is missing. Until the person gives a folder there is none to look at. */
-export const runSync = (has: Has, { isKept }: Mirrored): Promise<Round> => (isKept ? runMirrors() : keepInStep(has));
+export async function runSync(has: Has, { isKept, isOneWay }: Mirrored): Promise<Round> {
+  if (!isKept) return keepInStep(has);
+  // What goes both ways needs a permission they may have given since, and a yes to it.
+  if (isOneWay && has("mirror.in") && (await keepInStep(has)).answer === "done") return { answer: "done" };
+  return runMirrors();
+}
 
 /** Pauses what goes to an assistant, or to all, or lets it go on. */
 export const setSync = (has: Has, on: boolean, { isKept }: Mirrored, agent?: string) =>

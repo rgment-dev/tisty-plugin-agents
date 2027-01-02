@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ItemChange } from "tisty-api";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
-import { activityBy, becomes, called, doc, filesIn, folder, gave, row, sent, skillActivity } from "../agents.ts";
+import { activityBy, becomes, called, doc, filesIn, folder, gave, gives, row, sent, skillActivity } from "../agents.ts";
 import { synced } from "../folder.ts";
 import { docsOf } from "../held.ts";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
@@ -44,6 +44,23 @@ describe("the menu of the folder", () => {
     await run("look-again");
     assert.deepEqual(sent(mine, "mirror.run"), [{}]);
     assert.deepEqual(called(mine, "ui.open"), []);
+  });
+
+  it("has them say yes to what the files say once it may come to Tisty, and not again after", async (t) => {
+    const keeping = (way: "out" | "both") => ({
+      ...kept,
+      ...gives("claude"),
+      "mirror.list": { items: mirroredOf(doc()).map((one) => ({ ...one, way })), next: null },
+      "mirror.set": { answer: "done" as const, changes: [], mirrors: [], more: false },
+    });
+    const wayIn = async (way: "out" | "both", ...lacked: readonly string[]) => {
+      const { mine, run } = await sidebar(t, { answers: keeping(way), without: ["files.read", ...lacked] });
+      await run("look-again");
+      return sent(mine, "mirror.set").flatMap((one) => (one as { mirrors: readonly { way: string }[] }).mirrors.map((each) => each.way));
+    };
+    assert.deepEqual([...new Set(await wayIn("out"))], ["both"]);
+    assert.deepEqual(await wayIn("both"), []);
+    assert.deepEqual(await wayIn("out", "mirror.in"), []);
   });
 
   it("has them let a folder be looked in before it opens, and opens nothing on a no", async (t) => {

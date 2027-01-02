@@ -21,7 +21,7 @@ const alone = (id: string, where: string | null = null): MirrorPaused => ({ ...w
 describe("what the mirrors keep", () => {
   it("is nothing with no mirror, and untold while Tisty does not tell the pauses", () => {
     assert.deepEqual(keptIn([]), NOT_KEPT);
-    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null, unplaced: [], files: [], own: new Map(), mirrors: ["a", "b"] });
+    assert.deepEqual(keptIn([card("a", []), card("b")]), { isKept: true, pauses: null, isOneWay: false, unplaced: [], files: [], own: new Map(), mirrors: ["a", "b"] });
   });
 
   it("tells each pause once, however many cards repeat it", () => {
