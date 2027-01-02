@@ -44,9 +44,12 @@ export const hookAgentNamed = (id: string): string =>
 /** The program a hook runs in, whichever of its folders it names. */
 export const agentOf = (id: string): string => id.split("@")[0];
 
+/** What the folder of that program is called. */
+export const hookPlaceOf = (id: string): string => HOOK_PLACES[id] ?? id;
+
 /** The assistants that run hooks. */
 export const hookAgents: readonly string[] = Object.keys(HOOK_AGENTS);
 
 /** Those whose folder is one of these. */
 export const hookAgentsIn = (places: readonly { readonly place: string }[]): readonly string[] =>
-  hookAgents.filter((id) => places.some(({ place }) => place === (HOOK_PLACES[id] ?? id)));
+  hookAgents.filter((id) => places.some(({ place }) => place === hookPlaceOf(id)));

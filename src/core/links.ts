@@ -1,6 +1,7 @@
-import type { AgentWhom, MirrorAsked, MirrorState, MirrorTo } from "tisty-api";
+import type { AgentWhom, MirrorAsked, MirrorTo } from "tisty-api";
 import { HERE } from "./founded.ts";
 import type { Row } from "./held.ts";
+import type { OwnFile } from "./mirrors.ts";
 
 /** Those whose files come back to Tisty too, or only what Tisty writes. */
 export type Ways = "both" | "out";
@@ -115,15 +116,16 @@ export const leadsFor = (rows: readonly Row[]): readonly string[] => [
   ...new Set(rows.flatMap((one) => ledFile(one) ?? [])),
 ];
 
-const inName = (file: string): string =>
+/** As the name of a mirror may be. */
+export const inName = (file: string): string =>
   file.replace(/[^A-Za-z0-9.-]/g, (one) => `_${one.charCodeAt(0).toString(16)}`);
 
 const LINE = "gemini-line-";
 
 /** The file Gemini stopped reading, for the line of it is not there as Tisty put it, or null. */
-export function unledIn(doc: Parameters<typeof ledFile>[0], own: ReadonlyMap<string, MirrorState>): string | null {
+export function unledIn(doc: Parameters<typeof ledFile>[0], own: ReadonlyMap<string, OwnFile>): string | null {
   const file = ledFile(doc);
-  const state = file && own.get(LINE + inName(file));
+  const state = file && own.get(LINE + inName(file))?.state;
   return state && ["missing", "changed-outside", "changed-both"].includes(state) ? file : null;
 }
 
