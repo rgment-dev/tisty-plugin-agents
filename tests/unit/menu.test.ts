@@ -54,6 +54,14 @@ describe("the options of the menu", () => {
     assert.deepEqual(shown(menuOf(stance({ consented: false }), FOLDERS, ALL)), ["sync-all", "look-again", "import"]);
   });
 
+  it("go in the folder of every assistant though there are more folders than an option takes", () => {
+    const inside = Array.from({ length: 250 }, (_, at) => folder(`p${at}`, "claude", `p${at}`, "this"));
+    const all = new Map(menuOf(stance(), [...inside, ...FOLDERS], ALL).map(({ id, folders }) => [id, folders]));
+    assert.equal(all.get("import")?.length, 200);
+    assert.deepEqual(all.get("import")?.slice(0, 2), ["old", "claude"]);
+    assert.equal(all.get("agent-pause")?.[0], "claude");
+  });
+
   it("leave each assistant alone while all is stopped", () => {
     assert.deepEqual(shown(menuOf(stance({ allOn: false }), FOLDERS, ALL)), ["sync-all", "look-again", "import"]);
   });
