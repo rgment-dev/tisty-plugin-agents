@@ -3,7 +3,7 @@ import { each, made, place } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
 import { type Figures, hasRun } from "../core/hook-figures.ts";
 import type { Distro, Hook } from "../core/hook-links.ts";
-import { asks, lacksFolder, missedBy, type Seat, type SeatState, type Stand } from "../core/hook-seats.ts";
+import { asks, keptOutOf, lacksFolder, missedBy, type Seat, type SeatState, type Stand } from "../core/hook-seats.ts";
 import type { Trigger } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech } from "../words/index.ts";
@@ -87,7 +87,7 @@ function seated(distro: Distro | undefined, tools: With) {
   const fold = tools.fold<true>(verify.one);
   const register = button("link", () => void act.registerHook(script));
   const leave = button("link", () => void act.takeOutHook(script));
-  const told = fact();
+  const row = fact();
   const check = sometimes<[Seat, Hook, Now], HTMLElement>(() => {
     const draw = checked(distro, tools);
     return ([seat, hook, now]) => draw(seat, hook, now);
@@ -97,16 +97,17 @@ function seated(distro: Distro | undefined, tools: With) {
     const { rights, busy, words } = now;
     ({ script } = seat);
     const missed = missedBy(seat);
+    const told = [...missed, ...keptOutOf(seat)];
     const isOpen = fold.open !== null;
     return [
-      told(
+      row(
         {
           label: distro ? words.fill("agentHookInDistro", distro.name) : words.t("agentHookSeatHere"),
           value:
             seat.state === "waiting" && !rights.knows
               ? words.t("agentHookUnknown")
               : seatSaid(seat, hook, missed, words),
-          opened: isOpen || missed.length > 0,
+          opened: isOpen || told.length > 0,
         },
         rights.register && (asks(seat) || (isOpen && lacksFolder(seat)))
           ? register.draw({ label: words.t("agentHookRegister"), disabled: busy })
@@ -117,7 +118,7 @@ function seated(distro: Distro | undefined, tools: With) {
           : null,
       ),
       check(isOpen ? [seat, hook, now] : null),
-      !isOpen && missed.length > 0 ? misses(missed, words) : null,
+      !isOpen && told.length > 0 ? misses(told, words) : null,
     ];
   };
 }

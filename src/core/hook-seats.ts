@@ -1,5 +1,6 @@
 import type { PlaceCard, ScriptCard } from "tisty-api";
 import { agentOf, hookAgentNamed } from "./assistants.ts";
+import { type DroidFiles, isDroid, type Override, overrideIn } from "./droid-hooks.ts";
 import { folderOf } from "./skill-copies.ts";
 import {
   type Distro,
@@ -7,9 +8,11 @@ import {
   folderFor,
   hasMoment,
   isWhole,
+  type Link,
   lineNamed,
   linkFor,
   mirrorsOf,
+  momentOf,
   printOf,
   scriptNamed,
   type Whole,
@@ -28,6 +31,8 @@ export interface Known {
   readonly own: ReadonlyMap<string, OwnFile> | null;
   readonly places: readonly PlaceCard[];
   readonly distros: readonly Distro[];
+  /** By each folder of Droid, null for one that could not be read. */
+  readonly droid: ReadonlyMap<string, DroidFiles | null>;
   readonly isWindows: boolean;
 }
 
@@ -53,11 +58,12 @@ export type SeatState =
 export interface Stand {
   readonly agent: string;
   readonly name: string;
-  readonly state: "there" | "missing" | "no-moment" | "no-folder" | "told";
+  readonly state: "there" | "missing" | "no-moment" | "no-folder" | "told" | "override";
   /** What Tisty says of its file. */
   readonly said: string;
   readonly path: string | null;
   readonly waits?: Waits;
+  readonly override?: Override;
 }
 
 /** A hook on this computer or in one of its distros. */
@@ -102,14 +108,30 @@ function stateOf(
 
 const MISSING = ["missing", "to-write"];
 
+type Around = Pick<Known, "places" | "isWindows" | "droid">;
+
+/** What of the person's own that hook would leave without effect there. */
+function overrideOf(hook: Whole, agent: string, distro: string | null, { places, droid }: Around): Override | null {
+  const moment = isDroid(agent) ? momentOf(hook, agent) : undefined;
+  const card = moment === undefined ? undefined : folderFor(agent, distro, places);
+  return card && moment !== undefined ? overrideIn(droid.get(card.place) ?? null, moment) : null;
+}
+
+/** All that goes to the files of its assistants, but where it would take away some of the person's own. */
+export const linksOf = (hook: Whole, distro: string | null, around: Around): readonly Link[] =>
+  hook.trigger.agents.flatMap((agent) => (overrideOf(hook, agent, distro, around) ? [] : linkFor(hook, agent, distro, around)));
+
 function standOf(hook: Whole, agent: string, distro: string | null, known: Known, isBefore: boolean): Stand {
   const { own, places } = known;
   const about = { agent, name: hookAgentNamed(agent), said: "", path: null };
   if (!hasMoment(hook, agent)) return { ...about, state: "no-moment" };
+  const override = overrideOf(hook, agent, distro, known);
+  if (override && override.why !== "unread") return { ...about, state: "override", override };
   if (own === null || isBefore) return { ...about, state: "there" };
   const file = own.get(lineNamed(hook.name, agent, distro));
   const card = folderFor(agent, distro, places);
   const path = card ? `${folderOf(card)}/${linkFor(hook, agent, distro, known).at(-1)?.mirror.to?.[0]?.path ?? ""}` : null;
+  if (override && file?.state !== "in-step") return { ...about, path, state: "override", override };
   if (!file) return { ...about, path, state: card ? "missing" : "no-folder" };
   const { state, said, waits } = file;
   if (state === "in-step") return { ...about, path, state: "there" };
@@ -164,6 +186,10 @@ export const missedBy = (seat: Seat): readonly Stand[] => {
   if (runsNowhere(seat)) return seat.stands;
   return seat.stands.filter((one) => one.state !== "there" && !isAbsent(one));
 };
+
+/** What keeps one from going where it was never put, for the person to know before they ask for it. */
+export const keptOutOf = ({ state, stands }: Seat): readonly Stand[] =>
+  state === "waiting" ? stands.filter(({ override }) => override && override.why !== "unread") : [];
 
 const ASKS: readonly SeatState[] = ["waiting", "changed", "broken", "no-program"];
 

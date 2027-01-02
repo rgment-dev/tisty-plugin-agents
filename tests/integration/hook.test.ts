@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { FieldsRead } from "tisty-api";
+import type { FieldsRead, FilesReadArgs, PlaceUse } from "tisty-api";
+import { refuses } from "../../sdk/simulated.mjs";
 import { hookAgentNamed } from "../../src/core/assistants.ts";
 import { lineNamed, scriptNamed } from "../../src/core/hook-links.ts";
 import { activity, asked, becomes, called, card, factOf, hookDoc, offered, says, sent, text } from "../agents.ts";
+import type { Known } from "../../src/core/hook-seats.ts";
 import {
   changedWorld,
   DISTRO,
@@ -154,6 +156,41 @@ describe("a hook", () => {
     await says(frame, "Codex · ");
     await press("Register");
     assert.deepEqual(askedFor(mine), ["places.ask"]);
+  });
+
+  const DROID = headed({ "hook-agents": ["factory"] });
+  const inDroid = (uses: readonly PlaceUse[], droid: Known["droid"] = new Map()) =>
+    hookWorld({ fields: DROID, known: { ...GIVEN, places: [runnable("factory", { uses })], droid } });
+  const readIn = (files: Readonly<Record<string, unknown>>) => ({
+    "files.read": ({ of }: FilesReadArgs) =>
+      of.file !== undefined && of.file in files
+        ? { content: { form: "data" as const, value: files[of.file] }, next: null, of, print: "p", unchecked: false, veiled: 0 }
+        : refuses("missing")(),
+  });
+
+  it("looks at the person's own hooks in Droid before it is put there", async (t) => {
+    const looked = { answer: "done" as const, items: [runnable("factory", { uses: ["out", "runnable", "read"] })] };
+    const { mine, press } = await card(t, { shown, hooked: inDroid(["out", "runnable"]) }, { answers: { ...readIn({}), "places.ask": looked } });
+    await press("Register");
+    assert.deepEqual(askedFor(mine), ["places.ask", "processes.keep", "mirror.set"]);
+    assert.deepEqual((sent(mine, "places.ask")[0] as { uses: string[] }).uses, ["out", "runnable", "read"]);
+    assert.deepEqual(put(mine), [lineNamed(NAME, "factory", null)]);
+  });
+
+  it("is not put where Droid would stop running the person's own, and says what to do", async (t) => {
+    const theirs = { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "say hi" }] }] } };
+    const { mine, frame, press } = await card(t, { shown, hooked: inDroid(["out", "runnable", "read"]) }, { answers: readIn({ "settings.json": theirs }) });
+    await says(frame, "has hooks of your own at PreToolUse");
+    await press("Register");
+    assert.deepEqual(askedFor(mine), []);
+  });
+
+  it("is not put in Droid while Agents may not look at the person's own", async (t) => {
+    const { mine, frame, press } = await card(t, { shown, hooked: inDroid(["out", "runnable"]) }, { without: ["files.read"] });
+    await press("Verify");
+    await says(frame, "It is not put here until Agents can check");
+    await press("Register");
+    assert.deepEqual(askedFor(mine), []);
   });
 
   it("asks for the new words by itself once the person changes when it runs", async (t) => {

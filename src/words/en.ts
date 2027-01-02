@@ -48,6 +48,14 @@ export const en = {
   agentHookSeatHere: "This computer",
   agentHookAgentOk: "Registered, runs this Tisty",
   agentHookAgentMissing: "Not in its file",
+  hooksShadowSettings:
+    "Your ~/.factory/settings.json has hooks of your own at {{name}}, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
+  hooksShadowLegacy:
+    "Droid reads your hooks from the old ~/.factory/hooks/hooks.json, which Tisty's would override, so move that file to ~/.factory/hooks.json and try again.",
+  hooksShadowEmptied:
+    "Your ~/.factory/hooks.json leaves {{name}} as an empty list, so take that list out and try again.",
+  hooksShadowUnread:
+    "It is not put here until Agents can check that it would not override hooks of your own: let it look in the folders you choose, and press Register",
   agentHookAgentNoMoment: "Has no such moment",
   agentHookPaused: "Paused, so it does not run. Resume it in Settings › Plugins",
   agentHookUnfit:

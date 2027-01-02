@@ -27,6 +27,7 @@ import { whomOf } from "./core/places.ts";
 import type { Side } from "./core/settling.ts";
 import { folderOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
+import { isDroid } from "./core/droid-hooks.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { Actions, Now } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
@@ -381,8 +382,9 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
         async ({ hook, seats, known }) => {
           const seat = seats.find((one) => one.script === script);
           if (!seat || !isWhole(hook)) throw new Error("it is no longer as it was");
-          const register = () => registerHook(hook, seat, known, usedSaid(hook));
-          return allows.using("mirror.out", () => allows.using("store.own", register));
+          const register = () => registerHook(hook, seat, known, { has: allows.has, used: usedSaid(hook) });
+          const looking = hook.trigger.agents.some(isDroid) ? () => allows.using("files.read", register) : register;
+          return allows.using("mirror.out", () => allows.using("store.own", looking));
         },
       ),
     takeOutHook: (script) =>

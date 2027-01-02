@@ -114,8 +114,8 @@ export function suggestedTo(agents: readonly string[], isWindows: boolean): read
 }
 
 /** What to have the person give for those assistants. */
-export const foldersAsked = (agents: readonly string[], isWindows: boolean) =>
-  ({ kind: "folder", uses: USES, suggest: suggestedTo(agents, isWindows) }) as const;
+export const foldersAsked = (agents: readonly string[], isWindows: boolean, reads = false) =>
+  ({ kind: "folder", uses: reads ? [...USES, "read" as const] : USES, suggest: suggestedTo(agents, isWindows) }) as const;
 
 /** What the plugin keeps of its own, and the mirror that puts it in a file. */
 export interface Link {
@@ -162,9 +162,12 @@ export function linkFor(
 export const lineNamed = (name: string, agent: string, distro: string | null): string =>
   mirrorNamed(agent, scriptNamed(name, distro));
 
+/** What that assistant calls the moment of a hook. */
+export const momentOf = ({ name, trigger }: Whole, agent: string): string | undefined =>
+  hookPut(agent, { name, ...trigger }, { script: name, isWindows: false })?.at.at(-1);
+
 /** Whether that assistant has the moment and the tools of a hook. */
-export const hasMoment = ({ name, trigger }: Whole, agent: string): boolean =>
-  hookPut(agent, { name, ...trigger }, { script: name, isWindows: false }) !== null;
+export const hasMoment = (hook: Whole, agent: string): boolean => momentOf(hook, agent) !== undefined;
 
 /** The variables that load code and that the scripts of the person found before too. */
 const KEEPS: readonly string[] = [

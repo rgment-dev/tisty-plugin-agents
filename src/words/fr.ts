@@ -50,6 +50,14 @@ export const fr: Words = {
   agentHookSeatHere: "Cet ordinateur",
   agentHookAgentOk: "Enregistré, exécute ce Tisty",
   agentHookAgentMissing: "Absent de son fichier",
+  hooksShadowSettings:
+    "Ton ~/.factory/settings.json contient tes propres hooks dans {{name}}, que ceux de Tisty écraseraient : déplace-les dans ~/.factory/hooks.json ou recrée-les avec /hooks dans Droid, puis réessaie.",
+  hooksShadowLegacy:
+    "Droid lit tes hooks dans l'ancien ~/.factory/hooks/hooks.json, que ceux de Tisty écraseraient : déplace ce fichier vers ~/.factory/hooks.json et réessaie.",
+  hooksShadowEmptied:
+    "Ton ~/.factory/hooks.json laisse {{name}} comme une liste vide : retire cette liste et réessaie.",
+  hooksShadowUnread:
+    "Il n'est pas mis ici tant qu'Agents n'a pas vérifié qu'il n'écrase pas tes propres hooks : laisse-le regarder dans les dossiers que tu choisis, puis appuie sur Inscrire",
   agentHookAgentNoMoment: "N'a pas ce moment",
   agentHookPaused: "En pause, donc il ne s'exécute pas. Reprends-le dans Réglages › Extensions",
   agentHookUnfit:
