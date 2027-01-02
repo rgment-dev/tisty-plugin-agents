@@ -1,7 +1,8 @@
 import type { AgentWhom, ReviewCard, ReviewLeaning } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
-import type { Asks, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
+import type { Asks, FolderRead, NewHook, NewSkill } from "../../core/folder.ts";
+import type { FoundHook } from "../../core/hook-found.ts";
 import type { Offered } from "../../core/spots.ts";
 import type { Speech } from "../../words/index.ts";
 
@@ -20,7 +21,13 @@ export interface FolderActions {
   openSettings(): void;
   makeSkill(asked: NewSkill, everyone: boolean): Promise<boolean>;
   makeHook(asked: NewHook): Promise<boolean>;
-  bringHook(key: string): Promise<boolean>;
+  /** Opens the window of the hooks the person has, once they let the folders of some assistant be looked in. */
+  openFound(): void;
+  /** Has the person let the folders of the other assistants be looked in for hooks. */
+  letHooksBeRead(): void;
+  /** Has the person say which file its script is. */
+  chooseScript(hook: FoundHook): void;
+  bringHook(hook: FoundHook): Promise<boolean>;
   /** Has Tisty keep the files of the assistants, and then offers to bring the ones there are. */
   startUp(): void;
   setSync(on: boolean, agent?: string): void;
@@ -55,7 +62,6 @@ export interface FolderRights {
   readonly organize: boolean;
   /** Whether it may keep which skills the person leaves as they are. */
   readonly remember: boolean;
-  readonly hooks: boolean;
   readonly open: boolean;
   readonly bring: boolean;
 }

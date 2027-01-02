@@ -88,7 +88,6 @@ export async function folderPage(
   { without, open }: How = {},
 ) {
   const told: { answer: World["answer"] } = { answer: "done" };
-  const made = () => ({ answer: told.answer, id: "made" });
   const done = () => ({ answer: told.answer });
   const mine: Mine = await tisty(t, {
     without,
@@ -97,7 +96,6 @@ export async function folderPage(
       "docs.listFolders": { items: FOLDERS, next: null },
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
       "docs.create": () => founded(told.answer),
-      "agents.createHook": made,
       "reviews.list": { items: [], next: null },
       "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
       "docs.setFields": () => settled(told.answer),

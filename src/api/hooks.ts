@@ -70,6 +70,8 @@ const droidOf = async (has: Has, places: readonly PlaceCard[]): Promise<Known["d
   return new Map(await Promise.all(read.map(async ({ place }) => [place, await droidIn(place)] as const)));
 };
 
+export const onWindows = (): boolean => navigator.userAgent.includes("Windows");
+
 /** What is known of the hooks of this computer: one look for all of them. */
 export async function hooksKnown(
   has: Has,
@@ -89,7 +91,7 @@ export async function hooksKnown(
     places,
     distros,
     droid,
-    isWindows: navigator.userAgent.includes("Windows"),
+    isWindows: onWindows(),
   };
 }
 

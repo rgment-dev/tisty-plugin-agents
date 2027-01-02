@@ -2,7 +2,8 @@ import type { AgentWhom, Answer } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bring, filesOfAssistants } from "./api/files.ts";
-import { bringHook, hooksFound, readFolder } from "./api/folder.ts";
+import { readFolder } from "./api/folder.ts";
+import { bringHook, chooseScript, hooksFound, letHooksBeRead } from "./api/found-hooks.ts";
 import { leaveShort, makeHook, makeSkill, moveSkills } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
@@ -14,11 +15,11 @@ import {
   ASKS,
   type Asks,
   type FolderRead,
-  type FoundHook,
   heldOf,
   IDLE,
 } from "./core/folder.ts";
 import { besideNew } from "./core/held.ts";
+import { type FoundHook, hookFolders } from "./core/hook-found.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
 import { type Offered, spotsIn } from "./core/spots.ts";
@@ -73,7 +74,6 @@ const rightsOf = ({ has, asks, may }: Allowed): FolderRights => ({
   write: may("mirror.out"),
   organize: may("docs.organize"),
   remember: may("store.own"),
-  hooks: may("agents.hooks"),
   open: may("ui.open"),
   bring: may("files.read") && may("docs.add"),
 });
@@ -83,7 +83,7 @@ const NEEDS: Partial<Record<Asks, Used>> = {
   skill: "docs.add",
   "skill-here": "docs.add",
   hook: "docs.add",
-  found: "agents.hooks",
+  found: "files.read",
   bring: "files.read",
   "bring-new": "files.read",
 };
@@ -178,6 +178,16 @@ export async function start(into: HTMLElement): Promise<void> {
     const given = page.read?.places ?? [];
     if (spotsIn(given).length > 0 || (await heard(letRead(given))).answer === "done") act.ask(at);
   };
+  const openFound = async () => {
+    const given = page.read?.places ?? [];
+    if (hookFolders(given).length > 0 || (await heard(letHooksBeRead(given))).answer === "done") act.ask("found");
+  };
+  const scriptChosen = async (hook: FoundHook) => {
+    const { hook: now } = await heard(chooseScript(hook));
+    page.found = page.found?.map((one) => (one.key === now.key ? now : one)) ?? null;
+    page.refused = null;
+    draw();
+  };
   // Asked last and right after their yes, so that a no to it leaves what was done as it is.
   const firstSync = async () => {
     const made = await syncs();
@@ -236,7 +246,13 @@ export async function start(into: HTMLElement): Promise<void> {
     makeSkill: (asked, everyone) =>
       ask(allows.using("docs.add", () => makeSkill(asked, everyone, page.read ? besideNew(heldOf(page.read), everyone) : []))),
     makeHook: (asked) => ask(allows.using("docs.add", () => makeHook(asked, page.read?.rows ?? []))),
-    bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
+    openFound: () => void allows.using("files.read", openFound).catch(refuse),
+    letHooksBeRead: () =>
+      void heard(letHooksBeRead(page.read?.places ?? []))
+        .then(() => Promise.all([reads(), looks()]))
+        .catch(refuse),
+    chooseScript: (hook) => void allows.using("files.read", () => scriptChosen(hook)).catch(refuse),
+    bringHook: (hook) => ask(allows.using("docs.add", () => bringHook(hook))),
     async startUp() {
       const isDone = await ask(allows.using("mirror.out", firstSync));
       if (isDone && rightsOf(allows).bring && page.read?.offered?.length) act.ask("bring-new");

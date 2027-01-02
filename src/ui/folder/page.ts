@@ -22,8 +22,7 @@ function heading({ act }: Tools) {
   const named = made("span");
   title.append(named);
   const skill = button("action", () => act.ask("skill"), "plus");
-  let hookAsks: Asks = "hook";
-  const hook = button("action", () => act.ask(hookAsks), "plus");
+  const hook = button("action", () => act.ask("hook"), "plus");
   const again = button("action", () => act.lookAgain(), "refresh");
   const acts = made("div", { className: "actions" });
   const many = made("p");
@@ -36,7 +35,6 @@ function heading({ act }: Tools) {
     const all = shelvesOf(read);
     const papers = all.reduce((sum, { papers: held }) => sum + held.length, 0);
     const shown = all.filter(({ name }) => name).length;
-    hookAsks = rights.add ? "hook" : "found";
     say(named, t("agentsName"));
     title.className = stage === "syncs" ? "syncs" : "";
     say(
@@ -47,7 +45,7 @@ function heading({ act }: Tools) {
     );
     place(acts, [
       rights.add && isBrought ? skill.draw({ label: t("skillNew"), disabled: busy }) : null,
-      (rights.add || rights.hooks) && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
+      rights.add && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
       rights.write && isBrought && (rights.bring || stage === "syncs")
         ? again.draw({ label: t("agentsRescan"), disabled: busy })
         : null,

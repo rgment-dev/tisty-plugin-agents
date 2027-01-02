@@ -3,6 +3,7 @@ import { call, Refused } from "../../sdk/bridge.ts";
 import { broughtText, NotBrought } from "../core/brought.ts";
 import type { Row } from "../core/held.ts";
 import type { Mirrored } from "../core/mirrors.ts";
+import type { ScriptFile } from "../core/hook-found.ts";
 import { type Offered, offeredIn, onlyLeads, type Spot, spotsIn, type ToBring } from "../core/spots.ts";
 import { createBeside } from "./founding.ts";
 
@@ -83,12 +84,13 @@ export function filesOfAssistants(): Files {
 
 const bytesOf = (coded: string): Uint8Array => Uint8Array.from(atob(coded), (one) => one.charCodeAt(0));
 
-async function readWhole({ place, file }: ToBring): Promise<Uint8Array> {
+/** All the bytes of a file, unless Tisty covers something of it. */
+export async function readWhole({ place, file }: ScriptFile): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
   let after: string | null = null;
   do {
     const read: FileRead = await call("files.read", {
-      of: { place, file },
+      of: { place, ...(file !== undefined && { file }) },
       form: "bytes",
       ...(after !== null && { after }),
     });
@@ -110,7 +112,7 @@ export interface Brought {
   readonly left: readonly LeftOut[];
 }
 
-const holdsSecret = (why: unknown): boolean =>
+export const holdsSecret = (why: unknown): boolean =>
   why instanceof Refused && why.data !== undefined && "cause" in why.data && why.data.cause === "secret";
 
 const isHead = ({ kind, name }: ToBring): boolean => kind === "skill" && /\/SKILL\.md$/i.test(name);

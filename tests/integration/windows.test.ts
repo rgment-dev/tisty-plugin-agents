@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { Answers } from "../../sdk/simulated.mjs";
-import { becomes, called, count, gave, offered, onScreen, places, quiet, radio, says, sent, UNASKED } from "../agents.ts";
+import { becomes, called, count, filesIn, gave, offered, onScreen, places, quiet, radio, readable, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
 import { folderPage } from "../folder.ts";
 
@@ -302,117 +302,134 @@ describe("the window of a new hook", () => {
   });
 });
 
-const found = (over: object) => ({
-  kind: "found",
-  key: "1",
-  name: "guard.ps1",
-  command: "pwsh guard.ps1",
-  agents: ["claude-code"],
-  event: "before-tool",
-  tools: "shell",
-  matcher: "Bash",
-  fits: [],
-  timeoutSeconds: 10,
-  unfit: null,
-  warns: [],
-  ...over,
-});
-const listed = (...items: object[]) => ({ "agents.listHooks": { items, next: null } });
 const BRING = "Bring one from your agents";
+const LOOK_IN = "Look in the folder of another agent";
+const SCRIPT = "echo '{\"decision\":1}'\n";
+const runs = (command: string) => ({ matcher: "^(Bash|PowerShell)$", hooks: [{ type: "command", command, timeout: 10 }] });
+const settings = (...commands: string[]) => JSON.stringify({ hooks: { PreToolUse: commands.map(runs) } });
+const TWO = { "claude/settings.json": settings("~/.claude/hooks/guard.sh", "echo done"), "claude/hooks/guard.sh": SCRIPT };
+const AWAY = { "claude/settings.json": settings("~/work/guard.sh") };
 
-async function foundWindow(t: Parameters<typeof folderPage>[0], answers: object) {
-  const page = await hookWindow(t, answers);
+const guardText = [
+  "---",
+  "agent: [global/hook/guard.sh, on-{computer}]",
+  "title: guard.sh",
+  "hook-event: before-tool",
+  "hook-tools: shell",
+  "hook-timeout: 10",
+  "hook-agents: [claude-code]",
+  "---",
+  "```sh",
+  `${SCRIPT}\`\`\``,
+  "",
+].join("\n");
+
+async function foundWindow(t: Parameters<typeof folderPage>[0], files: Parameters<typeof filesIn>[0], answers: Answers = {}) {
+  const page = await hookWindow(t, { ...filesIn(files), ...answers });
   await page.inside(BRING).click();
   await quiet(page.mine);
   return page;
 }
 
 describe("the window that brings a hook", () => {
-  const two = listed(
-    found({ warns: ["speaks"] }),
-    found({ key: "2", name: null, command: "echo done", unfit: "inline" }),
-  );
-
   it("lists what the assistants have, and offers to bring what can be", async (t) => {
-    const { mine, frame } = await foundWindow(t, two);
-    assert.deepEqual(sent(mine, "agents.listHooks").at(-1), { kind: "found" });
-    assert.deepEqual(await frame.locator("dialog li code").allTextContents(), [
-      "guard.ps1",
-      "echo done",
-    ]);
+    const { mine, frame } = await foundWindow(t, TWO);
+    assert.deepEqual(await frame.locator("dialog li code").allTextContents(), ["guard.sh", "echo done"]);
     await says(frame, "Before a tool · Terminal · 10 s at most · Claude Code");
     await says(frame, "It seems to answer the agent");
+    await says(frame, "It runs a command, not a script file.");
     assert.equal(await frame.locator("dialog li button").count(), 1);
+    assert.deepEqual(sent(mine, "places.ask"), []);
   });
 
   it("brings the one they press, closes and opens it", async (t) => {
-    const page = await foundWindow(t, two);
+    const page = await foundWindow(t, TWO);
     await made(page, "Bring it");
-    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
+    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: guardText }]);
     assert.equal(await open(page.frame), 0);
     assert.deepEqual(sent(page.mine, "ui.open"), [{ kind: "doc", id: "made" }]);
   });
 
   it("says that Tisty no longer asks for one they already declined", async (t) => {
-    const page = await foundWindow(t, two);
+    const page = await foundWindow(t, TWO);
     page.told.answer = "declined";
     await made(page, "Bring it");
     assert.match(await page.frame.locator("dialog [role=alert]").innerText(), UNASKED);
     assert.equal(await open(page.frame), 1);
   });
 
-  it("stays as it was when they decline", async (t) => {
-    const page = await foundWindow(t, two);
-    page.told.answer = "declined";
-    await made(page, "Bring it");
-    assert.deepEqual(sent(page.mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
-    assert.equal(await open(page.frame), 1);
-    assert.deepEqual(sent(page.mine, "ui.open"), []);
-  });
-
   it("says inside why one was not brought", async (t) => {
-    const page = await foundWindow(t, { ...two, "agents.createHook": no });
+    const page = await foundWindow(t, TWO, { "docs.create": no });
     await made(page, "Bring it");
-    assert.equal(called(page.mine, "agents.createHook")[0]?.refused, "denied");
+    assert.equal(called(page.mine, "docs.create")[0]?.refused, "denied");
     await alerted(page.frame, "dialog");
   });
 
-  it("says there are none", async (t) => {
-    const { frame } = await foundWindow(t, listed());
-    await says(frame, "Your agents have no hooks of their own on this computer.");
+  it("does not bring one that holds a secret", async (t) => {
+    const { frame } = await foundWindow(t, { ...TWO, "claude/hooks/guard.sh": "SECRET" });
+    await says(frame, "Its script reads like it holds a credential");
+    assert.equal(await frame.locator("dialog li button").count(), 0);
+  });
+
+  it("has them choose a script that is in no folder given, and then offers to bring it", async (t) => {
+    const chosen = { ...readable("picked"), kind: "files" as const, title: "guard.sh", suggested: null, once: true };
+    const page = await foundWindow(t, { ...AWAY, "picked/": SCRIPT }, { "places.ask": { answer: "done", items: [chosen] } });
+    await says(page.frame, "Its script is not in the folders you gave.");
+    await page.inside("Choose its script").click();
+    await quiet(page.mine);
+    assert.deepEqual(sent(page.mine, "places.ask"), [{ kind: "files", uses: ["read"], once: true, endings: ["sh"] }]);
+    await says(page.frame, "It seems to answer the agent");
+    await made(page, "Bring it");
+    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: guardText }]);
+  });
+
+  it("does not take another file for its script", async (t) => {
+    const chosen = { ...readable("picked"), kind: "files" as const, title: "other.sh", suggested: null, once: true };
+    const page = await foundWindow(t, AWAY, { "places.ask": { answer: "done", items: [chosen] } });
+    await page.inside("Choose its script").click();
+    await quiet(page.mine);
+    assert.match(await page.frame.locator("dialog [role=alert]").innerText(), /choose guard\.sh/);
+    assert.equal(await offered(page.frame, "Bring it"), false);
+  });
+
+  it("says there are none in the folders given, and has them let others be looked in", async (t) => {
+    const { mine, frame, inside } = await foundWindow(t, { "claude/CLAUDE.md": "x" });
+    await says(frame, "In the folders you gave, your agents have no hooks of their own.");
+    await inside(LOOK_IN).click();
+    await quiet(mine);
+    const [asked] = sent(mine, "places.ask") as { uses: string[]; suggest: { place: string }[] }[];
+    assert.deepEqual(asked?.uses, ["read"]);
+    assert.equal(asked?.suggest.some(({ place }) => place === "claude"), false);
+    assert.equal(asked?.suggest.some(({ place }) => place === "codex"), true);
+  });
+
+  it("asks for a folder first when none may be looked in, and does not open when they say no", async (t) => {
+    const { mine, frame, inside } = await hookWindow(t);
+    await inside(BRING).click();
+    await quiet(mine);
+    assert.equal(sent(mine, "places.ask").length, 1);
+    assert.deepEqual(await title(frame), ["New hook"]);
   });
 
   it("says inside why they could not be listed", async (t) => {
-    const { mine, frame } = await foundWindow(t, { "agents.listHooks": no });
-    assert.equal(called(mine, "agents.listHooks")[0]?.refused, "denied");
+    const { mine, frame } = await foundWindow(t, TWO, { "files.read": no });
+    assert.equal(called(mine, "files.read").some(({ refused }) => refused === "denied"), true);
     await alerted(frame, "dialog");
     assert.equal(await offered(frame, "Bring it"), false);
   });
 
-  it("is what the page offers of hooks without docs.add, and closes on Cancel", async (t) => {
-    const { mine, frame, press, inside } = await folderPage(t, two as Answers, { without: ["docs.add"] });
-    await press("New hook");
-    assert.deepEqual(await title(frame), [BRING]);
-    await inside("Bring it").click();
-    await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.createHook"), [{ kind: "found", key: "1" }]);
-    await press("New hook");
-    await inside("Cancel").click();
-    await becomes(() => open(frame), 0);
-  });
-
-  it("is not offered without agents.hooks", async (t) => {
-    const { frame, press } = await folderPage(t, two as Answers, { without: ["agents.hooks"] });
-    await press("New hook");
-    assert.equal(await offered(frame, "Create"), true);
-    assert.equal(await offered(frame, BRING), false);
-  });
+  for (const lacked of ["docs.add", "files.read"])
+    it(`is not offered without ${lacked}`, async (t) => {
+      const { frame } = await folderPage(t, filesIn(TWO), { without: [lacked], open: "hook" });
+      assert.equal(await offered(frame, BRING), false);
+    });
 
   it("goes back to the new hook on Cancel, and closes on Escape", async (t) => {
-    const { frame, inside } = await foundWindow(t, two);
+    const { mine, frame, inside } = await foundWindow(t, TWO);
     await inside("Cancel").click();
     await becomes(() => title(frame), ["New hook"]);
     await inside(BRING).click();
+    await quiet(mine);
     await frame.locator("dialog li button").press("Escape");
     await becomes(() => open(frame), 0);
   });

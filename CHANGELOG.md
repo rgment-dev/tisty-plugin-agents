@@ -30,6 +30,8 @@ each thing they would notice.
 - Your hooks run only while Agents is on and may register them.
 - In Factory Droid, a hook is registered once Agents can look in its folder, to check that it
   leaves none of your own without effect.
+- The hooks you already have are read only in the folders you let Agents look in. When the script
+  of one is anywhere else, you choose its file to bring it.
 
 ## 0.6.1
 

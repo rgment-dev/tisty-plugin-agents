@@ -21,7 +21,7 @@
     "settings.state": "Montrer dans la barre latérale si ce que Tisty ajoute à tes assistants est activé, désactivé ou t'attend.",
     "activity.read": "Montrer combien servent tes skills et tes hooks, le temps que prennent tes hooks et comment ils tournent.",
     "store.own": "Retenir depuis quand tu veux compter les appels de chaque hook, et quels skills tu laisses tels quels.",
-    "files.read": "Chercher dans les dossiers que tu choisis les règles, les skills et la mémoire que tes assistants ont déjà, et apporter au dossier AGENTS ceux que tu coches.",
+    "files.read": "Chercher dans les dossiers que tu choisis les règles, les skills, les hooks et la mémoire que tes assistants ont déjà, et apporter au dossier AGENTS ceux que tu coches.",
     "platform.wsl": "Montrer tes hooks dans les assistants que tu utilises dans WSL, et les y inscrire, retirer ou exécuter quand tu le demandes. Pour cela, démarre une distribution arrêtée.",
     "ui.trees": "Ranger le dossier AGENTS de la barre latérale en règles, skills, hooks et mémoire, et afficher la page que tu vois en l'ouvrant.",
     "ui.cards": "Montrer au-dessus de chaque fichier qui le reçoit et ce que tu peux en faire.",

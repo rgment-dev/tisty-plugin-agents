@@ -24,7 +24,7 @@ export interface Founded {
   readonly id?: string | null;
 }
 
-async function create(text: string): Promise<Founded> {
+export async function create(text: string): Promise<Founded> {
   const { answer, id } = await call("docs.create", { text });
   return { answer: ended(answer), id: id || null };
 }

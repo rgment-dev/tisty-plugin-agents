@@ -1,7 +1,5 @@
-import { call } from "../../sdk/bridge.ts";
 import {
   type FolderRead,
-  type FoundHook,
   ownSkills,
   shortIn,
 } from "../core/folder.ts";
@@ -48,11 +46,3 @@ export async function readFolder(has: (permission: string) => boolean, files: Fi
     places,
   };
 }
-
-export const hooksFound = async (): Promise<readonly FoundHook[]> => {
-  const { items } = await call("agents.listHooks", { kind: "found" });
-  return items.filter((one): one is FoundHook => one.kind === "found");
-};
-
-// Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const bringHook = (key: string) => call("agents.createHook", { kind: "found", key });
