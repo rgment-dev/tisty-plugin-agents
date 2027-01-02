@@ -34,7 +34,7 @@ const WRITERS = [
   "Register",
   "Take it out of the agents",
 ];
-const NO_WRITING = ["agents.write", "agents.hooks", "agents.resolve", "mirror.out", "mirror.in"];
+const NO_WRITING = ["agents.write", "agents.hooks", "mirror.out", "mirror.in"];
 const HIDDEN = [
   ["locked", { locked: true }],
   ["without the permissions", { without: NO_WRITING }],

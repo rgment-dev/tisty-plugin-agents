@@ -22,18 +22,18 @@ import {
   text,
   turnedDown,
 } from "../agents.ts";
-import { proposed } from "../answered.ts";
-import { DRAFT, folderPage } from "../folder.ts";
+import { review } from "../answered.ts";
+import { asksToMake, folderPage } from "../folder.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 /** What opens the way to each, as Tisty tells it by the call that needs it. */
 const OPENS: Readonly<Record<string, string>> = {
   "docs.create": "docs.add",
+  "docs.setFields": "docs.organize",
   "reviews.list": "reviews.read",
   "agents.setHere": "agents.write",
   "agents.getHook": "agents.hooks",
   "history.list": "history.read",
-  "agents.getChanges": "agents.resolve",
   "agents.openImport": "agents.import",
   "activity.get": "activity.read",
   "store.set": "store.own",
@@ -146,6 +146,7 @@ describe("a permission nobody asked for yet", () => {
 
   const SEE = "See what changes";
   const COPIES = "See the copies";
+  const PROPOSED = "See what your agents propose";
   const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
   const differs = () => skillDoc({ here: "applied", places: [outside({ copies })] });
   const lets = (yes: boolean) => ({ ...how(yes), without: ["reviews.read", "history.read"] });
@@ -179,23 +180,31 @@ describe("a permission nobody asked for yet", () => {
   });
 
   it("to see what is proposed is asked for before it can be chosen", async (t) => {
-    const { mine, frame, press } = await card(t, { shown: skillDoc({ proposal: proposed() }) }, how(true));
+    const { mine, frame, press } = await card(t, { shown: skillDoc(), proposals: [review()] }, how(true));
     assert.deepEqual(called(mine, "reviews.list"), []);
     assert.equal(await offered(frame, "Approve the change"), false);
-    await press(SEE);
+    await press(PROPOSED);
     assert.deepEqual(questions(mine), ["reviews.list"]);
     assert.equal(called(mine, "reviews.list").length, 1);
-    assert.equal(await offered(frame, "Approve the change"), true);
-    assert.equal(await offered(frame, SEE), false);
+    assert.equal(await offered(frame, PROPOSED), false);
   });
 
-  it("is asked for to settle what an assistant asks to make, which then goes on", async (t) => {
-    const answers = { ...unasked(true), "agents.listDrafts": { items: [DRAFT], next: null } };
-    const { mine, press } = await folderPage(t, answers, { without: ["reviews.read"] });
+  it("to see what is proposed says where to give it once they said no", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: skillDoc(), proposals: [review()] }, how(false));
+    await press(PROPOSED);
     assert.deepEqual(called(mine, "reviews.list"), []);
-    await press("Approve");
+    assert.ok((await text(frame)).includes("Agents has no permission to show what your agents propose."));
+    assert.equal(await offered(frame, PROPOSED), false);
+  });
+
+  it("to see what they ask to make is asked for from the page of the folder", async (t) => {
+    const answers = { ...unasked(true), "reviews.list": { items: [asksToMake()], next: null } };
+    const { mine, frame, press } = await folderPage(t, answers, { without: ["reviews.read"] });
+    assert.deepEqual(called(mine, "reviews.list"), []);
+    await press(PROPOSED);
     assert.deepEqual(questions(mine), ["reviews.list"]);
-    assert.ok(called(mine, "reviews.list").length > 0);
+    assert.equal(called(mine, "reviews.list").length, 1);
+    assert.equal(await offered(frame, PROPOSED), false);
   });
 
   it("to see how a hook runs is asked for from its card", async (t) => {

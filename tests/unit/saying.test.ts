@@ -13,6 +13,7 @@ import { stamped } from "../../src/words/format.ts";
 import { wordsIn } from "../../src/words/index.ts";
 import { weigh } from "../../src/words/weigh.ts";
 import { doc, hookLook, place, quietActivity, skillActivity, skillBody, skillDoc } from "../samples.ts";
+import { review } from "../answered.ts";
 
 const words = wordsIn("en");
 const headed = (...lines: string[]) =>
@@ -130,9 +131,9 @@ describe("what is said of a file", () => {
       [{ places: [place(), paused] }, "Yes, except Codex (paused)"],
       [{ kind: "memory" }, "Tisty only reads it"],
     ];
-    for (const [over, said] of cases) assert.equal(syncsOf(doc(over), words), said);
+    for (const [over, said] of cases) assert.equal(syncsOf({ doc: doc(over) }, words), said);
     assert.equal(
-      syncsOf(doc({ proposal: {} as AgentDoc["proposal"] }), words),
+      syncsOf({ doc: doc(), proposed: review() }, words),
       "Yes · an agent's change waits for your approval",
     );
   });

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MirrorEnd, MirrorState } from "tisty-api";
-import { keptIn, type Told, waitsAt } from "../../src/core/mirrors.ts";
+import type { MirrorState } from "tisty-api";
+import { type End, keptIn, type Told, waitsAt } from "../../src/core/mirrors.ts";
 import { leaningFor } from "../../src/core/settling.ts";
 import { place } from "../samples.ts";
 
-const end = (at: string, state: MirrorState): MirrorEnd => ({
+const end = (at: string, state: MirrorState, review?: string | null): End => ({
   to: { place: at, file: "CLAUDE.md" },
   part: null,
   state,
@@ -14,8 +14,9 @@ const end = (at: string, state: MirrorState): MirrorEnd => ({
   changedAt: null,
   said: "",
   stopped: null,
+  ...(review !== undefined && { review }),
 });
-const card = (review: string | null, ...ends: MirrorEnd[]): Told => ({
+const card = (review: string | null, ...ends: End[]): Told => ({
   mirror: "all-rules",
   of: { doc: "x" },
   way: "both",
@@ -48,6 +49,13 @@ describe("what the mirrors leave to the person in a place of a document", () => 
   it("is of a deleted file only when no other waits", () => {
     assert.deepEqual(waits(card("o-1", end("claude", "missing"))), { review: "o-1", isSure: true });
     assert.equal(waits(card("o-1", end("claude", "missing"), end("codex", "waiting"))), null);
+  });
+
+  it("is what the file itself tells, whatever else of the document waits", () => {
+    const others = [end("codex", "waiting", "o-2"), end("cursor", "missing", null)];
+    for (const state of ["changed-both", "missing"] as const)
+      assert.deepEqual(waits(card("o-2", end("claude", state, "o-1"), ...others)), { review: "o-1", isSure: true });
+    assert.equal(waits(card("o-2", end("claude", "missing", null), ...others)), null);
   });
 
   it("is marked with the side they pressed", () => {

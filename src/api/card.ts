@@ -1,16 +1,17 @@
-import type { AgentDoc } from "tisty-api";
+import type { AgentDoc, DocRead } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
-import { type CardRead, isReviewed } from "../core/card.ts";
-import { docPausedIn, NOT_KEPT, waitsAt } from "../core/mirrors.ts";
+import { type CardRead, isProposable } from "../core/card.ts";
+import { docPausedIn, type Mirrored, NOT_KEPT, unagreedIn, waitsAt } from "../core/mirrors.ts";
+import { byFolder } from "../core/proposed.ts";
 import type { Period } from "../core/hook-figures.ts";
 import { skillUseOf } from "../core/skill-use.ts";
 import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { agentDoc, agentRows, agentsState, changesOf, hookOf } from "./agents.ts";
-import { textOf } from "./docs.ts";
+import { agentDoc, agentRows, agentsState, hookOf } from "./agents.ts";
+import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
-import { reviewOf, wordsOf } from "./reviews.ts";
+import { differenceOf, proposedTo } from "./reviews.ts";
 
 export const setEditing = (on: boolean) => call("card.setEditing", { on });
 export const resize = (height: number) => call("card.resize", { height });
@@ -65,37 +66,39 @@ const moreOf = async (
   return hookedOf(id, period, has).catch((why: unknown) => ({ hookFailed: why }));
 };
 
-type Reviewed = Pick<CardRead, "review" | "changesFailed">;
+type Waiting = Pick<
+  CardRead,
+  "proposed" | "proposedFailed" | "proposedWords" | "unagreed" | "unagreedWords" | "wordsFailed"
+>;
 
-const waitingOf = async (
-  doc: AgentDoc,
-  id: string,
-  sees: boolean,
-  reviewed: Promise<Reviewed>,
-): Promise<Pick<CardRead, "changes" | "changesFailed">> => {
-  if (!doc.proposal && doc.here !== "not-agreed") return {};
-  // The words the person has not approved are told by one call alone, with the proposal beside them.
-  if (isReviewed(doc) && !(sees && doc.here === "not-agreed")) {
-    const { review, changesFailed } = await reviewed;
-    if (!review) return changesFailed === undefined ? {} : { changesFailed };
-    return wordsOf(id, review).then(
-      (proposal) => ({ changes: { proposal, unagreed: null } }),
-      (why: unknown) => ({ changesFailed: why }),
-    );
-  }
-  if (!sees) return {};
-  return changesOf(id).then(
-    (changes) => ({ changes }),
-    (why: unknown) => ({ changesFailed: why }),
+const proposedOf = async (doc: AgentDoc, id: string, has: Has): Promise<Waiting> => {
+  if (!has("reviews.read") || !isProposable(doc)) return {};
+  const proposed = await proposedTo(id).catch((why: unknown) => ({ proposedFailed: why }));
+  if (!proposed || "proposedFailed" in proposed) return proposed ?? {};
+  return differenceOf({ doc: id }, { review: proposed.review }).then(
+    (proposedWords) => ({ proposed, proposedWords }),
+    (why: unknown) => ({ proposed, wordsFailed: why }),
   );
 };
 
-const reviewedOf = async (doc: AgentDoc, id: string, sees: boolean): Promise<Reviewed> => {
-  if (!sees || !doc.proposal || !isReviewed(doc)) return {};
-  return reviewOf(id, doc.proposal).then(
-    (review) => ({ review }),
-    (why: unknown) => ({ changesFailed: why }),
+const unagreedOf = async (doc: AgentDoc, id: string, kept: Mirrored | null, has: Has): Promise<Waiting> => {
+  const its = doc.here === "not-agreed" ? unagreedIn(id, kept?.files ?? []) : undefined;
+  if (!its) return {};
+  const { place, file, waits: unagreed } = its;
+  if (!has("mirror.in") || doc.agreeing?.approved !== "kept") return { unagreed };
+  return differenceOf({ place, file }, { doc: id }).then(
+    (unagreedWords) => ({ unagreed, unagreedWords }),
+    (why: unknown) => ({ unagreed, wordsFailed: why }),
   );
+};
+
+const byFolderOf = async (
+  { here }: AgentDoc,
+  reading: Promise<Partial<Pick<DocRead, "fields" | "folder">>>,
+): Promise<Pick<CardRead, "byFolder">> => {
+  if (here !== "apart") return {};
+  const [{ fields, folder = null }, folders] = await Promise.all([reading, foldersHeld().catch(() => [])]);
+  return { byFolder: byFolder(fields, folder, folders) };
 };
 
 /** What its changes write in other documents, read before the click that asks for them. */
@@ -118,14 +121,10 @@ export async function readCard(
   id: string,
   {
     seesHooks,
-    seesWaiting,
-    seesReviews,
     has,
     period,
   }: {
     readonly seesHooks: boolean;
-    readonly seesWaiting: boolean;
-    readonly seesReviews: boolean;
     readonly has: Has;
     readonly period: Period;
   },
@@ -139,18 +138,16 @@ export async function readCard(
       return its ? [[at.path, its] as const] : [];
     }),
   );
-  const words = textOf(id).then(
-    (body) => ({ body }),
-    (why: unknown) => ({ body: null, bodyFailed: why }),
-  );
-  const reviewed = reviewedOf(doc, id, seesReviews);
-  const [copies, read, more, waiting, review, reaching] = await Promise.all([
+  const words: Promise<Pick<CardRead, "body" | "bodyFailed"> & Partial<Pick<DocRead, "fields" | "folder">>> =
+    wordsIn(id).catch((why: unknown) => ({ body: null, bodyFailed: why }));
+  const [copies, read, more, proposed, unagreed, apart, reaching] = await Promise.all([
     copiesOf(id, doc, kept, has("history.read")),
     words,
     moreOf(doc, id, seesHooks, period, has),
-    waitingOf(doc, id, seesWaiting, reviewed),
-    reviewed,
+    proposedOf(doc, id, has),
+    unagreedOf(doc, id, kept, has),
+    byFolderOf(doc, words),
     reachingOf(doc, words, has),
   ]);
-  return { doc, kept, copies, waits, ...read, ...more, ...waiting, review: review.review, ...reaching };
+  return { doc, kept, copies, waits, ...read, ...more, ...proposed, ...unagreed, ...apart, ...reaching };
 }

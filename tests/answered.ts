@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc, AgentWords, ReviewCard } from "tisty-api";
+import type { ReviewCard } from "tisty-api";
 import { type Answers, refuses } from "../sdk/simulated.mjs";
 import { card, DOC, eventually, type How, type World } from "./agents.ts";
 
@@ -11,30 +11,6 @@ export const HOOK_AGENTS = [
   { id: "claude-code", name: "Claude Code", connected: true },
   { id: "cursor", name: "Cursor", connected: false },
 ];
-
-export const proposed = (over: Partial<NonNullable<AgentDoc["proposal"]>> = {}) => ({
-  via: "claude-code",
-  at: "2026-06-10T09:00:00Z",
-  print: "q1",
-  against: null,
-  retimed: null,
-  stale: false,
-  unfit: null,
-  ...over,
-});
-
-export const waiting = (over: Partial<AgentWords> = {}): AgentWords => ({
-  print: "w1",
-  lines: [
-    { side: "same", text: "one" },
-    { side: "tisty", text: "two" },
-    { side: "file", text: "three" },
-  ],
-  more: false,
-  against: null,
-  signals: [],
-  ...over,
-});
 
 /** What Tisty lists of a proposal over the document of the card. */
 export const review = (over: Partial<ReviewCard> = {}): ReviewCard => ({
@@ -84,9 +60,6 @@ export const answered = (
     answers: (world) => {
       const done = () => ({ answer: world.answer }) as const;
       return {
-        "agents.getChanges": { proposal: waiting(), unagreed: waiting({ print: "u1" }) },
-        "agents.resolveChange": done,
-        "reviews.list": { items: [review()], next: null },
         "reviews.open": () => ({ ...done(), things: [] }),
         "history.compare": RUNS,
         "agents.setHeader": done,

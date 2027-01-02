@@ -13,7 +13,7 @@ import {
 } from "../core/founded.ts";
 import type { HeadTrouble, SkillHeader } from "../core/skill-head.ts";
 import * as agents from "./agents.ts";
-import { textOf } from "./docs.ts";
+import { wordsIn } from "./docs.ts";
 
 type Has = (permission: string) => boolean;
 
@@ -76,7 +76,7 @@ export async function copiesInto(
     const doc = copiedTo(one, rows);
     if (doc === undefined) return [one, null];
     try {
-      const into = doc === null ? null : { doc, body: await textOf(doc) };
+      const into = doc === null ? null : { doc, body: (await wordsIn(doc)).body };
       return [one, copyOf(body, one, rows, into)];
     } catch {
       return [one, null];
@@ -112,6 +112,12 @@ export function moveSkill(id: string, to: AgentWhom, known: Known): Promise<Foun
 export function giveShort(ids: readonly string[], known: Known): Promise<Founded> {
   const all = moving(ids, "global", known);
   return all ? readdressed(all) : agents.resolveShort(ids, "give");
+}
+
+/** Has it say it is for the computer its folder is of. */
+export async function goByFolder(id: string, print: string, agent: readonly string[]): Promise<Founded> {
+  const { answer } = await call("docs.setFields", { items: [{ id, print, fields: { agent } }] });
+  return { answer: ended(answer) };
 }
 
 const LONGEST_FIELD = 1000;

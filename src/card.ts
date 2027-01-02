@@ -1,5 +1,4 @@
 import type {
-  AgentWaits,
   AgentWhom,
   Answer,
   CardChangedArgs,
@@ -10,13 +9,13 @@ import { figuresOf, setMark } from "./api/activity.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
-import { copyRule, type Known, moveSkill, setHeader } from "./api/founding.ts";
+import { copyRule, goByFolder, type Known, moveSkill, setHeader } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { differenceOf, openProposal, openWaiting } from "./api/reviews.ts";
+import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
-import { type CardRead, type Compared, isReviewed, type Plan, rightsOf } from "./core/card.ts";
+import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { markAt, type Period } from "./core/hook-figures.ts";
 import { latest } from "./core/latest.ts";
 import { fileAt, type Mirrored, type Waits } from "./core/mirrors.ts";
@@ -56,9 +55,10 @@ const said = (why: unknown): string => {
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
-function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
+function partUnread({ bodyFailed, hookFailed, proposedFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
-  return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
+  if (hookFailed !== undefined) return { what: "agentHookUnread", why: said(hookFailed) };
+  return proposedFailed === undefined ? null : { what: "agentProposedUnread", why: said(proposedFailed) };
 }
 
 /** Tisty asks nothing of a script that nothing here runs. That ends as any other try: saying which kind it is. */
@@ -76,7 +76,7 @@ async function compare(id: string, waits: Waits): Promise<Compared> {
   // Its window is of the first file that waits, which may be another.
   if (!waits.isSure) return { ...nothing, unseen: words().t("agentOneByOne") };
   try {
-    return { ...(await differenceOf(id, waits)), unseen: null };
+    return { ...(await differenceOf({ doc: id }, { review: waits.review })), unseen: null };
   } catch (why) {
     return { ...nothing, unseen: said(why) };
   }
@@ -139,7 +139,7 @@ export async function start(into: HTMLElement): Promise<void> {
     const plan = plans.of(PLAN);
     const compared = compares.of;
     const why = { trouble: trouble(), partUnread: read && partUnread(read) };
-    const unseen = read?.changesFailed === undefined ? null : said(read.changesFailed);
+    const unseen = read?.wordsFailed === undefined ? null : said(read.wordsFailed);
     const { editing } = told;
     show({ told, read, ...why, unseen, rights, busy, editing, compared, plan, words: words() });
   };
@@ -171,9 +171,7 @@ export async function start(into: HTMLElement): Promise<void> {
     async (id: string) => {
       await allows.ready;
       const seesHooks = allows.has("agents.hooks");
-      const seesWaiting = allows.has("agents.resolve");
-      const seesReviews = allows.has("reviews.read");
-      const card = await readCard(id, { seesHooks, seesWaiting, seesReviews, has: allows.has, period: page.period });
+      const card = await readCard(id, { seesHooks, has: allows.has, period: page.period });
       return { id, card };
     },
     (read) => {
@@ -274,7 +272,14 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
   const settle = async (path: string, side: Side) => {
     const waits = page.read?.card?.waits.get(path);
     if (!waits) throw new Error("it no longer waits");
-    return openWaiting(side, waits);
+    return openWaiting(waits, side);
+  };
+  const withRead = async <T>(
+    of: (card: CardRead) => T | null | undefined,
+    doing: (one: T) => Promise<{ readonly answer: Answer }>,
+  ): Promise<boolean> => {
+    const one = page.read?.card && of(page.read.card);
+    return one ? done(doing(one)) : false;
   };
   const placeOf = (path: string) => page.read?.card?.doc.places.find((one) => one.path === path);
   const isLeft = (path: string) => placeOf(path)?.theirs?.kept === true;
@@ -309,12 +314,6 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     (why) => refuse(why),
   );
   const docPrint = (): string => page.read?.card?.doc.print ?? "";
-  const printOf = (what: AgentWaits): string | null => {
-    const card = page.read?.card;
-    if (what === "apart") return docPrint();
-    if (what === "unagreed") return card?.changes?.unagreed?.print ?? docPrint();
-    return card?.doc.proposal?.print ?? null;
-  };
   // Read before, since nothing is awaited between the click and what asks; it is looked at now only when that failed.
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.card?.kept ?? (await keptByMirrors(allows.has)));
@@ -348,13 +347,13 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     moveSkill: (to) => done(allows.using("agents.write", () => moveSkill(id, to, known()))),
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
     takeOutHere: () => done(allows.using("agents.write", () => setHere(false))),
-    resolve(what, leaning) {
-      const { doc, review } = page.read?.card ?? {};
-      if (what === "proposal" && doc?.proposal && isReviewed(doc))
-        return done(openProposal(id, doc.proposal, review, leaning));
-      const print = printOf(what);
-      return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
-    },
+    settleProposed: (leaning) => withRead((card) => card.proposed, (one) => openProposed(one, leaning)),
+    agree: () => withRead((card) => card.unagreed, (waits) => openWaiting(waits)),
+    goByFolder: () =>
+      withRead(
+        (card) => card.byFolder,
+        (agent) => allows.using("docs.organize", () => goByFolder(id, docPrint(), agent)),
+      ),
     keepTheirs: (path) => done(leave(path, true)),
     writeTisty: (path) => done(isLeft(path) ? leave(path, false) : settle(path, "tisty")),
     setHeader: (header) => done(allows.using("agents.write", () => setHeader(id, docPrint(), header, headTrouble(), allows.has))),

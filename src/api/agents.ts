@@ -1,7 +1,5 @@
 import type {
   AgentDoc,
-  AgentLeaning,
-  AgentWaits,
   AgentWhom,
   HookEntry,
   ShortAnswer,
@@ -43,15 +41,6 @@ export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
-/** What waits for the person's yes in a document, beside what it was before. */
-export const changesOf = (id: string) => call("agents.getChanges", { id });
-export const resolveChange = (
-  id: string,
-  kind: AgentWaits,
-  print: string,
-  leaning: AgentLeaning,
-) => call("agents.resolveChange", { id, kind, print, leaning });
-export const draftsHeld = async () => (await call("agents.listDrafts", {})).items;
 export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
   call("agents.setHeader", { id, print, name, about: description });
 export const setTrigger = (id: string, print: string, trigger: Trigger) =>

@@ -6,6 +6,7 @@ import type { Counted, Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { uncomparedSaid } from "./allowing.ts";
 import { type Change, notice, type Told } from "./notice.ts";
+import { differsSaid } from "./saying/differs.ts";
 import { fileSaid } from "./saying/places.ts";
 
 const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
@@ -65,15 +66,11 @@ function leadOf(one: Version, { read, rights, words }: Now): string {
 function warningsOf({ barred, found, places }: Version, { read, rights, words }: Now): string[] {
   const { t } = words;
   const { wrote } = read.doc;
-  const isSame =
-    found && !found.cut && found.lines.length > 0 && found.lines.every((one) => one.side === "same");
   return [
     ...(rights.choose && barred ? [t(BARRED[barred])] : []),
     ...(places[0].state.kind === "both" && wrote ? [inTisty(wrote, words)] : []),
     ...(found?.unseen ? [found.unseen] : []),
-    ...(found?.cut ? [t("agentDiffCut")] : []),
-    ...(isSame && found.veiled > 0 ? [t("agentOnlyVeiled")] : []),
-    ...(isSame && found.endings ? [t("agentOnlyEndings")] : []),
+    ...(found ? differsSaid(found, words) : []),
   ];
 }
 

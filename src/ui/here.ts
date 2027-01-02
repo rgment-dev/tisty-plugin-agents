@@ -47,7 +47,7 @@ export function hereNote({ act }: With) {
   const said = made("p", { className: "about" });
   const take = button("action", () => void act.applyHere(), "done");
   const leave = button("action", () => void act.takeOutHere(), "close");
-  const settle = button("action", () => void act.resolve("apart", "approve"), "done");
+  const settle = button("action", () => void act.goByFolder(), "done");
   const buttons = made("div", { className: "actions" });
   const body = made("div", {}, said);
   const one = made("div", { className: "here", role: "status" }, glyph("alert", 15), body);
@@ -68,7 +68,7 @@ export function hereNote({ act }: With) {
     const all = [
       mayTake ? take.draw({ label: thisOne, disabled: busy }) : null,
       mayLeave ? leave.draw({ label: other, disabled: busy }) : null,
-      here === "apart" && rights.settle
+      here === "apart" && rights.organize && read.byFolder
         ? settle.draw({ label: t("agentSettle"), disabled: busy })
         : null,
     ];
