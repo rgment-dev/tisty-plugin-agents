@@ -19,9 +19,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   folders: [folder("root", null, "AGENTS"), folder("all", "root", "Global")],
   docs: [],
   proposals: [],
-  filesWaiting: 0,
-  memoriesWaiting: [],
-  filesNew: 0,
+  offered: [],
   short: [],
   idle: [],
   hookAgents: [],
@@ -204,8 +202,7 @@ describe("the shelves of the folder", () => {
       paper("unknown", "gone"),
       paper("kept", "all"),
     ];
-    const memoriesWaiting = ["one", "other", "gone"];
-    assert.deepEqual(held(read({ folders, docs, memoriesWaiting })), [["Global", ["kept"]]]);
+    assert.deepEqual(held(read({ folders, docs })), [["Global", ["kept"]]]);
   });
 
   it("folds the parts of a skill into it", () => {
@@ -221,10 +218,18 @@ describe("the shelves of the folder", () => {
   });
 
   it("shows a folder whose memories wait though it holds nothing", () => {
-    const folders = [...read().folders, folder("claude", "all", "Claude")];
-    const [shelf, ...rest] = shelvesOf(read({ folders, memoriesWaiting: ["claude"] }));
-    assert.deepEqual(rest, []);
-    assert.deepEqual(shelf, { id: "all", name: "Global", papers: [], awaitsMemory: true });
+    const folders = [
+      ...read().folders,
+      folder("home", "root", "Mine"),
+      folder("claude", "home", "Claude"),
+      folder("theirs", "root", "Theirs"),
+      folder("claude-there", "theirs", "Claude"),
+    ];
+    const memory = { key: "m", level: "claude", kind: "memory", name: "m.md", files: [] } as const;
+    assert.deepEqual(shelvesOf(read({ folders, offered: [memory] })), [
+      { id: "home", name: "Mine", papers: [], awaitsMemory: true },
+    ]);
+    assert.deepEqual(shelvesOf(read({ folders, offered: [{ ...memory, kind: "rule" }] })), []);
   });
 });
 

@@ -5,6 +5,7 @@ import type { ReviewCard, TistyMethods } from "tisty-api";
 import {
   called,
   count,
+  filesIn,
   folder,
   gave,
   nap,
@@ -130,9 +131,8 @@ describe("what an assistant asks to make", () => {
   });
 });
 
-const files = (many: number) => ({
-  "agents.getWaiting": { files: Array.from({ length: many }, (_, at) => `${at}`), fresh: 0, memories: [] },
-});
+const files = (many: number) =>
+  filesIn(Object.fromEntries(Array.from({ length: many }, (_, at) => [`claude/rules/${at}.md`, "Be brief\n"])));
 
 describe("files that wait to be brought", () => {
   for (const [many, said] of [
@@ -144,29 +144,16 @@ describe("files that wait to be brought", () => {
       await says(frame, said);
     });
 
-  it("are brought in Tisty's own window", async (t) => {
-    const { mine, press } = await folderPage(t, files(1));
-    await press("Bring another file");
-    assert.deepEqual(sent(mine, "agents.openImport"), [{}]);
-  });
+  for (const lacked of ["files.read", "docs.add"])
+    it(`are not said without ${lacked}`, async (t) => {
+      const { frame } = await folderPage(t, files(2), { without: [lacked] });
+      assert.equal(await count(frame, ".waits"), 0);
+      assert.equal(await offered(frame, "Bring another file"), false);
+    });
 
-  it("says why they could not be", async (t) => {
-    const answers = { ...files(1), "agents.openImport": no };
-    const { mine, frame, press } = await folderPage(t, answers);
-    await press("Bring another file");
-    assert.equal(called(mine, "agents.openImport")[0]?.refused, "denied");
-    await alerted(frame, "main");
-  });
-
-  it("are not said without agents.import", async (t) => {
-    const { frame } = await folderPage(t, files(2), { without: ["agents.import"] });
-    assert.equal(await count(frame, ".waits"), 0);
-    assert.equal(await offered(frame, "Bring another file"), false);
-  });
-
-  it("are not said when the count is denied", async (t) => {
-    const { mine, frame } = await folderPage(t, { "agents.getWaiting": no });
-    assert.equal(called(mine, "agents.getWaiting")[0]?.refused, "denied");
+  it("are not said when they cannot be looked for", async (t) => {
+    const { mine, frame } = await folderPage(t, { ...files(2), "files.list": no });
+    assert.equal(called(mine, "files.list")[0]?.refused, "denied");
     assert.equal(await count(frame, ".waits"), 0);
     assert.deepEqual(await named(frame), ["Style"]);
   });
@@ -466,8 +453,8 @@ describe("skills some assistant does not get", () => {
 describe("the page without a permission", () => {
   const all = {
     ...drafts(asksToMake()),
-    ...files(1),
     ...short,
+    ...files(1),
     ...checked({ allOn: true }),
   };
   const present = async (frame: Frame) => {
@@ -486,12 +473,12 @@ describe("the page without a permission", () => {
   };
 
   for (const [permission, gone] of [
-    ["docs.add", ["New skill"]],
+    ["docs.add", ["New skill", "Bring another file"]],
     ["mirror.out", ["Look again", "Stop syncing", "Pause Claude"]],
     ["docs.organize", ["Give it to all"]],
     ["reviews.read", ["Approve", "Discard"]],
     ["agents.hooks", []],
-    ["agents.import", ["Bring another file"]],
+    ["files.read", ["Bring another file"]],
   ] as const)
     it(`leaves out what ${permission} is for, and nothing else`, async (t) => {
       const whole = await present((await folderPage(t, all)).frame);

@@ -3,6 +3,7 @@ import { each, made, place, say } from "../../../sdk/draw.ts";
 import { stamped } from "../../words/format.ts";
 import { type Awaiting, draftsIn, filesChanged, WHYS, type Why } from "../../core/folder.ts";
 import { type Made, madeBy } from "../../core/proposed.ts";
+import { filesIn } from "../../core/spots.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { notice } from "../notice.ts";
@@ -110,7 +111,7 @@ export function waits(tools: FolderWith) {
   );
   const missed = unread("trouble", tools.act.retry);
   const files = made("span");
-  const bring = button("link", () => tools.act.openImport());
+  const bring = button("link", () => tools.act.openBring());
   const waiting = made("p", { className: "files-waiting" });
   const short = shortSkills(tools);
   const awaited = WHYS.map((why) => [why, awaiting(tools)] as const);
@@ -120,11 +121,12 @@ export function waits(tools: FolderWith) {
     const made = draftsIn(read.proposals);
     const falls = short(now);
     const docs = awaited.flatMap(([why, drawn]) => drawn(why, now) ?? []);
-    const brings = read.filesWaiting > 0 && rights.bring;
+    const waitingFiles = filesIn(read.offered ?? []);
+    const brings = waitingFiles > 0 && rights.bring;
     if (made.length === 0 && why === null && !brings && !falls && docs.length === 0)
       return null;
     say(title, words.t("agentsWaitTitle"));
-    say(files, `${words.perCount("agentsFilesWaiting", read.filesWaiting)} `);
+    say(files, `${words.perCount("agentsFilesWaiting", waitingFiles)} `);
     place(waiting, [files, bring.draw({ label: words.t("agentsMoreTitle") })]);
     place(one, [
       title,

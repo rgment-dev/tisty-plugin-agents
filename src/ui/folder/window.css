@@ -83,3 +83,25 @@ dialog .whom {
   grid-row: 1;
   grid-column: 2;
 }
+
+/* The files to bring */
+
+.files label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files label > small {
+  flex: none;
+  color: var(--tisty-soft);
+}
+
+.stayed li {
+  padding: 4px 0;
+}
+
+.stayed li > span {
+  display: block;
+  color: var(--tisty-soft);
+}

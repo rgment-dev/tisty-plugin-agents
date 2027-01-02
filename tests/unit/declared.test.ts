@@ -15,7 +15,6 @@ const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
 const GIVEN = [
   "agents.hooks",
-  "agents.import",
   "agents.read",
   "docs.locked",
   "docs.read",

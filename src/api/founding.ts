@@ -24,9 +24,14 @@ export interface Founded {
   readonly id?: string | null;
 }
 
-
 async function create(text: string): Promise<Founded> {
   const { answer, id } = await call("docs.create", { text });
+  return { answer: ended(answer), id: id || null };
+}
+
+/** Makes it though a file says something else already, which stays as it is. */
+export async function createBeside(text: string): Promise<Founded> {
+  const { answer, id } = await call("docs.create", { text, leaveTaken: true });
   return { answer: ended(answer), id: id || null };
 }
 
@@ -46,8 +51,7 @@ export async function createRule(to: string): Promise<Founded> {
   const text = newRuleText(to, await agentRows());
   if (text === null) throw new Taken("rule", to);
   // A file that assistant has already stays as it is, and waits for them to choose.
-  const { answer, id } = await call("docs.create", { text, leaveTaken: true });
-  return { answer: ended(answer), id: id || null };
+  return createBeside(text);
 }
 
 export async function makeSkill(

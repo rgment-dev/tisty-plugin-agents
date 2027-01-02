@@ -18,6 +18,7 @@ import { touched } from "./places.ts";
 import { isOfAssistants } from "./proposed.ts";
 import { type ShortSkill, shortOfClaude } from "./skill-copies.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
+import { memoryFolders, type Offered } from "./spots.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
 import type { Trigger } from "./trigger.ts";
 
@@ -35,7 +36,7 @@ export interface NewHook extends Trigger {
 }
 
 /** The windows of the page, each asking before Tisty asks for the yes. The manifest names them too. */
-export const ASKS = ["skill", "skill-here", "hook", "found", "short"] as const;
+export const ASKS = ["skill", "skill-here", "hook", "found", "short", "bring", "bring-new"] as const;
 export type Asks = (typeof ASKS)[number];
 /** The part of the page it opens at, for the skills nobody used. */
 export const IDLE = "idle";
@@ -49,12 +50,8 @@ export interface FolderRead {
   /** What the assistants propose, to change or to make, as Tisty names it to open where the person decides. */
   readonly proposals: readonly ReviewCard[];
   readonly proposalsFailed?: unknown;
-  /** How many files of the assistants could still be brought. */
-  readonly filesWaiting: number;
-  /** How many of them came since the person last looked. */
-  readonly filesNew: number;
-  /** The folders whose memories have not been brought. */
-  readonly memoriesWaiting: readonly string[];
+  /** The files of the assistants that could still be brought, or null when they could not be looked for. */
+  readonly offered: readonly Offered[] | null;
   /** The skills for all that some assistant does not get, but for the ones the person left so. */
   readonly short: readonly ShortSkill[];
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
@@ -251,7 +248,7 @@ const inOrder = (one: Paper, two: Paper): number =>
 
 /** The folders of AGENTS as they are read: the one for all first, then this computer's, and one with nothing is left out. */
 export function shelvesOf(read: FolderRead): readonly Shelf[] {
-  const { state, rows, docs, memoriesWaiting } = read;
+  const { state, rows, docs, offered } = read;
   const root = state.folder;
   if (!root) return [];
   const folders = new Map(read.folders.map((one) => [one.id, one]));
@@ -272,7 +269,7 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
     };
     held.set(top, [...(held.get(top) ?? []), paper]);
   }
-  const waitsIn = new Set(memoriesWaiting.map((id) => topOf(id, root, folders)));
+  const waitsIn = new Set(memoryFolders(offered ?? [], read.folders, state.home).map((id) => topOf(id, root, folders)));
   const rank = ({ id, name }: Shelf): number => {
     if (id === root) return -1;
     if (name === GLOBAL) return 0;

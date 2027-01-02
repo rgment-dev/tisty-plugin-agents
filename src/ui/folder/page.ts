@@ -2,6 +2,7 @@ import type { AgentRow } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
 import { type Asks, IDLE, shelvesOf, stageOf } from "../../core/folder.ts";
 import type { FolderActions, FolderNow } from "./actions.ts";
+import { bringing } from "./bringing.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
 import { glyph } from "../icons.ts";
@@ -35,7 +36,6 @@ function heading({ act }: Tools) {
     const all = shelvesOf(read);
     const papers = all.reduce((sum, { papers: held }) => sum + held.length, 0);
     const shown = all.filter(({ name }) => name).length;
-    const fresh = read.filesNew > 0 ? perCount("agentsNewMany", read.filesNew) : "";
     hookAsks = rights.add ? "hook" : "found";
     say(named, t("agentsName"));
     title.className = stage === "syncs" ? "syncs" : "";
@@ -49,7 +49,7 @@ function heading({ act }: Tools) {
       rights.add && isBrought ? skill.draw({ label: t("skillNew"), disabled: busy }) : null,
       (rights.add || rights.hooks) && isBrought ? hook.draw({ label: t("agentHookNew"), disabled: busy }) : null,
       rights.write && isBrought && (rights.bring || stage === "syncs")
-        ? again.draw({ label: t("agentsRescan"), count: fresh, disabled: busy })
+        ? again.draw({ label: t("agentsRescan"), disabled: busy })
         : null,
     ]);
     place(one, [title, acts, isBrought ? many : null]);
@@ -65,7 +65,7 @@ function firstTime({ act }: Tools) {
   const one = made("section", { className: "first" }, title, lead, start);
   return ({ read, rights, busy, words }: FolderNow): HTMLElement => {
     const isPaused = read.state.consented && !read.state.allOn;
-    start.onclick = () => (isPaused ? act.setSync(true) : act.runSync());
+    start.onclick = () => (isPaused ? act.setSync(true) : act.startUp());
     say(title, words.t("agentsFirstTitle"));
     say(lead, words.t("agentsFirstLead"));
     say(start, words.t("agentsBring"));
@@ -114,6 +114,7 @@ function windowOf(tools: Tools) {
   const makes = (asks: Asks, now: FolderNow) => {
     if (asks === "found") return foundHooks(tools);
     if (asks === "short") return reviewShort(tools);
+    if (asks === "bring" || asks === "bring-new") return bringing(tools, asks === "bring-new");
     return asks === "hook" ? newHook(tools, now) : newSkill(tools, asks === "skill");
   };
   return {

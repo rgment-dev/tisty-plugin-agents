@@ -76,7 +76,6 @@ export async function folderPage(
       "agents.createHook": made,
       "reviews.list": { items: [], next: null },
       "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
-      "agents.openImport": () => ({ answer: told.answer, brought: 1 }),
       "docs.setFields": () => settled(told.answer),
       "mirror.list": { items: [], next: null },
       "ui.open": null,

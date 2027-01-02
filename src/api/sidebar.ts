@@ -2,11 +2,13 @@ import type { Activity, DocCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { ownSkills, shortIn } from "../core/folder.ts";
 import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
+import { memoryFolders } from "../core/spots.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
 import { type Has, sinceChangeOf, unusedOf } from "./activity.ts";
 import { agentRows, agentsState, hookOf, hooksHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { placesGiven } from "./places.ts";
@@ -38,13 +40,13 @@ const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => 
 export async function readSidebar(
   readsHooks: boolean,
   has: Has,
+  files: Files,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [told, rows, held, folders, waiting, left, kept, places] = await Promise.all([
+  const [told, rows, held, folders, left, kept, places] = await Promise.all([
     agentsState(),
     agentRows(),
     readsHooks ? hooksHeld() : [],
     foldersHeld(),
-    call("agents.getWaiting", {}).catch(() => null),
     leftShort(has),
     keptByMirrors(has).catch(() => NOT_KEPT),
     placesGiven().catch(() => []),
@@ -52,7 +54,10 @@ export async function readSidebar(
   const state = pausedIn(told, kept);
   const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, has)]);
   const own = { state, rows, docs, folders };
-  const idle = await unusedOf(ownSkills(own), has);
+  const [idle, offered] = await Promise.all([
+    unusedOf(ownSkills(own), has),
+    files.offered({ places, rows, kept }, has, ["memory"]).catch(() => []),
+  ]);
   return {
     state,
     rows,
@@ -62,7 +67,7 @@ export async function readSidebar(
     home: state.home,
     short: shortIn(own, places, left).length,
     idle,
-    memories: waiting?.memories ?? [],
+    memories: memoryFolders(offered, folders, state.home),
   };
 }
 

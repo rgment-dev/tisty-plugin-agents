@@ -34,7 +34,7 @@ const OPENS: Readonly<Record<string, string>> = {
   "mirror.set": "mirror.out",
   "agents.getHook": "agents.hooks",
   "history.list": "history.read",
-  "agents.openImport": "agents.import",
+  "files.list": "files.read",
   "activity.get": "activity.read",
   "store.set": "store.own",
   "ui.open": "ui.open",
@@ -293,8 +293,8 @@ describe("a permission nobody asked for yet", () => {
     ["skill-new", ["docs.create", "ui.open"], "ui.open"],
     ["hook-new", ["docs.create", "ui.open"], "ui.open"],
     ["sync-all", ["mirror.set"], "places.ask"],
-    ["import", ["agents.openImport"], "agents.openImport"],
-    ["look-again", ["agents.openImport"], "agents.openImport"],
+    ["import", ["files.list"], "places.ask"],
+    ["look-again", ["files.list"], "places.ask"],
     ["tisty-own", ["ui.open"], "ui.open"],
   ] as const) {
     it(`is asked for by ${command}, which then goes on`, async (t) => {

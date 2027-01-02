@@ -7,7 +7,7 @@ export const USED_BY = {
   "history.restore": "history.restore",
   "mirror.out": "mirror.set",
   "agents.hooks": "agents.getHook",
-  "agents.import": "agents.openImport",
+  "files.read": "files.list",
   "activity.read": "activity.get",
   "store.own": "store.set",
   "ui.open": "ui.open",

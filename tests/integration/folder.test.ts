@@ -7,6 +7,7 @@ import {
   button,
   called,
   count,
+  filesIn,
   offered,
   quiet,
   row,
@@ -101,7 +102,6 @@ describe("how far the folder has come", () => {
 const turns = [
   ["Stop syncing", "mirror.pause", { paused: true }],
   ["Pause Claude", "mirror.pause", { paused: true, place: "claude" }],
-  ["Look again", "agents.openImport", { again: true }],
 ] as const;
 
 describe("sync from the page", () => {
@@ -132,22 +132,11 @@ const many = (length: number) => {
 };
 
 describe("looking again", () => {
-  const news = (fresh: number) => ({
-    "agents.getWaiting": { files: ["a", "b", "c"], fresh, memories: [] },
-  });
-
-  it("says how many files are new, and nothing when none is", async (t) => {
-    const { frame } = await folderPage(t, news(2));
-    assert.equal(await frame.locator("header .count").textContent(), "2 new");
-    const none = await folderPage(t, news(0));
-    assert.equal(await count(none.frame, "header .count"), 0);
-  });
-
   it("only keeps the files up where it may not bring any", async (t) => {
-    const { mine, press } = await folderPage(t, news(0), { without: ["agents.import"] });
+    const { mine, press } = await folderPage(t, {}, { without: ["files.read"] });
     await press("Look again");
     assert.equal(called(mine, "places.ask").length, 1);
-    assert.deepEqual(sent(mine, "agents.openImport"), []);
+    assert.deepEqual(called(mine, "files.list"), []);
   });
 });
 
@@ -178,12 +167,12 @@ describe("the shelves", () => {
   });
 
   it("says memory was not brought, with a way to bring it where allowed", async (t) => {
-    const waits = { "agents.getWaiting": { files: [], fresh: 0, memories: ["claude"] } };
-    const { mine, frame, press } = await folderPage(t, waits);
+    const waits = filesIn({ "claude/projects/one/memory/likes.md": "Tabs\n" });
+    const { frame, press } = await folderPage(t, waits);
     await says(frame, "memory not brought in");
     await press("Bring another file");
-    assert.deepEqual(sent(mine, "agents.openImport"), [{}]);
-    const shut = await folderPage(t, waits, { without: ["agents.import"] });
+    assert.equal(await count(frame, "dialog [type=checkbox]"), 1);
+    const shut = await folderPage(t, waits, { without: ["docs.add"] });
     await says(shut.frame, "memory not brought in");
     assert.equal(await offered(shut.frame, "Bring another file"), false);
   });

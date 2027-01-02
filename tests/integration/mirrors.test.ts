@@ -36,7 +36,7 @@ const mirrored = (answer: "done" | "waiting" | "declined" = "done") => ({
 });
 const ASKS = [{ kind: "folder", uses: ["out", "obeyed", "in"], suggest: SYNCED_PLACES }];
 // Where nothing may be brought, looking again only keeps the files up.
-const how = { without: ["agents.import"] };
+const how = { without: ["files.read"] };
 const checked = { "agents.check": { ...CHECKED, folder: null, consented: false } };
 
 describe("the round, once the mirrors keep the files of the assistants", () => {
@@ -244,7 +244,7 @@ describe("whether a document applies here, once the mirrors keep it", () => {
   it("asks for the folder of its assistant while no mirror keeps it", async (t) => {
     const { mine, press } = await answered(t, { shown: doc({ here: "waiting" }) }, { ...pausing(), ...gives("claude") });
     await press("Apply here");
-    assert.deepEqual(sent(mine, "places.ask"), ASKS);
+    assert.deepEqual(sent(mine, "places.ask"), [{ ...ASKS[0], uses: ["out", "obeyed", "in", "read"] }]);
     const [{ mirrors }] = sent(mine, "mirror.set") as [{ mirrors: readonly MirrorAsked[] }];
     assert.deepEqual(mirrors, linksFor(new Set(["claude"]), "both"));
   });
