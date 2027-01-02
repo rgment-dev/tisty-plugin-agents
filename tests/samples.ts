@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import type {
+  Activity,
+  ActivityDay,
+  ActivityShare,
   AgentDoc,
   AgentLine,
   AgentRow,
@@ -10,6 +13,7 @@ import type {
   HookMeter as Meter,
   AgentPlace as Place,
   SkillMeter,
+  Thing,
   TistyMethods,
 } from "tisty-api";
 import type { AgentHook } from "../src/core/tree.ts";
@@ -325,3 +329,142 @@ export const fullMeter = (over: Partial<Meter> = {}): Meter => {
     ...over,
   });
 };
+
+/** What happened to something nobody used yet. */
+export const quietActivity = (over: Partial<Activity> = {}): Activity => ({
+  since: "2026-05-15T10:00:00Z",
+  days: [],
+  who: [],
+  about: [],
+  places: [],
+  ends: [],
+  latest: [],
+  slowest: [],
+  typicalMs: null,
+  slowMs: null,
+  unseen: [],
+  versions: [],
+  score: null,
+  parts: [],
+  notes: [],
+  now: [],
+  ...over,
+});
+
+export const dayOf = (day: string, over: Partial<ActivityDay>): ActivityDay => ({
+  day,
+  changes: null,
+  words: null,
+  runs: null,
+  stopped: null,
+  failed: null,
+  tookMs: null,
+  reads: null,
+  ...over,
+});
+
+const ranOn = (back: number, runs: number, over: Partial<ActivityDay> = {}): ActivityDay =>
+  dayOf(dayKey(daysAgo(back)), { runs, stopped: 0, failed: 0, tookMs: 0, ...over });
+
+export const share = (
+  name: string | null,
+  times: number,
+  over: Partial<ActivityShare> = {},
+): ActivityShare => ({ kind: null, name, times, tookMs: 0, stopped: null, ...over });
+
+export const skillActivity = (reads = 3, over: Partial<Activity> = {}): Activity =>
+  quietActivity({
+    days: [dayOf(dayKey(daysAgo(1)), { reads })],
+    who: [share("Claude Code", 2, { kind: "agent" }), share(null, 1, { kind: "person" })],
+    ...over,
+  });
+
+export const activity = (over: Partial<Activity> = {}): Activity =>
+  quietActivity({
+    days: [dayOf("2026-06-01", { runs: 40, stopped: 2, failed: 0, tookMs: 8000 })],
+    ends: [{ ended: "ran", times: 40 }],
+    typicalMs: 200,
+    slowMs: 900,
+    score: 4,
+    parts: [{ name: "Reliability", score: 4, said: "Every call was checked.", advice: null }],
+    ...over,
+  });
+
+/** A hook slow enough to warn of it. */
+export const slowActivity = () => activity({ slowMs: 9500 });
+
+const failedAs = (ended: "timed-out" | "failed") => ({
+  at: daysAgo(2).toISOString(),
+  kind: "ran" as const,
+  by: { kind: "plugin" as const, name: null },
+  about: "Bash",
+  ended,
+  code: null,
+  stopped: false,
+  tookMs: 3000,
+  version: "v1",
+});
+
+export const fullActivity = (over: Partial<Activity> = {}): Activity =>
+  activity({
+    days: [
+      ranOn(10, 0),
+      ranOn(3, 200, { stopped: 1 }),
+      ranOn(2, 88, { failed: 3, tookMs: 3_725_000 }),
+      ranOn(1, 40, { stopped: 1 }),
+    ],
+    ends: [
+      { ended: "ran", times: 325 },
+      { ended: "timed-out", times: 2 },
+      { ended: "failed", times: 1 },
+    ],
+    latest: [failedAs("timed-out"), failedAs("timed-out"), failedAs("failed")],
+    slowMs: 9500,
+    slowest: [
+      { ...failedAs("failed"), at: "2026-06-08T10:00:00Z", about: null, tookMs: 12_000, stopped: true },
+    ],
+    about: [
+      share("Bash", 200, { tookMs: 65_000, stopped: 20 }),
+      share("Edit", 50, { tookMs: 20_000 }),
+      share("Read", 38, { tookMs: 15_000 }),
+      share("Glob", 20, { tookMs: 4_000 }),
+      share("Grep", 10, { tookMs: 3_000 }),
+      share("Task", 10, { tookMs: 2_000 }),
+    ],
+    places: [share(null, 288), share("Ubuntu", 40)],
+    versions: [
+      { version: "v3", since: daysAgo(1).toISOString(), runs: 40, score: 2 },
+      { version: "v2", since: "2026-06-03T12:00:00Z", runs: 88, score: 4 },
+      { version: "v1", since: "2026-06-01T12:00:00Z", runs: 200, score: null },
+    ],
+    score: 2,
+    parts: [
+      {
+        name: "Reliability",
+        score: 2,
+        said: "3 of 328 calls went through unchecked.",
+        advice: "Look at why with Verify.",
+      },
+      {
+        name: "Fit",
+        score: null,
+        said: "It declares any tool and has only acted on Terminal.",
+        advice: "Set its tools to Terminal with Change.",
+      },
+    ],
+    notes: [
+      { tone: "warning", said: "Its script reads like it holds a credential." },
+      { tone: "good", said: "It ended well nearly every time." },
+    ],
+    ...over,
+  });
+
+/** How Tisty answers for what each document is asked about. */
+export const activityBy =
+  (of: (doc: string) => Activity | null) =>
+  ({ of: things }: { readonly of: readonly Thing[] }) => ({
+    items: things.map((one) => ({
+      of: one,
+      activity: "doc" in one && one.doc ? of(one.doc) : null,
+    })),
+  });
