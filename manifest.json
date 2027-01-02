@@ -96,6 +96,11 @@
       "why": "Bring the hooks you already have, run one when you try it, and delete or restore its own entry."
     },
     {
+      "id": "settings.state",
+      "required": false,
+      "why": "Show in the sidebar whether what Tisty adds to your assistants is on, off or waits for you."
+    },
+    {
       "id": "activity.read",
       "required": false,
       "root": "agents",

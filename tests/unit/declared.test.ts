@@ -54,7 +54,11 @@ const CARRIED_IN_AGENTS = [
 interface Asked {
   readonly id: string;
   readonly root?: string;
+  readonly required?: boolean;
 }
+
+// It does without this, so Tisty leaves it off and it is asked for once used.
+const NEW = ["settings.state"];
 
 const askedAnew = (all: readonly Asked[]): Asked[] =>
   all.filter(({ id, root }) =>
@@ -162,7 +166,8 @@ describe("what the manifest declares", () => {
   });
 
   it("asks for nothing that would have the person answer again as it is updated", () => {
-    assert.deepStrictEqual(askedAnew(permissions), []);
+    assert.deepStrictEqual(askedAnew(permissions).filter((one) => one.required), []);
+    assert.deepStrictEqual(ids(askedAnew(permissions)).sort(), NEW);
     const all = [...CARRIED, ...CARRIED_IN_AGENTS].map((id) => ({ id }));
     assert.deepStrictEqual(ids(askedAnew(all)), CARRIED_IN_AGENTS);
     assert.deepStrictEqual(askedAnew(all.map((one) => ({ ...one, root: "agents" }))), []);

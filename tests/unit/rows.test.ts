@@ -462,12 +462,12 @@ describe("the rows that lead somewhere", () => {
     ]);
   });
 
-  it("lead to Tisty's own skills and hooks with how they stand, and to nothing where there is none", () => {
+  it("lead to Tisty's own skills and hooks with how they stand once that is told", () => {
     const of = (own: "asks" | null) => sectionIn(tree({ opens: true, own }), "tisty");
     assert.deepStrictEqual(of("asks")?.rows, [
       { kind: "action", id: "tisty-own", state: "own-asks" },
     ]);
-    assert.equal(of(null), undefined);
+    assert.deepStrictEqual(of(null)?.rows, [{ kind: "action", id: "tisty-own" }]);
   });
 
   it("says no skill to review where there is none for all", () => {

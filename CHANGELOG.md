@@ -13,6 +13,8 @@ each thing they would notice.
   what it brings before it does.
 - «N new» is gone from the folder of each assistant: what it has and Tisty does not is listed
   when you let its folder be read.
+- Whether what Tisty adds to your assistants is on shows in the sidebar once you give Agents the
+  permission to see it, in Settings › Plugins.
 - A skill you had chosen to leave as it was is asked about once more.
 - The menu of the sidebar may not see, for up to 30 days, that you had its figures count from
   a day.
