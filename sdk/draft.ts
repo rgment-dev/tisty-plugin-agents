@@ -1,9 +1,21 @@
-import type { DraftCard, DraftFor, Settled, WhenClosed } from "tisty-api";
-import { call, Refused } from "./bridge.ts";
+import { call as ask, Refused } from "./bridge.ts";
+import type {
+  DraftCard,
+  DraftFor,
+  DraftState,
+  Settled,
+  TistyCall,
+  WhenClosed,
+} from "./types/1.1.d.ts";
+
+// A plugin of an older API has this file too, and the types it checks with lack these calls.
+const call = ask as TistyCall;
 
 export interface Draft {
-  /** What was left without saving the last time, to go on with it, or null. Who may not write left nothing. */
+  /** What was left without saving the last time, to go on with it, or null. Who may hold nothing there left nothing. */
   left(): Promise<string | null>;
+  /** Whether what `left` last gave was written over something that says the `same`, has `changed` or was `lost`. Null when it gave nothing. */
+  leftState(): DraftState | null;
   /** Gives Tisty all that is written so far. `print` names what was there when the person began, if anything was. */
   hold(text: string, print?: string | null): Promise<void>;
   /** Lets go of it. */
@@ -19,8 +31,8 @@ export interface Draft {
 export const saveDraft = (draft: Draft): Promise<Settled | null> =>
   draft.settle((name) => call("drafts.save", { draft: name }));
 
-const placeOf = ({ of, block, kind, note }: DraftFor): string =>
-  JSON.stringify([kind, note ?? false, block, Object.entries(of ?? {}).sort()]);
+const placeOf = ({ of, block, kind, doc, note }: DraftFor): string =>
+  JSON.stringify([kind, doc, note ?? false, block, Object.entries(of ?? {}).sort()]);
 
 function goneAlready(error: unknown): Pick<Settled, "answer"> {
   if (error instanceof Refused && error.why === "missing") return { answer: "done" };
@@ -42,6 +54,7 @@ export function draftFor(
   let latest: { readonly text: string; readonly print?: string } | null = null;
   let line: Promise<void> = Promise.resolve();
   let isQueued = false;
+  let became: DraftState | null = null;
 
   // One call at a time: what is typed while one waits goes in it.
   function send(): Promise<void> {
@@ -68,7 +81,11 @@ export function draftFor(
   }
 
   /** Lets go of `before`, once this call is done. What is typed meanwhile waits in line. */
-  function letGo(asked: Promise<Pick<Settled, "answer">>, goesOn: boolean, before: typeof latest): Promise<void> {
+  function letGo(
+    asked: Promise<Pick<Settled, "answer">>,
+    goesOn: boolean,
+    before: typeof latest,
+  ): Promise<void> {
     line = asked.then(({ answer }) => {
       if (answer !== "done") return;
       const isAll = latest === before;
@@ -81,6 +98,7 @@ export function draftFor(
 
   return {
     async left() {
+      became = null;
       try {
         const { items } = await call("drafts.get", to.of === undefined ? {} : { of: to.of });
         // Those of a document come with those of its entries, and two windows may have left one each.
@@ -88,13 +106,14 @@ export function draftFor(
           .filter((one) => placeOf(one.to) === placeOf(to))
           .reduce<DraftCard | null>((last, one) => (last && last.at > one.at ? last : one), null);
         if (mine === null || latest !== null) return null;
-        [name, taken] = [mine.draft, mine.print];
+        [name, taken, became] = [mine.draft, mine.print, mine.state];
         return mine.text;
       } catch (error) {
         if (error instanceof Refused && error.why === "denied") return null;
         throw error;
       }
     },
+    leftState: () => became,
     hold(text, print = null) {
       const from = print ?? taken;
       latest = from === null ? { text } : { text, print: from };
@@ -112,7 +131,8 @@ export function draftFor(
       const before = latest;
       await caughtUp(() => {});
       const isLater = latest !== before;
-      if (name !== null) await letGo(call("drafts.drop", { draft: name }).catch(goneAlready), false, before);
+      if (name !== null)
+        await letGo(call("drafts.drop", { draft: name }).catch(goneAlready), false, before);
       else if (!isLater) latest = null;
       if (isLater) await send();
     },
