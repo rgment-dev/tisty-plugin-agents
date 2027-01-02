@@ -1,6 +1,6 @@
 import type { Activity, DocCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import { ownSkills, stillShort } from "../core/folder.ts";
+import { ownSkills, shortIn } from "../core/folder.ts";
 import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
@@ -9,6 +9,7 @@ import { agentRows, agentsState, hookOf, hooksHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 import { leftShort } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
+import { placesGiven } from "./places.ts";
 
 const TREE = "agents";
 
@@ -38,19 +39,20 @@ export async function readSidebar(
   readsHooks: boolean,
   has: Has,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [told, rows, held, folders, waiting, readers, left, kept] = await Promise.all([
+  const [told, rows, held, folders, waiting, left, kept, places] = await Promise.all([
     agentsState(),
     agentRows(),
     readsHooks ? hooksHeld() : [],
     foldersHeld(),
     call("agents.getWaiting", {}).catch(() => null),
-    call("agents.getReaders", {}).catch(() => null),
     leftShort(has),
     keptByMirrors(has).catch(() => NOT_KEPT),
+    placesGiven().catch(() => []),
   ]);
   const state = pausedIn(told, kept);
   const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, has)]);
-  const idle = await unusedOf(ownSkills({ state, rows, docs, folders }), has);
+  const own = { state, rows, docs, folders };
+  const idle = await unusedOf(ownSkills(own), has);
   return {
     state,
     rows,
@@ -58,7 +60,7 @@ export async function readSidebar(
     folders,
     docs,
     home: state.home,
-    short: stillShort(readers?.short ?? [], left).length,
+    short: shortIn(own, places, left).length,
     idle,
     memories: waiting?.memories ?? [],
   };

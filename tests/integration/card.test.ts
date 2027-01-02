@@ -76,15 +76,14 @@ describe("the head of the card, pressed", () => {
 });
 
 const turns: readonly (readonly [string, string, () => ReturnType<typeof doc>, string, object])[] = [
-  ["pauses the only one", "agents.setSync", () => doc(), "Pause Claude Code", { on: false, agent: "claude" }],
-  ["pauses one of two", "agents.setSync", two, "Pause Claude Code", { on: false, agent: "claude" }],
-  ["resumes one of two", "agents.setSync", two, "Resume Codex", { on: true, agent: "codex" }],
+  ["pauses the only one", "mirror.pause", () => doc(), "Pause Claude Code", { paused: true, place: "claude" }],
+  ["pauses one of two", "mirror.pause", two, "Pause Claude Code", { paused: true, place: "claude" }],
   [
     "starts to sync a folder that does not",
-    "agents.setSync",
+    "mirror.pause",
     () => doc({ folderOff: true, places: [place({ state: { kind: "off" } })] }),
     "Sync",
-    { on: true },
+    { paused: false },
   ],
   [
     "keeps the assistant's own skill",

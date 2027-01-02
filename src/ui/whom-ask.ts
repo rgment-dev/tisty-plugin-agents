@@ -1,7 +1,8 @@
-import type { AgentWhom, SkillFolder } from "tisty-api";
+import type { AgentWhom } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Plan } from "../core/card.ts";
 import { whomOf } from "../core/places.ts";
+import type { SkillCopy } from "../core/skill-copies.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { answers } from "./fields.ts";
@@ -21,7 +22,7 @@ const CHANGE = {
   leave: { sign: "-", word: "skillChange-" },
 } as const;
 
-function planned({ change, folder, readers }: SkillFolder, { t }: Speech): HTMLElement {
+function planned({ change, folder, readers }: SkillCopy, { t }: Speech): HTMLElement {
   const { sign, word } = CHANGE[change];
   return made(
     "li",

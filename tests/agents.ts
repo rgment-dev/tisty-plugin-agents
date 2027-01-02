@@ -2,7 +2,7 @@ import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, ReviewCard, TistyMethods } from "tisty-api";
+import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
 import { activityBy, DOC, doc, hookLook, quietActivity, row } from "./samples.ts";
@@ -16,15 +16,17 @@ const LOOK_AGAIN_MS = 20;
 const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
-  "agents.addLead",
   "agents.runHook",
-  "agents.setHere",
   "agents.setHook",
   "agents.setHookEntry",
   "docs.append",
   "docs.create",
   "docs.setFields",
   "history.restore",
+  "mirror.drop",
+  "mirror.pause",
+  "mirror.set",
+  "places.ask",
   "reviews.open",
 ]);
 
@@ -83,6 +85,28 @@ export const readOf = (text: string): DocRead => ({
   wordsFields: null,
 });
 
+/** The folder of an assistant the person gave. */
+export const given = (name: string): PlaceCard => ({
+  place: name,
+  kind: "folder",
+  title: `.${name}`,
+  state: "ready",
+  uses: ["out", "obeyed", "in"],
+  distro: null,
+  once: false,
+  suggested: `{home}/.${name}`,
+});
+
+export const places = (...names: readonly string[]) => ({ items: names.map(given), next: null });
+
+/** The folders given before. */
+export const gave = (...names: readonly string[]) => ({ "places.list": places(...names) });
+
+/** A person who gives those folders, and no other. */
+export const gives = (...names: readonly string[]): Answers => ({
+  "places.ask": { answer: "done", items: names.map(given) },
+});
+
 /** What Tisty says of a document it was asked to make, and of what it was asked to change. */
 export const founded = (answer: World["answer"] = "done", id = "made") => ({
   answer,
@@ -118,13 +142,10 @@ export const answersOf = (world: World): Answers => {
     "history.get": ({ of }) => ({ of, text: "the whole file", print: "p", next: null, veiled: 0 }),
     "history.restore": () => ({ ...done(), things: [], print: null, review: null }),
     "reviews.open": () => ({ ...done(), things: [] }),
-    "agents.planSkill": ({ to }) => ({
-      items: [{ folder: `{home}/${to}`, readers: ["Claude Code"], change: "add" }],
-      next: null,
-    }),
-    "agents.addLead": done,
-    "agents.setHere": done,
+    ...gave("claude", "codex", "agents"),
     "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
+    "mirror.pause": () => settled(world.answer),
+    "mirror.drop": () => settled(world.answer),
     "agents.setHook": done,
     "agents.setHookEntry": done,
     "agents.runHook": () => ({

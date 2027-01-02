@@ -16,5 +16,12 @@ export const skillsIn = (rows: readonly AgentRow[]): ReadonlyMap<string, string>
   );
 };
 
+/** Every document of the skill that one is of, or only that one. */
+export function wholeSkill(id: string, rows: readonly AgentRow[]): readonly string[] {
+  const named = ({ level, everyone, skill }: AgentRow) => JSON.stringify([level, everyone, skill?.toLowerCase()]);
+  const one = rows.find((row) => row.id === id);
+  return one?.skill ? rows.filter((row) => row.skill && named(row) === named(one)).map((row) => row.id) : [id];
+}
+
 export const heads = (row: AgentRow, skill: string): boolean =>
   row.name.toLowerCase() === `${skill}${SKILL_FILE}`.toLowerCase();

@@ -14,6 +14,7 @@ import {
   eventually,
   folder,
   founded,
+  gave,
   radio,
   readOf,
   row,
@@ -279,10 +280,7 @@ describe("the skills some assistant does not get", () => {
   const two = ["tidy", "plan"].map((name) => skillRow(name, { level: "shared" }));
   const short = {
     "agents.list": listed(...two),
-    "agents.getReaders": {
-      readers: [],
-      short: two.map(({ id, label }) => ({ id, name: label, readers: ["Codex"], left: false })),
-    },
+    ...gave("claude", "agents", "codex"),
   };
   const all = two.map(({ id }) => ({ id, fields: { agent: `global/skill/${id}/SKILL.md` } }));
   const LEAVE = "Leave them as they are";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { Frame } from "playwright-core";
 import {
   asked,
   becomes,
@@ -10,6 +11,7 @@ import {
   factOf,
   offered,
   onScreen,
+  places,
   quietActivity,
   radio,
   says,
@@ -20,6 +22,8 @@ import {
   skillActivity,
   text,
 } from "../agents.ts";
+
+const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 
 describe("a skill", () => {
   it("shows each folder with its state, and its use and cost", async (t) => {
@@ -76,7 +80,10 @@ describe("a skill", () => {
   it("is taken out of this computer where it applies", async (t) => {
     const { mine, press } = await card(t, { shown: skillDoc({ here: "applied" }) });
     await press("Take it out of this computer");
-    assert.deepEqual(asked(mine), [{ method: "agents.setHere", args: { id: DOC, here: false } }]);
+    assert.deepEqual(asked(mine), [
+      { method: "mirror.drop", args: { mirror: "claude-0", of: [{ doc: DOC }], remove: true } },
+      { method: "mirror.drop", args: { mirror: "codex-skills", of: [{ doc: DOC }], remove: true } },
+    ]);
   });
 
   it("changes whom it is for, showing what would be written for each choice", async (t) => {
@@ -87,14 +94,12 @@ describe("a skill", () => {
     await radio(frame, "Only the shared folder").click();
     await radio(frame, "Only Claude Code").click();
     await becomes(
-      () => sent(mine, "agents.planSkill"),
+      () => texts(frame, ".plan li"),
       [
-        { name: "tidy", from: "global", to: "global" },
-        { name: "tidy", from: "global", to: "shared" },
-        { name: "tidy", from: "global", to: "claude" },
+        `=${onScreen("~/.claude/skills/tidy")}ClaudeStays as it is`,
+        `-${onScreen("~/.agents/skills/tidy")}CodexNo longer written. Tisty then asks whether to take the file away, with a backup.`,
       ],
     );
-    await says(frame, onScreen("~/claude"));
     assert.equal(await save.isDisabled(), false);
 
     world.answer = "declined";
@@ -112,9 +117,9 @@ describe("a skill", () => {
   it("waits for the plan from where it was moved to before it can be saved", async (t) => {
     let hold = false;
     let release = () => {};
-    const planned = { items: [], next: null };
+    const planned = places("claude");
     const answers = {
-      "agents.planSkill": () =>
+      "places.list": () =>
         hold
           ? new Promise<typeof planned>((done) => {
               release = () => done(planned);
@@ -130,11 +135,7 @@ describe("a skill", () => {
     hold = true;
     world.shown = skillDoc({ level: "claude" });
     await tell();
-    await becomes(() => sent(mine, "agents.planSkill").at(-1), {
-      name: "tidy",
-      from: "claude",
-      to: "global",
-    });
+    await becomes(() => sent(mine, "places.list").length, 2);
     assert.equal(await save.isDisabled(), true);
     release();
     await becomes(() => save.isDisabled(), false);
@@ -144,9 +145,7 @@ describe("a skill", () => {
     const { mine, frame, press } = await card(t, { shown: skillDoc({ level: "shared" }) });
     await press("Give it to all");
     assert.equal(await radio(frame, "All your agents").isChecked(), true);
-    assert.deepEqual(sent(mine, "agents.planSkill"), [
-      { name: "tidy", from: "shared", to: "global" },
-    ]);
+    await becomes(() => texts(frame, ".plan li code"), ["~/.agents/skills/tidy", "~/.claude/skills/tidy"].map(onScreen));
     assert.equal(await offered(frame, "Give it to all"), false);
     await press("Save");
     assert.deepEqual(asked(mine), [

@@ -1,6 +1,6 @@
 import type { AgentFound } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { type Kept, keptOf, stageOf } from "../../core/folder.ts";
+import { type Kept, keptOf, lacksAny, stageOf } from "../../core/folder.ts";
 import type { Word } from "../../words/index.ts";
 import type { FolderNow, FolderWith } from "./actions.ts";
 import { button, fact } from "../parts.ts";
@@ -43,6 +43,8 @@ export function syncing({ act }: FolderWith) {
       };
     },
   );
+  const add = button("link", () => act.addAssistant());
+  const more = made("div", { className: "fact" });
   const one = made("dl");
   return (now: FolderNow): HTMLElement | null => {
     const { read, rights, busy, words } = now;
@@ -58,7 +60,9 @@ export function syncing({ act }: FolderWith) {
           : start.draw({ label: t("agentsSync"), disabled: busy })
         : null,
     ]);
-    place(one, [head, ...(isOn ? agents(read.state.agents, now) : [])]);
+    const adds = isOn && rights.write && lacksAny(read.places);
+    if (adds) place(more, [made("dt"), made("dd", {}, add.draw({ label: t("agentsAddAnother"), disabled: busy }))]);
+    place(one, [head, ...(isOn ? agents(read.state.agents, now) : []), adds ? more : null]);
     return one;
   };
 }

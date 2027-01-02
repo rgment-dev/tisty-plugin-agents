@@ -10,14 +10,15 @@ import type {
   FolderCard,
   HookAgent,
   HookListed,
+  PlaceCard,
   ReviewCard,
-  SkillReader,
-  SkillShort,
 } from "tisty-api";
 import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
 import { isOfAssistants } from "./proposed.ts";
+import { type ShortSkill, shortOfClaude } from "./skill-copies.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
+import { SYNCED_PLACES } from "./suggested.ts";
 import type { Trigger } from "./trigger.ts";
 
 export type FoundHook = Extract<HookListed, { kind: "found" }>;
@@ -55,18 +56,19 @@ export interface FolderRead {
   /** The folders whose memories have not been brought. */
   readonly memoriesWaiting: readonly string[];
   /** The skills for all that some assistant does not get, but for the ones the person left so. */
-  readonly short: readonly SkillShort[];
-  /** Who has a folder of skills of its own, and gets none of the ones for all until the person says so. */
-  readonly unasked: readonly SkillReader[];
+  readonly short: readonly ShortSkill[];
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
   readonly idle: readonly AgentRow[];
   readonly hookAgents: readonly HookAgent[];
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
+  /** The folders the person gave the plugin. */
+  readonly places: readonly PlaceCard[];
 }
 
-export const stillShort = (all: readonly SkillShort[], left: ReadonlySet<string>): readonly SkillShort[] =>
-  all.filter((one) => !one.left && !left.has(one.id));
+/** Whether the folder of some assistant was not given yet. */
+export const lacksAny = (places: readonly PlaceCard[]): boolean =>
+  SYNCED_PLACES.some(({ place }) => !places.some((one) => one.place === place));
 
 export type Stage = "unbrought" | "brought" | "syncs";
 
@@ -123,18 +125,22 @@ export function writtenHere({ state, rows, docs, folders: all }: FolderRead): re
   );
 }
 
-const heldHere = ({
-  state: { folder: root, home },
-  docs,
-  folders: all,
-}: Pick<FolderRead, "state" | "docs" | "folders">): ReadonlySet<string> => {
+type Held = Pick<FolderRead, "state" | "rows" | "docs" | "folders">;
+
+const heldHere = ({ state: { folder: root, home }, docs, folders: all }: Omit<Held, "rows">): ReadonlySet<string> => {
   if (!root || !home) return new Set();
   const folders = new Map(all.map((one) => [one.id, one]));
   return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
 };
 
+/** The skills for all that Claude does not get, but for the ones the person left so. Before the first yes there is nothing to get. */
+export const shortIn = (read: Held, places: readonly PlaceCard[], left: ReadonlySet<string>): readonly ShortSkill[] =>
+  read.state.consented
+    ? shortOfClaude([...besideNew(read, true), ...besideNew(read, false)], places).filter(({ id }) => !left.has(id))
+    : [];
+
 /** What a new one for all, or for this computer alone, is told apart from by its name. */
-export function besideNew(read: FolderRead, everyone: boolean): readonly AgentRow[] {
+export function besideNew(read: Held, everyone: boolean): readonly AgentRow[] {
   if (everyone) return read.rows.filter((one) => one.everyone);
   const here = heldHere(read);
   return read.rows.filter((one) => !one.everyone && here.has(one.id));
@@ -285,9 +291,7 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills only for this computer, each by the file that heads it. */
-export function ownSkills(
-  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders">,
-): readonly AgentRow[] {
+export function ownSkills(read: Held): readonly AgentRow[] {
   const { rows } = read;
   const here = heldHere(read);
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));

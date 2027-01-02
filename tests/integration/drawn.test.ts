@@ -130,9 +130,9 @@ describe("what else the card says", () => {
     assert.equal(await offered(frame, "Sync"), true);
   });
 
-  it("offers no way to start without agents.write", async (t) => {
+  it("offers no way to start without mirror.out", async (t) => {
     const shown = doc({ folderOff: true, places: [place({ state: { kind: "off" } })] });
-    const { frame } = await card(t, { shown }, { without: ["agents.write"] });
+    const { frame } = await card(t, { shown }, { without: ["mirror.out"] });
     await says(frame, "Not synced with your agents");
     assert.equal(await offered(frame, "Sync"), false);
   });
@@ -209,12 +209,12 @@ describe("what else the card says", () => {
       assert.equal(await factOf(frame, "Syncs on this computer"), said);
     });
 
-  it("turns no sync from the row of a skill, a hook or without agents.write", async (t) => {
+  it("turns no sync from the row of a skill, a hook or without mirror.out", async (t) => {
     const { frame, world, open } = await card(t, { shown: skillDoc() });
     assert.equal(await factOf(frame, "Syncs on this computer"), "Yes");
     world.shown = hookDoc();
     assert.equal(await factOf(await open(), "Syncs on this computer"), null);
-    const shut = await card(t, {}, { without: ["agents.write"] });
+    const shut = await card(t, {}, { without: ["mirror.out"] });
     assert.equal(await factOf(shut.frame, "Syncs on this computer"), "Yes");
   });
 });

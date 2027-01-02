@@ -1,7 +1,9 @@
 import type { Answer } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
-import { type Mirrored, keptIn, NOT_KEPT, type Part, partsOf } from "../core/mirrors.ts";
+import { holding, type Mirrored, keptIn, NOT_KEPT, type Part, partsOf, unagreedIn, rivalsOf } from "../core/mirrors.ts";
+import { ended } from "../core/settling.ts";
 import { pages } from "./docs.ts";
+import { openWaiting } from "./reviews.ts";
 
 const OPENED_BY = ["mirror.out", "mirror.in", "mirror.obeyed"] as const;
 
@@ -65,7 +67,58 @@ export async function leaveToThem(doc: string, place: string, isLeft: boolean): 
 }
 
 /** Leaves one document out of this computer, with its files as they are, or lets it go on here. */
-export async function pauseDoc(doc: string, here: boolean): Promise<{ readonly answer: Answer }> {
-  if (await pause(!here, { of: { doc } })) throw new PausedByThem();
+async function pauseDoc(doc: string, paused: boolean): Promise<void> {
+  if (await pause(paused, { of: { doc } })) throw new PausedByThem();
+}
+
+/** As many documents as Tisty takes the files of in one question. */
+const MOST_TAKEN = 50;
+
+/** Takes the files of those documents away from this computer, which Tisty asks the person, and leaves them paused here. */
+async function takeAway(docs: readonly string[], { files }: Mirrored): Promise<{ readonly answer: Answer }> {
+  for (const mirror of new Set(files.filter((one) => docs.includes(one.doc)).map((one) => one.mirror))) {
+    const its = docs.filter((doc) => files.some((one) => one.doc === doc && one.mirror === mirror));
+    for (let at = 0; at < its.length; at += MOST_TAKEN) {
+      const of = its.slice(at, at + MOST_TAKEN).map((doc) => ({ doc }));
+      const { answer } = await call("mirror.drop", { mirror, of, remove: true });
+      if (answer !== "done") return { answer: ended(answer) };
+    }
+  }
+  return DONE;
+}
+
+/** Lets those documents go on here. Each part that stands still was paused by its own name, and only by it goes on. */
+async function letGoOn(docs: readonly string[], { pauses }: Mirrored): Promise<void> {
+  for (const { mirror, doc, place } of holding(docs, pauses ?? [])) {
+    if (await pause(false, { mirror, ...(place !== null && { place }), of: { doc } })) throw new PausedByThem();
+  }
+}
+
+/** Has a document go to its files on this computer: it waits for a first yes, gives way to another, or stands still. */
+export async function applyHere(
+  doc: string,
+  skill: readonly string[] | null,
+  kept: Mirrored,
+): Promise<{ readonly answer: Answer }> {
+  const waits = new Set((skill ?? [doc]).flatMap((one) => unagreedIn(one, kept.files)?.waits ?? []));
+  for (const one of waits) {
+    const { answer } = await openWaiting(one);
+    if (answer !== "done") return { answer };
+  }
+  if (waits.size > 0) return DONE;
+  for (const rival of rivalsOf(doc, kept.files)) await pauseDoc(rival, true);
+  await (skill ? letGoOn(skill, kept) : pauseDoc(doc, false));
+  return DONE;
+}
+
+/** Keeps a document out of this computer. A skill goes with all its documents, and with its files once it has them. */
+export async function takeOutHere(
+  doc: string,
+  skill: readonly string[] | null,
+  kept: Mirrored,
+): Promise<{ readonly answer: Answer }> {
+  const isWritten = kept.files.some((one) => skill?.includes(one.doc)) && !unagreedIn(doc, kept.files);
+  if (skill && isWritten) return takeAway(skill, kept);
+  for (const one of skill ?? [doc]) await pauseDoc(one, true);
   return DONE;
 }

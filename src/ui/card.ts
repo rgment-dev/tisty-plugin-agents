@@ -32,9 +32,11 @@ function heldSaid({ clash, heldBy }: AgentPlace, { t, fill }: Speech): HTMLEleme
 /** A file its assistant no longer reads through, and the way to mend it. */
 function unled({ act }: With) {
   const said = made("p");
-  const again = button("action", () => void act.addLead(), "refresh");
+  let file = "";
+  const again = button("action", () => void act.addLead(file), "refresh");
   const one = made("div", { className: "warning" });
   return ({ name }: AgentPlace, { rights, busy, words }: Now): HTMLElement => {
+    file = name;
     say(said, words.fill("agentUnledSaid", name));
     const label = words.t("agentsLeadAgain");
     place(one, [said, rights.spread ? again.draw({ label, disabled: busy }) : null]);

@@ -48,9 +48,29 @@ describe("a rule", () => {
 
 describe("a line a rule is read through", () => {
   it("is put back", async (t) => {
-    const shown = doc({ places: [place({ state: { kind: "unled" }, name: "Gemini" })] });
+    const shown = doc({ places: [place({ state: { kind: "unled" }, name: "shared-style.md" })] });
     const { mine, press } = await card(t, { shown });
     await press("Put the line back");
-    await becomes(() => asked(mine), [{ method: "agents.addLead", args: {} }]);
+    const key = "gemini-line-shared-style.md";
+    const line = "@shared-style.md";
+    await becomes(() => sent(mine, "store.set"), [{ key, value: line }]);
+    await becomes(
+      () => asked(mine),
+      [
+        {
+          method: "mirror.set",
+          args: {
+            mirrors: [
+              {
+                mirror: key,
+                from: { things: [{ own: key }] },
+                to: [{ place: "gemini", path: "GEMINI.md", part: { kind: "line", at: line } }],
+                way: "out",
+              },
+            ],
+          },
+        },
+      ],
+    );
   });
 });

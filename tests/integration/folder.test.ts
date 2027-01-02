@@ -11,11 +11,14 @@ import {
   quiet,
   row,
   says,
+  given,
+  gives,
   sent,
   skillActivity,
   state,
   text,
 } from "../agents.ts";
+import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { alerted, no } from "../answered.ts";
 import {
   CHECKED,
@@ -34,42 +37,57 @@ const SYNC_ROWS = ["Claude", "Codex"];
 
 describe("how far the folder has come", () => {
   it("offers only to bring the files before there is a folder", async (t) => {
-    const { mine, frame, press } = await folderPage(t, checked({ folder: null, consented: false }));
+    const { mine, frame, press } = await folderPage(t, {
+      ...checked({ folder: null, consented: false }),
+      ...gives("claude"),
+    });
     await says(frame, "Your agents, in one place");
     for (const name of ["New skill", "New hook", "Look again", "Stop syncing", "Sync"])
       assert.equal(await offered(frame, name), false, name);
     assert.deepEqual(await shelves(frame), []);
     assert.deepEqual(called(mine, "docs.list"), []);
     await press("Bring");
-    assert.deepEqual(sent(mine, "agents.runSync"), [{}]);
+    assert.equal(called(mine, "places.ask").length, 1);
+    assert.equal(called(mine, "mirror.set").length, 1);
   });
 
   it("resumes what was paused when the files are brought with no folder left", async (t) => {
     const over = checked({ folder: null, consented: true, allOn: false });
-    const { mine, press } = await folderPage(t, over);
+    const { mine, press } = await folderPage(t, { ...over, ...gives("claude") });
     await press("Bring");
-    assert.deepEqual(sent(mine, "agents.setSync"), [{ on: true }]);
-    assert.deepEqual(sent(mine, "agents.runSync"), []);
+    assert.equal(called(mine, "mirror.set").length, 1);
+    assert.deepEqual(called(mine, "mirror.run"), []);
   });
 
   it("says it does not sync once brought, and offers to start", async (t) => {
     const over = checked({ consented: true, allOn: false });
-    const { mine, frame, press } = await folderPage(t, over);
+    const { mine, frame, press } = await folderPage(t, { ...over, ...gives("claude") });
     await says(frame, "Not synced with your agents");
     assert.ok(!(await text(frame)).includes("Your agents, in one place"));
     assert.equal(await count(frame, "dl .fact"), 1);
     for (const name of ["New skill", "New hook"]) assert.equal(await offered(frame, name), true, name);
     assert.equal(await offered(frame, "Look again"), true);
     await press("Sync");
-    assert.deepEqual(sent(mine, "agents.setSync"), [{ on: true }]);
+    assert.equal(called(mine, "mirror.set").length, 1);
   });
 
   it("says which assistants it keeps up, when it syncs", async (t) => {
     const { frame } = await folderPage(t);
     await says(frame, "Files of your agents on this computer");
-    assert.deepEqual(await texts(frame, "dl dt"), ["Files of your agents on this computer", ...SYNC_ROWS]);
+    assert.deepEqual(await texts(frame, "dl dt"), ["Files of your agents on this computer", ...SYNC_ROWS, ""]);
     assert.deepEqual(await texts(frame, "dl dd > span"), ["Kept up to date", "Paused"]);
     assert.equal(await offered(frame, "Sync"), false);
+  });
+
+  it("has another assistant's folder given, and offers it no more once all are", async (t) => {
+    const { mine, press } = await folderPage(t, gives("codex"));
+    await press("Add another agent");
+    const mirrors = (sent(mine, "mirror.set")[0] as { mirrors: readonly { to: readonly { place: string }[] }[] }).mirrors;
+    assert.deepEqual([...new Set(mirrors.flatMap(({ to }) => to.map(({ place }) => place)))], ["codex"]);
+    const all = await folderPage(t, { "places.list": { items: SYNCED_PLACES.map((one) => given(one.place)), next: null } });
+    assert.equal(await offered(all.frame, "Add another agent"), false);
+    const shut = await folderPage(t, {}, { without: ["mirror.out"] });
+    assert.equal(await offered(shut.frame, "Add another agent"), false);
   });
 
   it("says how much the folder holds, or that it holds nothing", async (t) => {
@@ -81,9 +99,8 @@ describe("how far the folder has come", () => {
 });
 
 const turns = [
-  ["Stop syncing", "agents.setSync", { on: false }],
-  ["Pause Claude", "agents.setSync", { on: false, agent: "claude" }],
-  ["Resume Codex", "agents.setSync", { on: true, agent: "codex" }],
+  ["Stop syncing", "mirror.pause", { paused: true }],
+  ["Pause Claude", "mirror.pause", { paused: true, place: "claude" }],
   ["Look again", "agents.openImport", { again: true }],
 ] as const;
 
@@ -129,7 +146,7 @@ describe("looking again", () => {
   it("only keeps the files up where it may not bring any", async (t) => {
     const { mine, press } = await folderPage(t, news(0), { without: ["agents.import"] });
     await press("Look again");
-    assert.deepEqual(sent(mine, "agents.runSync"), [{}]);
+    assert.equal(called(mine, "places.ask").length, 1);
     assert.deepEqual(sent(mine, "agents.openImport"), []);
   });
 });

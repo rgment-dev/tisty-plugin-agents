@@ -31,7 +31,7 @@ const OPENS: Readonly<Record<string, string>> = {
   "docs.create": "docs.add",
   "docs.setFields": "docs.organize",
   "reviews.list": "reviews.read",
-  "agents.setHere": "agents.write",
+  "mirror.set": "mirror.out",
   "agents.getHook": "agents.hooks",
   "history.list": "history.read",
   "agents.openImport": "agents.import",
@@ -43,7 +43,6 @@ const OPENS: Readonly<Record<string, string>> = {
 const NOTHING_GIVEN = [
   ...Object.values(OPENS),
   "docs.locked",
-  "mirror.out",
   "mirror.in",
   "mirror.obeyed",
   "platform.wsl",
@@ -119,7 +118,7 @@ describe("with nothing given but what draws it and what everything is read with"
 
 describe("a permission nobody asked for yet", () => {
   for (const [name, shownDoc, asks, does] of [
-    ["Apply here", skillDoc({ here: "waiting" }), "agents.setHere", "agents.setHere"],
+    ["Take it out of this computer", skillDoc({ here: "applied" }), "mirror.set", "mirror.pause"],
     ["Copy link", skillDoc(), "ui.copy", "ui.copy"],
     ["History", skillDoc(), "ui.open", "ui.open"],
   ] as const) {
@@ -293,7 +292,7 @@ describe("a permission nobody asked for yet", () => {
     ["rule-new", ["docs.create"], "docs.create"],
     ["skill-new", ["docs.create", "ui.open"], "ui.open"],
     ["hook-new", ["docs.create", "ui.open"], "ui.open"],
-    ["sync-all", ["agents.setHere"], "agents.setSync"],
+    ["sync-all", ["mirror.set"], "places.ask"],
     ["import", ["agents.openImport"], "agents.openImport"],
     ["look-again", ["agents.openImport"], "agents.openImport"],
     ["tisty-own", ["ui.open"], "ui.open"],

@@ -62,8 +62,6 @@ export const answered = (
       return {
         "reviews.open": () => ({ ...done(), things: [] }),
         "history.compare": RUNS,
-        "agents.setSync": done,
-        "agents.runSync": done,
         "card.setEditing": null,
         "ui.open": null,
         ...answers,
