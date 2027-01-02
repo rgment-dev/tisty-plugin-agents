@@ -7,6 +7,7 @@ import type {
   AgentLine,
   AgentRow,
   DocListed,
+  FileCard,
   FolderCard,
   HookLook,
   Look,
@@ -338,3 +339,15 @@ export const activityBy =
       activity: "doc" in one && one.doc ? of(one.doc) : null,
     })),
   });
+
+export const fileCard = (place: string, file: string, over: Partial<FileCard> = {}): FileCard => ({
+  of: { place, file },
+  name: file.slice(file.lastIndexOf("/") + 1),
+  bytes: 10,
+  changedAt: null,
+  changedSaid: null,
+  media: "text/markdown",
+  mediaSaid: "",
+  sizeSaid: "",
+  ...over,
+});
