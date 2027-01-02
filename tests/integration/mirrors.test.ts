@@ -6,9 +6,10 @@ import type { Told } from "../../src/core/mirrors.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import type { Shown } from "../shown.ts";
 import { mirroredOf, rivalId } from "../mirrored.ts";
-import { called, DOC, doc, gave, offered, sent, skillDoc } from "../agents.ts";
+import { called, DOC, doc, gave, offered, row, sent, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 import { folderPage, UNBROUGHT } from "../folder.ts";
+import { listed } from "../held.ts";
 import { sidebar } from "../sidebar.ts";
 
 const kept = {
@@ -239,5 +240,27 @@ describe("whether a document applies here, once the mirrors keep it", () => {
       { paused: false, of: { doc: DOC } },
       { paused: true, of: { doc: DOC } },
     ]);
+  });
+
+  it("has all of another skill give way, and not only what goes to the file that heads it", async (t) => {
+    const faced = (id: string, rival: string, file: string) => ({
+      ...kept,
+      mirror: "all-skills",
+      of: { doc: id },
+      paused: [],
+      ends: [{ ...end, to: { place: "claude", file }, state: "shared", rivals: [{ doc: rival }] }],
+    });
+    const named = (id: string, level: "claude" | "global", file: string) =>
+      row(id, { kind: "skill", level, name: `tidy/${file}`, skill: "tidy", everyone: true });
+    const rows = [named(DOC, "global", "SKILL.md"), named("more", "global", "more.md"), named("r1", "claude", "SKILL.md"), named("r2", "claude", "more.md"), named("r3", "claude", "own.md")];
+    const shown = skillDoc({ here: "contested", rivals: [{ title: "Other", of: "everyone" }] });
+    const { mine, press } = await answered(t, { shown }, {
+      ...pausing(),
+      "docs.list": listed(...rows),
+      "mirror.list": { items: [faced(DOC, "r1", "skills/tidy/SKILL.md"), faced("more", "r2", "skills/tidy/more.md")] as unknown as MirrorCard[], next: null },
+    });
+    await press("Use «Tidy» for all your computers");
+    const stilled = (sent(mine, "mirror.pause") as readonly { paused: boolean; of: { doc: string } }[]).filter((one) => one.paused);
+    assert.deepEqual(stilled.map((one) => one.of.doc).sort(), ["r1", "r2", "r3"]);
   });
 });
