@@ -464,7 +464,7 @@ export const en = {
   agentHookFoundSecret: "Its script reads like it holds a credential, so Tisty does not copy it.",
   agentHookFoundNameBad: "Its file name cannot be a hook's name: lowercase letters, digits, dots, dashes and underscores only.",
   agentSkillTaken: "There is already a skill named {{name}} here.",
-  agentSkillTooMany: "The skill {{name}} has more than 50 files, and Tisty cannot change whom they are all for at once.",
+  agentSkillTooMany: "The skill {{name}} has more than 200 files, and Tisty cannot change whom they are all for at once.",
   agentRuleEmpty: "This rule is empty: there is nothing to copy.",
   agentRuleThere: "{{name}}'s rule already has this text.",
   agentRuleOutside: "{{name}} already has a rules file outside Tisty. Bring it in with “Bring another file”, then copy the rule again.",

@@ -171,11 +171,11 @@ describe("the files of a skill that changes whom it is for", () => {
   });
 
   it("are as many whole skills as go at once, and none when the first is already too big", () => {
-    const big = Array.from({ length: 51 }, (_, at) => file(`b${at}`, "claude", `big/${at}.md`));
-    const fits = Array.from({ length: 48 }, (_, at) => file(`f${at}`, "shared", `fits/${at}.md`));
+    const big = Array.from({ length: 201 }, (_, at) => file(`b${at}`, "claude", `big/${at}.md`));
+    const fits = Array.from({ length: 198 }, (_, at) => file(`f${at}`, "shared", `fits/${at}.md`));
     assert.throws(() => skillsMoved(["b0"], "global", big), TooMany);
     const moved = skillsMoved(["b0", "f0", "head", "other"], "global", [...big, ...fits, ...all]);
-    assert.equal(moved.length, 50);
+    assert.equal(moved.length, 200);
     assert.ok(moved.every(({ id }) => id !== "b0" && id !== "other"));
   });
 });

@@ -473,7 +473,7 @@ export const fr: Words = {
   agentHookFoundSecret: "Son script semble contenir un identifiant secret, Tisty ne le copie donc pas.",
   agentHookFoundNameBad: "Le nom de son fichier ne peut pas être celui d'un hook : minuscules, chiffres, points, tirets et soulignés seulement.",
   agentSkillTaken: "Il y a déjà une skill nommée {{name}} ici.",
-  agentSkillTooMany: "La skill {{name}} a plus de 50 fichiers, et Tisty ne peut pas changer d'un coup à qui ils s'adressent tous.",
+  agentSkillTooMany: "La skill {{name}} a plus de 200 fichiers, et Tisty ne peut pas changer d'un coup à qui ils s'adressent tous.",
   agentRuleEmpty: "Cette règle est vide : il n'y a rien à copier.",
   agentRuleThere: "La règle de {{name}} contient déjà ce texte.",
   agentRuleOutside: "{{name}} a déjà un fichier de règles hors de Tisty. Importe-le avec « Importer un autre fichier », puis copie de nouveau la règle.",
