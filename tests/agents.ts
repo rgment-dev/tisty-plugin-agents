@@ -2,10 +2,10 @@ import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDoc, AgentLine, DocRead, HookLook, TistyMethods } from "tisty-api";
+import type { Activity, AgentDoc, AgentLine, DocRead, HookLook, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { DOC, doc, hookLook } from "./samples.ts";
+import { activityBy, DOC, doc, hookLook, quietActivity } from "./samples.ts";
 
 export * from "./samples.ts";
 export { clashOf };
@@ -27,7 +27,6 @@ const WRITES: ReadonlySet<string> = new Set([
   "reviews.open",
 ]);
 
-type Meters = TistyMethods["agents.getMeters"]["value"];
 type Tried = TistyMethods["agents.runHook"]["value"];
 
 /** What the simulated Tisty knows; a test changes it and tells the card again. */
@@ -37,7 +36,7 @@ export interface World {
   lines: readonly AgentLine[];
   more: boolean;
   hooked: HookLook;
-  meters: Meters;
+  activity: Activity | null;
   answer: "done" | "declined";
   ran: Partial<Tried>;
 }
@@ -48,7 +47,7 @@ export const worldOf = (over: Partial<World> = {}): World => ({
   lines: [],
   more: false,
   hooked: hookLook(),
-  meters: { hooks: [], skills: [], countsSkills: true },
+  activity: quietActivity(),
   answer: "done",
   ran: {},
   ...over,
@@ -80,7 +79,7 @@ export const answersOf = (world: World): Answers => {
   return {
     "agents.get": () => world.shown,
     "docs.get": () => readOf(world.body),
-    "agents.getMeters": () => world.meters,
+    "activity.get": activityBy(() => world.activity),
     "agents.getHook": () => world.hooked,
     "history.compare": () => runsOf(world.lines, world.more),
     "history.list": ({ of }) => ({ items: copiesIn(world.shown, of), next: null }),

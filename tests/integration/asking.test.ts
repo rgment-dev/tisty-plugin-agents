@@ -10,12 +10,14 @@ import {
   count,
   DOC,
   doc,
+  factOf,
   hookDoc,
   nap,
   offered,
   outside,
   READ_MS,
   sent,
+  skillBody,
   skillDoc,
   text,
   turnedDown,
@@ -33,6 +35,8 @@ const OPENS: Readonly<Record<string, string>> = {
   "history.list": "history.read",
   "agents.getChanges": "agents.resolve",
   "agents.openImport": "agents.import",
+  "activity.get": "activity.read",
+  "store.set": "store.own",
   "ui.open": "ui.open",
   "ui.copy": "ui.copy",
 };
@@ -200,6 +204,19 @@ describe("a permission nobody asked for yet", () => {
     await press("See where it runs");
     assert.deepEqual(questions(mine), ["agents.getHook"]);
     assert.deepEqual(sent(mine, "agents.getHook"), [{ id: DOC }]);
+  });
+
+  it("is asked for when they want to see how much a skill is used", async (t) => {
+    const { mine, frame, press } = await card(
+      t,
+      { shown: skillDoc(), body: skillBody() },
+      how(true),
+    );
+    assert.deepEqual(called(mine, "activity.get"), []);
+    assert.equal(await factOf(frame, "Use"), null);
+    await press("See how much it is used");
+    assert.deepEqual(questions(mine), ["activity.get"]);
+    assert.deepEqual(sent(mine, "activity.get"), [{ of: [{ doc: DOC }] }]);
   });
 
   it("is asked for before they write a new skill, and not after", async (t) => {

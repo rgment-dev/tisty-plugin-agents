@@ -1,11 +1,12 @@
-import type { AgentDoc, MeterPeriod } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
-import { type CardRead, type Hooked, isReviewed } from "../core/card.ts";
+import type { AgentDoc } from "tisty-api";
+import { call, Refused } from "../../sdk/bridge.ts";
+import { type CardRead, isReviewed } from "../core/card.ts";
 import { docPausedIn, NOT_KEPT, waitsAt } from "../core/mirrors.ts";
-import { folderOf } from "../core/skill-head.ts";
-import { meterFor } from "../core/skill-use.ts";
+import type { Period } from "../core/hook-figures.ts";
+import { skillUseOf } from "../core/skill-use.ts";
+import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { agentDoc, agentRows, agentsState, changesOf, hookOf, meters, metersOf } from "./agents.ts";
+import { agentDoc, agentRows, agentsState, changesOf, hookOf } from "./agents.ts";
 import { textOf } from "./docs.ts";
 import { copiesInto } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
@@ -19,37 +20,49 @@ export const copyPath = (path: string) => call("card.copyPath", { kind: "agent-p
 export const openMenu = (path: string, x: number, y: number) =>
   call("card.openMenu", { kind: "agent-place", path, x, y });
 
-const useOf = async (doc: AgentDoc): Promise<Pick<CardRead, "meter">> => {
-  const all = await meters().catch(() => null);
-  return { meter: all?.countsSkills ? meterFor(all.skills, folderOf(doc)) : undefined };
+/** The figures, or only whether the person has to allow them: the rest of the card stands without. */
+const counted = async <T>(
+  has: Has,
+  figures: () => Promise<T>,
+): Promise<T | Pick<CardRead, "figuresDenied">> =>
+  has("activity.read")
+    ? figures().catch((why: unknown) => ({
+        figuresDenied: why instanceof Refused && why.why === "denied",
+      }))
+    : { figuresDenied: true };
+
+const useOf = async (id: string): Promise<Pick<CardRead, "use">> => {
+  const activity = (await activitiesOf([id])).get(id);
+  return { use: activity && (skillUseOf(activity) ?? undefined) };
 };
 
 const hookedOf = async (
   id: string,
-  period: MeterPeriod,
-): Promise<Pick<CardRead, "hook" | "hookAgents">> => {
-  const [look, all, known] = await Promise.all([
+  period: Period,
+  has: Has,
+): Promise<Pick<CardRead, "hook" | "hookAgents" | "figuresDenied">> => {
+  const [look, ran, known] = await Promise.all([
     hookOf(id),
-    metersOf(period).catch(() => null),
+    counted(has, async () => ({ figures: await figuresOf(id, period, has) })),
     agentsState().then(
       ({ hookAgents }) => hookAgents,
       () => [],
     ),
   ]);
-  const meter = all?.hooks.find((one) => one.doc === id);
-  const hook: Hooked = { look, meter, measured: all?.countsSkills ?? false, period };
-  return { hook, hookAgents: known };
+  if (!("figures" in ran)) return { hook: { look, figures: null }, hookAgents: known, ...ran };
+  return { hook: { look, ...ran }, hookAgents: known };
 };
 
 const moreOf = async (
   doc: AgentDoc,
   id: string,
   seesHooks: boolean,
-  period: MeterPeriod,
+  period: Period,
+  has: Has,
 ): Promise<Partial<CardRead>> => {
-  if (doc.kind === "skill") return useOf(doc);
+  if (doc.kind === "skill") return counted(has, () => useOf(id));
   if (doc.kind !== "hook" || !seesHooks) return {};
-  return hookedOf(id, period).catch((why: unknown) => ({ hookFailed: why }));
+  return hookedOf(id, period, has).catch((why: unknown) => ({ hookFailed: why }));
 };
 
 type Reviewed = Pick<CardRead, "review" | "changesFailed">;
@@ -89,7 +102,7 @@ const reviewedOf = async (doc: AgentDoc, id: string, sees: boolean): Promise<Rev
 const reachingOf = async (
   { kind, level, copyTo }: AgentDoc,
   reading: Promise<Pick<CardRead, "body">>,
-  has: (permission: string) => boolean,
+  has: Has,
 ): Promise<Pick<CardRead, "rows" | "copiesInto">> => {
   const isMoved = kind === "skill" && has("docs.organize");
   const isCopied = kind === "rule" && level === "global" && copyTo.length > 0 && has("docs.add");
@@ -113,8 +126,8 @@ export async function readCard(
     readonly seesHooks: boolean;
     readonly seesWaiting: boolean;
     readonly seesReviews: boolean;
-    readonly has: (permission: string) => boolean;
-    readonly period: MeterPeriod;
+    readonly has: Has;
+    readonly period: Period;
   },
 ): Promise<CardRead | null> {
   const [told, kept] = await Promise.all([agentDoc(id), keptByMirrors(has).catch(() => null)]);
@@ -134,7 +147,7 @@ export async function readCard(
   const [copies, read, more, waiting, review, reaching] = await Promise.all([
     copiesOf(id, doc, kept, has("history.read")),
     words,
-    moreOf(doc, id, seesHooks, period),
+    moreOf(doc, id, seesHooks, period, has),
     waitingOf(doc, id, seesWaiting, reviewed),
     reviewed,
     reachingOf(doc, words, has),

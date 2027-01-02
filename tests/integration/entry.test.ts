@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { HookLook } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  activityBy,
   answersOf,
   asked,
   becomes,
@@ -53,7 +54,9 @@ describe("the entry a hook came from", () => {
       return {
         "agents.get": unlessBusy(() => world.shown),
         "docs.get": unlessBusy(base["docs.get"] as () => never),
-        "agents.getMeters": unlessBusy(() => world.meters),
+        "activity.get": unlessBusy(() =>
+          activityBy(() => world.activity)({ of: [{ doc: DOC }] }),
+        ),
         "agents.getHook": unlessBusy(() => world.hooked),
       };
     };

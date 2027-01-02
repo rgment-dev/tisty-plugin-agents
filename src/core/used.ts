@@ -8,6 +8,8 @@ export const USED_BY = {
   "agents.hooks": "agents.getHook",
   "agents.resolve": "agents.getChanges",
   "agents.import": "agents.openImport",
+  "activity.read": "activity.get",
+  "store.own": "store.set",
   "ui.open": "ui.open",
   "ui.copy": "ui.copy",
 } as const;

@@ -1,5 +1,5 @@
 import { drawn } from "../../sdk/draw.ts";
-import type { Bar } from "../core/hook-meter.ts";
+import type { Bar } from "../core/hook-figures.ts";
 
 const STEP = 4;
 const WIDE = 3;

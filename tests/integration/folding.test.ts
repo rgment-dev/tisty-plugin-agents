@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { AgentDoc } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  activity,
   becomes,
   button,
   card,
@@ -11,9 +12,9 @@ import {
   doc,
   focused,
   place,
+  quietActivity,
   hookDoc,
   hookLook,
-  meter,
   offered,
   outside,
   saying,
@@ -77,33 +78,25 @@ describe("Escape and closing", () => {
 
   it("says a hook's latest call ran an earlier version only while the new one waits", async (t) => {
     const OLDER = "ran an earlier version";
-    const metered = (version: string | null) => ({
-      hooks: [meter({ version })],
-      skills: [],
-      countsSkills: true,
-    });
     const { frame, world, open } = await card(t, {
       shown: hookDoc(),
       hooked: hookLook({ state: "changed", version: "v2" }),
-      meters: metered("v1"),
+      activity: activity(),
     });
     await says(frame, OLDER);
-    for (const [state, version] of [
-      ["changed", "v2"],
-      ["changed", null],
-      ["registered", "v1"],
+    for (const [state, ran] of [
+      ["changed", quietActivity({ score: 4 })],
+      ["registered", activity()],
     ] as const) {
       world.hooked = hookLook({ state, version: "v2" });
-      world.meters = metered(version);
+      world.activity = ran;
       const again = await open();
-      await says(again, "4 of 5");
       assert.equal(await has(again, OLDER), false);
     }
   });
 
   it("folds the details of a hook's grade", async (t) => {
-    const meters = { hooks: [meter()], skills: [], countsSkills: true };
-    const { frame, press, shut } = await card(t, { shown: hookDoc(), meters });
+    const { frame, press, shut } = await card(t, { shown: hookDoc(), activity: activity() });
     await press("Details");
     assert.equal(await offered(frame, "Hide details"), true);
     await shut();

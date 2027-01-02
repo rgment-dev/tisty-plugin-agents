@@ -1,6 +1,6 @@
 import type { AgentRow } from "tisty-api";
 import { each, made, place, say } from "../../../sdk/draw.ts";
-import { type Asks, IDLE, idleSkills, shelvesOf, stageOf } from "../../core/folder.ts";
+import { type Asks, IDLE, shelvesOf, stageOf } from "../../core/folder.ts";
 import type { FolderActions, FolderNow } from "./actions.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
@@ -92,7 +92,7 @@ function idle({ act }: Tools) {
   const one = made("section", { className: "shelf", id: IDLE }, title, list);
   return (now: FolderNow): HTMLElement | null => {
     const { read, words } = now;
-    const all = idleSkills(read);
+    const all = read.idle;
     if (all.length === 0) return null;
     say(title, words.perCount("skillsUnused", all.length));
     place(list, rows(all, now));

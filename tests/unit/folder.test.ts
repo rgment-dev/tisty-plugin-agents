@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentRow, AgentsState, DocCard } from "tisty-api";
+import type { Activity, AgentRow, AgentsState, DocCard } from "tisty-api";
 import {
   awaitingIn,
   filesChanged,
   type FolderRead,
-  idleSkills,
   keptOf,
+  ownSkills,
   shelvesOf,
   stageOf,
 } from "../../src/core/folder.ts";
+import { isUnused } from "../../src/core/skill-use.ts";
 import { proposed } from "../answered.ts";
-import { doc, docCard, folder, place, row, skillMeter, state } from "../samples.ts";
+import { doc, docCard, folder, place, row, quietActivity, skillActivity, state } from "../samples.ts";
 
 const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   state: state({ folder: "root", home: "home" }),
@@ -25,7 +26,7 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   filesNew: 0,
   short: [],
   unasked: [],
-  meters: null,
+  idle: [],
   hookAgents: [],
   kept: null,
   ...over,
@@ -234,8 +235,6 @@ describe("the skills nobody used", () => {
     skill("idle", "idle/SKILL.md"),
     skill("part", "idle/list.md"),
     skill("used", "used/SKILL.md"),
-    skill("unseen", "unseen/SKILL.md"),
-    skill("unmetered", "unmetered/SKILL.md"),
     row("rule"),
   ].map((one) => ({ ...one, everyone: false }));
   const docs = rows.map(({ id }) => paper(id, "claude"));
@@ -246,32 +245,25 @@ describe("the skills nobody used", () => {
     folder("claude", "home", "Claude"),
     folder("other", "root", "Another computer"),
   ];
-  const skills = [
-    skillMeter({ name: "idle", uses: 0 }),
-    skillMeter({ name: "used", uses: 1 }),
-    skillMeter({ name: "unseen", uses: 0, unseenIn: ["Codex"] }),
-    skillMeter({ name: "rule", uses: 0 }),
+  const own = (over: Partial<FolderRead> = {}) =>
+    ownSkills(read({ rows, docs, folders, ...over })).map(({ id }) => id);
+
+  it("are looked for in the skills of this computer, each once", () => {
+    assert.deepEqual(own(), ["idle", "used"]);
+    assert.deepEqual(own({ rows: rows.map((one) => ({ ...one, everyone: true })) }), []);
+    assert.deepEqual(own({ docs: rows.map(({ id }) => paper(id, "other")) }), []);
+    assert.deepEqual(own({ docs: rows.map(({ id }) => paper(id, "home")) }), ["idle", "used"]);
+    assert.deepEqual(own({ state: state({ folder: "root", home: null }) }), []);
+  });
+
+  const cases: readonly (readonly [string, Activity | undefined, boolean])[] = [
+    ["nobody read", skillActivity(0), true],
+    ["somebody read", skillActivity(1), false],
+    ["a program may have read unseen", skillActivity(0, { unseen: ["Codex"] }), false],
+    ["nobody could look at", quietActivity(), false],
+    ["Tisty tells nothing of", undefined, false],
   ];
-  const idle = (meters: FolderRead["meters"]) =>
-    idleSkills(read({ rows, docs, folders, meters })).map(({ id }) => id);
-
-  it("are those whose use can be seen and is none, each once", () => {
-    assert.deepEqual(idle({ hooks: [], skills, countsSkills: true }), ["idle"]);
-  });
-
-  it("are only the ones of this computer, as the sidebar counts them", () => {
-    const meters = { hooks: [], skills, countsSkills: true };
-    const ids = (over: Partial<FolderRead>) =>
-      idleSkills(read({ rows, docs, folders, meters, ...over })).map(({ id }) => id);
-    assert.deepEqual(ids({ rows: rows.map((one) => ({ ...one, everyone: true })) }), []);
-    assert.deepEqual(ids({ docs: rows.map(({ id }) => paper(id, "other")) }), []);
-    assert.deepEqual(ids({ docs: rows.map(({ id }) => paper(id, "home")) }), ["idle"]);
-    assert.deepEqual(ids({ state: state({ folder: "root", home: null }) }), []);
-  });
-
-  it("are none where use is not counted or not known", () => {
-    assert.deepEqual(idle({ hooks: [], skills, countsSkills: false }), []);
-    assert.deepEqual(idle(null), []);
-    assert.deepEqual(idleSkills(read({ meters: { hooks: [], skills, countsSkills: true } })), []);
-  });
+  for (const [which, given, unused] of cases)
+    it(`${unused ? "are" : "are not"} those ${which}`, () =>
+      assert.equal(isUnused(given), unused));
 });

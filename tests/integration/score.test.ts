@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { card, fullMeter, hookDoc, hookLook, says } from "../agents.ts";
+import { card, fullActivity, hookDoc, hookLook, says } from "../agents.ts";
 
-test("the details of a grade tell each part, the signals, the time and each version", async (t) => {
-  const meters = { hooks: [fullMeter()], skills: [], countsSkills: true };
+test("the details of a grade tell each part, what Tisty noticed, the time and each version", async (t) => {
   const shown = hookDoc();
   const hooked = hookLook({ state: "registered" });
-  const { frame, press } = await card(t, { shown, hooked, meters });
+  const { frame, press } = await card(t, { shown, hooked, activity: fullActivity() });
   await says(frame, "2 of 5");
   await says(frame, "before: 4");
   assert.equal(await frame.locator(".bars svg").count(), 1);
@@ -16,7 +15,7 @@ test("the details of a grade tell each part, the signals, the time and each vers
     .locator(".details section")
     .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
   assert.deepEqual(sections, [
-    "Script signals",
+    "What Tisty noticed",
     "Where its time goes",
     "The slowest calls",
     "What went through unchecked",
@@ -29,7 +28,8 @@ test("the details of a grade tell each part, the signals, the time and each vers
     "and 3 more tools (40 calls, 9 s)",
     "2 cut at their deadline · 1 with an error",
     "Ubuntu · WSL · 40 calls",
-    "An earlier one (v1) · no rating · 200 calls",
+    "The latest to run · 2 of 5 · 40 calls",
+    "An earlier one (since Jun 1) · no rating · 200 calls",
   ])
     await says(frame, said);
 });

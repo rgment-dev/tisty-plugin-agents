@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { becomes, called, folder, row, sent, skillMeter, state } from "../agents.ts";
+import { activityBy, becomes, called, folder, row, sent, skillActivity, state } from "../agents.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 const asks = [
@@ -99,11 +99,7 @@ const waits = {
     ],
     next: null,
   },
-  "agents.getMeters": {
-    hooks: [],
-    skills: [skillMeter({ name: "plan", uses: 0 })],
-    countsSkills: true,
-  },
+  "activity.get": activityBy(() => skillActivity(0)),
   "agents.getWaiting": { files: null, fresh: 0, memories: ["claude"] },
   "agents.getReaders": {
     readers: [],
@@ -141,7 +137,7 @@ describe("the rows that lead somewhere", () => {
     const shut = await sidebar(t, {
       answers: {
         ...waits,
-        "agents.getMeters": no,
+        "activity.get": no,
         "agents.getWaiting": no,
         "agents.getReaders": no,
       },
@@ -197,13 +193,8 @@ describe("the row of the skills nobody used", () => {
 
   it("goes back by itself once none is left, and finds a new one in its place", async (t) => {
     let uses = 0;
-    const meters = () => ({
-      hooks: [],
-      skills: [skillMeter({ name: "plan", uses })],
-      countsSkills: true,
-    });
     const { mine, run, changed } = await sidebar(t, {
-      answers: { ...waits, "agents.getMeters": meters },
+      answers: { ...waits, "activity.get": activityBy(() => skillActivity(uses)) },
     });
     await run("skills-idle");
     assert.equal(isFirst(mine), true);

@@ -1,15 +1,16 @@
 import type {
+  Activity,
   AgentRow,
   AgentsState,
   DocCard,
   FolderCard,
   HookListed,
   HookLook,
-  HookMeter as Meter,
   TreeAdd,
   TreeRow,
 } from "tisty-api";
 import { ASSISTANTS, assistantNamed } from "./assistants.ts";
+import { warnedOf } from "./hook-figures.ts";
 import { mends, missedBy, registrable, runsNowhere } from "./hook-rules.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 
@@ -18,7 +19,8 @@ export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
 export interface SeenHook {
   readonly hook: AgentHook;
   readonly look: HookLook | null;
-  readonly meter?: Meter;
+  /** How it has run since its last change, when Tisty tells. */
+  readonly counted?: Activity;
 }
 
 export interface Seen {
@@ -141,7 +143,7 @@ const ruleChoices = ({ state, forAll }: Seen, rules: readonly AgentRow[]) => {
   return levels.map((level) => ({ name: lined(named(level, forAll)), value: level }));
 };
 
-export const hookState = ({ hook, look, meter }: SeenHook): string => {
+export const hookState = ({ hook, look, counted }: SeenHook): string => {
   if (!registrable(hook.state)) return "hook-off";
   if (!look) return "hook-failed";
   if (!look.doorOpen) return "hook-off";
@@ -151,7 +153,7 @@ export const hookState = ({ hook, look, meter }: SeenHook): string => {
   if (seats.some((one) => one.state !== "registered")) return "hook-waits";
   if (look.distros.length === 0 && runsNowhere(look)) return "hook-off";
   if (!runsNowhere(look) && missedBy(look).length > 0) return "hook-failed";
-  return meter?.warning ? "hook-warns" : "hook-on";
+  return counted && warnedOf(counted, look.timeoutSeconds) ? "hook-warns" : "hook-on";
 };
 
 const weight = (rows: readonly TreeRow[]): number =>

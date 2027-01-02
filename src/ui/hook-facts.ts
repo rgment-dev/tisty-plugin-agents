@@ -1,14 +1,15 @@
 import type { HookEntry, HookLook, HookPlace } from "tisty-api";
 import { each, made, place } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
-import { isMonth } from "../core/hook-meter.ts";
+import { type Figures, hasRun } from "../core/hook-figures.ts";
 import { asks, type Distro, missedBy, registrable, runs } from "../core/hook-rules.ts";
 import { latest } from "../core/latest.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
+import { figuresDenied } from "./allowing.ts";
 import { hookEntry } from "./hook-entry.ts";
-import { hookNotes, hookScore } from "./hook-score.ts";
+import { hookScore } from "./hook-score.ts";
 import { hookTry } from "./hook-try.ts";
 import { button, fact, line, readOnly, sometimes } from "./parts.ts";
 import { syncsOf } from "./saying/facts.ts";
@@ -139,31 +140,21 @@ function cameSaid({ via, at }: NonNullable<HookLook["came"]>, words: Speech): st
     : words.fill("agentHookCameSomeone", "", when);
 }
 
-/** How it has run: its grade, or only what is amiss where nothing is measured. */
+/** How it has run, or what the person has to allow for that to be told. */
 function ranRows(tools: With) {
   const none = fact();
-  const label = made("dt", { className: "unseen" });
-  const notes = made("dd");
-  const noted = made("div", { className: "score" }, label, notes);
-  const score = sometimes<[Hooked, Now], HTMLElement>(() => {
+  const score = sometimes<[Hooked, Figures, Now], HTMLElement>(() => {
     const draw = hookScore(tools);
-    return ([hook, now]) => {
-      const meter = hook.meter as NonNullable<Hooked["meter"]>;
-      const { event } = hook.look;
-      const { period } = hook;
-      return draw(hook, { meter, isMonth: isMonth(hook), period, event, words: now.words }, now);
-    };
+    return ([hook, figures, now]) =>
+      draw(hook, { figures, event: hook.look.event, words: now.words }, now);
   });
   return (hook: Hooked, now: Now): HTMLElement | null => {
     const { t } = now.words;
-    const graded = score(hook.meter && hook.measured ? [hook, now] : null);
+    const { figures } = hook;
+    const graded = score(figures && hasRun(figures) ? [hook, figures, now] : null);
     if (graded) return graded;
-    if (!hook.meter)
-      return hook.measured ? none({ label: t("hookScoreLabel"), value: t("hookScoreNone") }) : null;
-    const said = hookNotes(hook, now.words);
-    readOnly(label, [t("hookScoreLabel")]);
-    readOnly(notes, said);
-    return said.length > 0 ? noted : null;
+    const value = figures ? t("hookScoreNone") : figuresDenied(now);
+    return value === null ? null : none({ label: t("hookScoreLabel"), value });
   };
 }
 

@@ -80,12 +80,12 @@ function body(tools: With) {
 
   return (now: Now, why: string | null, goesOn: boolean): HTMLElement => {
     const { read, words } = now;
-    const { doc, meter } = read;
+    const { doc, use } = read;
     const inState = (kind: AgentPlace["state"]["kind"]) =>
       doc.places.filter((place) => place.state.kind === kind);
     const waiting = inState("held").filter((place) => !place.theirs);
     const differ = doc.places.filter(touched);
-    const amiss = faultsOf(doc, read.body, doc.here === "other-computer" ? undefined : meter);
+    const amiss = faultsOf(doc, read.body, doc.here === "other-computer" ? undefined : use);
     one.ariaLabel = words.t("agentCard");
     say(trouble, why ?? "");
     say(fronted, words.t("agentFrontedSaid"));

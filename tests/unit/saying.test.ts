@@ -5,18 +5,27 @@ import { hookAgentNamed } from "../../src/core/assistants.ts";
 import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
 import { faultsOf, skillOf } from "../../src/core/skill-head.ts";
-import { meterFor } from "../../src/core/skill-use.ts";
+import { type SkillUse, skillUseOf, tokensIn } from "../../src/core/skill-use.ts";
 import { copiesSaid, formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
 import { standsSaid, toolsNamed, triedSaid, warningsOf } from "../../src/ui/saying/hooks.ts";
 import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
 import { wordsIn } from "../../src/words/index.ts";
 import { weigh } from "../../src/words/weigh.ts";
-import { doc, hookLook, place, skillBody, skillDoc, skillMeter } from "../samples.ts";
+import { doc, hookLook, place, quietActivity, skillActivity, skillBody, skillDoc } from "../samples.ts";
 
 const words = wordsIn("en");
 const headed = (...lines: string[]) =>
   ["---", "agent: a.md", "---", "---", ...lines, "---", "text"].join("\n");
+
+const use = (over: Partial<SkillUse> = {}): SkillUse => ({
+  uses: 3,
+  byAgent: 2,
+  byPerson: 1,
+  lastAt: null,
+  unseen: [],
+  ...over,
+});
 
 describe("the header of a skill", () => {
   const read = (...lines: string[]) => skillOf(skillDoc(), headed(...lines))?.header;
@@ -61,7 +70,7 @@ describe("the header of a skill", () => {
   });
 
   it("is faulted only for what keeps the skill from being chosen", () => {
-    const chosen = skillMeter({ byAgent: 0, byPerson: 3, unseenIn: [] });
+    const chosen = use({ byAgent: 0, byPerson: 3 });
     const kinds = (body: string, over: AgentDoc = skillDoc()) =>
       faultsOf(over, body, chosen).map((one) => one.kind);
     assert.deepEqual(kinds(skillBody()), ["never-chosen"]);
@@ -161,17 +170,26 @@ describe("how a try ended", () => {
 
 describe("figures and refusals in words", () => {
   it("says how a skill was used, by whom", () => {
-    assert.equal(usesSaid(skillMeter({ uses: 0 }), words), "Not used in 30 days");
-    const by = (over: Parameters<typeof skillMeter>[0]) =>
-      usesSaid(skillMeter({ lastAt: null, ...over }), words);
+    assert.equal(usesSaid(use({ uses: 0 }), words), "Not used in 30 days");
+    const by = (over: Partial<SkillUse>) => usesSaid(use(over), words);
     assert.equal(by({ byPerson: 0 }), "3 times in 30 days · all chosen by the agent");
     assert.equal(by({ byAgent: 0 }), "3 times in 30 days · typed by you");
     assert.equal(by({ byAgent: 0, byPerson: 0 }), "3 times in 30 days");
   });
 
-  it("finds the figures of a skill by its folder, however it was typed", () => {
-    assert.equal(meterFor([skillMeter({ name: "/Tidy!" })], "tidy")?.uses, 3);
-    assert.equal(meterFor([skillMeter()], "!"), undefined);
+  it("tells who used a skill and when, or nothing where nobody could look", () => {
+    const at = "2026-06-09T10:00:00Z";
+    const read = { kind: "read", by: { kind: "agent", name: null }, about: null, ended: null, code: null } as const;
+    const deed = { ...read, at, stopped: null, tookMs: null, version: null };
+    assert.deepEqual(
+      skillUseOf(skillActivity(3, { latest: [deed] })),
+      use({ uses: 3, byAgent: 2, byPerson: 1, lastAt: at }),
+    );
+    assert.equal(skillUseOf(quietActivity()), null);
+  });
+
+  it("reckons a token for every four letters begun", () => {
+    assert.deepEqual(["", " four ", "fives"].map(tokensIn), [0, 1, 2]);
   });
 
   it("weighs bytes in the unit that reads best", () => {

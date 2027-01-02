@@ -1,5 +1,6 @@
-import type { AgentDoc, SkillMeter } from "tisty-api";
+import type { AgentDoc } from "tisty-api";
 import { unfronted } from "./front.ts";
+import type { SkillUse } from "./skill-use.ts";
 
 export interface SkillHeader {
   readonly name: string;
@@ -177,10 +178,10 @@ const countLines = (text: string): number =>
 
 export const folderOf = (doc: AgentDoc): string => doc.name.split("/")[0];
 
-const neverChosen = (meter: SkillMeter, head: string): boolean =>
-  meter.byPerson > 0 &&
-  meter.byAgent === 0 &&
-  meter.unseenIn.length === 0 &&
+const neverChosen = (use: SkillUse, head: string): boolean =>
+  use.byPerson > 0 &&
+  use.byAgent === 0 &&
+  use.unseen.length === 0 &&
   !PERSON_ONLY.test(head);
 
 /** What keeps a skill from being chosen or read as it should. */
@@ -189,7 +190,7 @@ export type Fault =
   | { readonly kind: "long" | "body"; readonly many: number }
   | { readonly kind: "never-chosen" };
 
-export function faultsOf(doc: AgentDoc, body: string | null, meter?: SkillMeter): Fault[] {
+export function faultsOf(doc: AgentDoc, body: string | null, use?: SkillUse): Fault[] {
   const skill = skillOf(doc, body);
   if (!skill) return [];
   const faults: Fault[] = [];
@@ -200,6 +201,6 @@ export function faultsOf(doc: AgentDoc, body: string | null, meter?: SkillMeter)
   if (about > ABOUT_MOST) faults.push({ kind: "long", many: about });
   const lines = countLines(skill.body);
   if (lines > BODY_MOST) faults.push({ kind: "body", many: lines });
-  if (meter && neverChosen(meter, skill.head)) faults.push({ kind: "never-chosen" });
+  if (use && neverChosen(use, skill.head)) faults.push({ kind: "never-chosen" });
   return faults;
 }

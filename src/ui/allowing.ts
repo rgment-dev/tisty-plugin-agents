@@ -26,6 +26,13 @@ export const uncomparedSaid = ({ rights, words }: Now): string[] =>
     ? shut(rights.choose, rights.see, rights.unasked.see, words)
     : [words.t("agentCompareDenied")];
 
+/** What to allow for the card to tell how much it is used, unless the person is still to be asked for it. */
+export const figuresDenied = ({ read, rights, words }: Now): string | null =>
+  read.figuresDenied && !rights.unasked.figures ? words.t("agentFiguresDenied") : null;
+
+const isUsed = ({ kind, here }: AgentDoc): boolean =>
+  kind === "hook" || (kind === "skill" && here !== "other-computer");
+
 const seesWith = ({ read: { doc }, rights: { unasked } }: Now): Used | null => {
   if (unasked.review && (isReviewed(doc) || doc.places.some(touched))) return "reviews.read";
   return unasked.settle && isSettledApart(doc) ? "agents.resolve" : null;
@@ -37,6 +44,7 @@ export function allowing({ act }: With) {
   const see = button("action", () => needs && act.allow(needs));
   const copies = button("action", () => act.allow("history.read"));
   const hooks = button("action", () => act.allow("agents.hooks"));
+  const figures = button("action", () => act.allow("activity.read"));
   const buttons = made("div", { className: "actions" });
   const without = made("p", { className: "about" });
   const one = made("div");
@@ -47,6 +55,9 @@ export function allowing({ act }: With) {
     const all = [
       rights.unasked.hooks && read.doc.kind === "hook"
         ? hooks.draw({ label: words.t("agentAllowHooks"), disabled: busy })
+        : null,
+      rights.unasked.figures && isUsed(read.doc)
+        ? figures.draw({ label: words.t("agentAllowFigures"), disabled: busy })
         : null,
       needs ? see.draw({ label: words.t("agentAllowSee"), disabled: busy }) : null,
       lacksCopies && rights.unasked.copies

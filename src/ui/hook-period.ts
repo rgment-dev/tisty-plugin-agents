@@ -1,10 +1,10 @@
-import type { MeterPeriod } from "tisty-api";
 import { isPlacing, made, place, say } from "../../sdk/draw.ts";
+import type { Period } from "../core/hook-figures.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { With } from "./actions.ts";
 import { glyph } from "./icons.ts";
 
-const PERIODS: readonly (readonly [MeterPeriod, Word])[] = [
+const PERIODS: readonly (readonly [Period, Word])[] = [
   ["change", "hookCountChange"],
   ["week", "hookCountWeek"],
   ["month", "hookCountMonth"],
@@ -14,7 +14,7 @@ const APART = 4;
 interface Counting {
   /** From when it counts, as the line of figures says it. */
   readonly since: string;
-  readonly period: MeterPeriod;
+  readonly period: Period;
   readonly isMarked: boolean;
   readonly mayMark: boolean;
   readonly busy: boolean;
@@ -46,7 +46,7 @@ export function hookPeriod(tools: With) {
     ...option("menuitemradio", choosing(() => act.countFrom(period))),
   }));
   let isMarked = false;
-  const mark = option("menuitem", choosing(() => void act.markMeter(!isMarked)));
+  const mark = option("menuitem", choosing(() => void act.markCalls(!isMarked)));
   const apart = made("div", { role: "separator" });
   const menu = made("div", { className: "periods", role: "menu" });
   const one = made("span", { className: "counts-since" }, opener);

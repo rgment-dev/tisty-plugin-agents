@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  activity,
   asked,
   becomes,
   card,
@@ -8,7 +9,6 @@ import {
   factOf,
   hookDoc,
   hookLook,
-  meter,
   offered,
   says,
   sent,
@@ -17,11 +17,6 @@ import {
 
 const shown = hookDoc();
 const ubuntu = { id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true };
-const metered = (over: Parameters<typeof meter>[0] = {}) => ({
-  hooks: [meter(over)],
-  skills: [],
-  countsSkills: true,
-});
 
 describe("a hook", () => {
   it("leaves when it runs to Tisty, and registers it", async (t) => {
@@ -228,7 +223,7 @@ describe("a hook", () => {
 
   it("shows its score and opens the details", async (t) => {
     const hooked = hookLook({ state: "registered" });
-    const { frame, press } = await card(t, { shown, hooked, meters: metered() });
+    const { frame, press } = await card(t, { shown, hooked, activity: activity() });
     await says(frame, "4 of 5");
     assert.ok(!(await text(frame)).includes("Reliability"));
     await press("Details");
@@ -237,19 +232,4 @@ describe("a hook", () => {
     await press("Hide details");
     await becomes(async () => (await text(frame)).includes("Reliability"), false);
   });
-
-  for (const [name, said] of [
-    ["gemini-cli", "Gemini CLI"],
-    ["copilot@work", "GitHub Copilot CLI · copilot@work"],
-  ] as const)
-    it(`names ${name} in its score as ${said}`, async (t) => {
-      const hooked = hookLook({ state: "registered" });
-      const { score } = meter();
-      assert.ok(score);
-      const part = { kind: "fits", grade: 2, why: "unasked", name, advice: null } as const;
-      const meters = metered({ score: { ...score, parts: [part] } });
-      const { frame, press } = await card(t, { shown, hooked, meters });
-      await press("Details");
-      await says(frame, `${said} calls it without your yes.`);
-    });
 });

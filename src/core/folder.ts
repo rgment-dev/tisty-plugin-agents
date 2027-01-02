@@ -5,7 +5,6 @@ import type {
   AgentKind,
   AgentPlace,
   AgentRow,
-  AgentsMeters,
   AgentsState,
   AgentWhom,
   DocCard,
@@ -19,7 +18,6 @@ import type {
 import type { Mirrored } from "./mirrors.ts";
 import { touched } from "./places.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
-import { meterFor } from "./skill-use.ts";
 import type { Trigger } from "./trigger.ts";
 
 export type FoundHook = Extract<HookListed, { kind: "found" }>;
@@ -61,7 +59,8 @@ export interface FolderRead {
   readonly short: readonly SkillShort[];
   /** Who has a folder of skills of its own, and gets none of the ones for all until the person says so. */
   readonly unasked: readonly SkillReader[];
-  readonly meters: AgentsMeters | null;
+  /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
+  readonly idle: readonly AgentRow[];
   readonly hookAgents: readonly HookAgent[];
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
@@ -277,18 +276,18 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
     .sort((one, two) => rank(one) - rank(two) || one.name.localeCompare(two.name));
 }
 
-/** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
-export function idleSkills(
-  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders" | "meters">,
+/** The skills only for this computer, each by the file that heads it. */
+export function ownSkills(
+  read: Pick<FolderRead, "state" | "rows" | "docs" | "folders">,
 ): readonly AgentRow[] {
-  const { rows, meters } = read;
-  if (!meters?.countsSkills) return [];
+  const { rows } = read;
   const here = heldHere(read);
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
-  return rows.filter((row) => {
-    if (row.kind !== "skill" || row.everyone || !here.has(row.id)) return false;
-    if (!heads(row, skills.get(row.id) ?? "")) return false;
-    const meter = meterFor(meters.skills, skills.get(row.id) ?? "");
-    return meter?.uses === 0 && meter.unseenIn.length === 0;
-  });
+  return rows.filter(
+    (row) =>
+      row.kind === "skill" &&
+      !row.everyone &&
+      here.has(row.id) &&
+      heads(row, skills.get(row.id) ?? ""),
+  );
 }
