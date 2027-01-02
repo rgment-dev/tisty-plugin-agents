@@ -53,6 +53,15 @@ describe("the assistants that are paused", () => {
     assert.deepEqual(off({ ...card("claude-main", []), ends: [end] }), ["claude"]);
   });
 
+  it("go on while one of their folders is given, though another is not", () => {
+    const end = (state: string, place: string) => ({ state, to: { place, ...(state !== "unplaced" && { file: "a" }) }, rivals: [] }) as unknown as Told["ends"][number];
+    const of = { doc: "x" } as Told["of"];
+    const skills = (state: string) => ({ ...card("dsh-skills", []), of, ends: [end(state, "agents")] });
+    const main = { ...card("dsh-main", []), of, ends: [end("unplaced", "dsh")] };
+    assert.deepEqual(off(main, skills("in-step")), []);
+    assert.deepEqual(off(main, skills("unplaced")), ["dsh"]);
+  });
+
   it("are those whose folder was given, and the one several read names none", () => {
     assert.deepEqual([...keepersIn(["claude", "agents", "antigravity-own", "antigravity", "other"])], ["claude", "antigravity"]);
   });
