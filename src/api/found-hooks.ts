@@ -17,7 +17,7 @@ import {
 import { HOOK_FILES, suggestedTo } from "../core/hook-links.ts";
 import { type HookRun, runsIn } from "../core/hook-runs.ts";
 import { agentsHeld } from "./docs.ts";
-import { holdsSecret, readWhole } from "./files.ts";
+import { filesUnder, holdsSecret, readWhole } from "./files.ts";
 import { create, type Founded } from "./founding.ts";
 import { onWindows } from "./hooks.ts";
 import { placesGiven } from "./places.ts";
@@ -31,7 +31,7 @@ const orNone = <T>(why: unknown, none: T): T => {
 };
 
 const copilotFiles = async (place: string): Promise<readonly string[]> => {
-  const { items } = await call("files.list", { of: { place, file: "hooks" }, endings: ["json"], deep: false });
+  const items = await filesUnder({ of: { place, file: "hooks" }, endings: ["json"], deep: false });
   return items.flatMap(({ of }) => of.file ?? []).sort();
 };
 
@@ -62,8 +62,7 @@ async function isCloned({ place, file }: Required<ScriptFile>): Promise<boolean>
 /** Reads a script whole, or tells why it cannot be a hook. */
 async function lookAt({ place, file }: ScriptFile): Promise<Looked> {
   try {
-    const { items } = await call("files.list", { of: { place, ...(file !== undefined && { file }) } });
-    const [card] = items;
+    const [card] = await filesUnder({ of: { place, ...(file !== undefined && { file }) } });
     if (!card) return "missing";
     if (card.bytes > LARGEST_BYTES) return "too-big";
     const text = textOf(await readWhole(card.of.file === undefined ? { place } : { place, file: card.of.file }));
