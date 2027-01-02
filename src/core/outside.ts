@@ -24,9 +24,10 @@ export function versionsOf(
   comparedOf: (path: string) => Compared | null,
 ): readonly Version[] {
   const all = changed.map((one) => ({ one, found: comparedOf(one.path) }));
+  // What waits for nothing is not compared, so it keeps none of the others waiting.
+  const isKnown = all.every(({ one, found }) => found || !one.waits);
   const together = new Map<string, Version>();
   for (const { one, found } of all) {
-    const isKnown = all.every((each) => each.found);
     const key = isKnown && found ? alike(one, found) : one.state;
     const known = together.get(key);
     const files = [...(known?.files ?? []), one];

@@ -66,6 +66,11 @@ describe("the files that changed, grouped by what changed in them", () => {
     );
   });
 
+  it("tells what was found though another file waits for nothing, and so is never compared", () => {
+    const all = versions([at("a"), at("b", { waits: undefined })], { b: null });
+    assert.deepEqual(all.map((one) => one.found), [compared(), null]);
+  });
+
   it("makes one of the deleted ones, whatever was compared", () => {
     const places = [at("a", { state: gone }), at("b", { state: gone })];
     const all = versions(places);

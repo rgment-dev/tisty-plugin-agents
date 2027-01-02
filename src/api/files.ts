@@ -72,7 +72,11 @@ export function filesOfAssistants(): Files {
     async offered({ places, rows, kept }, has, kinds) {
       if (!has("files.read")) return [];
       const seen = spotsIn(places, kinds).map(async (spot) => ({ spot, files: await filesOf(spot) }));
-      return offeredIn(await Promise.all(seen), rows, kept);
+      const all = await Promise.allSettled(seen);
+      const read = all.flatMap((one) => (one.status === "fulfilled" ? [one.value] : []));
+      const [failed] = all.flatMap((one) => (one.status === "rejected" ? [one.reason] : []));
+      if (read.length === 0 && failed) throw failed;
+      return offeredIn(read, rows, kept);
     },
   };
 }

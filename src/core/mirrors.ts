@@ -172,8 +172,9 @@ export const holding = (docs: readonly string[], pauses: readonly Pause[]): read
 
 export const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
 
-/** Whether what goes to that assistant is neither paused nor left with nowhere to go. */
-export const goesOn = (agent: string, { pauses, unplaced }: Mirrored): boolean =>
-  !pauses?.some((one) => isPart(agent, one)) && !unplaced.some((one) => isIn(agent, one));
+/** Whether what goes to that assistant is not paused, and some of it has a folder to go to. */
+export const goesOn = (agent: string, { pauses, unplaced, files }: Mirrored): boolean =>
+  !pauses?.some((one) => isPart(agent, one)) &&
+  (!unplaced.some((one) => isIn(agent, one)) || files.some((one) => isIn(agent, one)));
 
 export const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === null;

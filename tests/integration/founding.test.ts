@@ -256,10 +256,10 @@ describe("whom a skill is for", () => {
 
   it("asks nothing when another has its name, or it has more files than go at once, and says so", async (t) => {
     const twin = skillRow("tidy", { id: "twin", level: "claude" });
-    const many = Array.from({ length: 50 }, (_, at) => skillRow("tidy", { id: `m${at}`, name: `tidy/${at}.md` }));
+    const many = Array.from({ length: 200 }, (_, at) => skillRow("tidy", { id: `m${at}`, name: `tidy/${at}.md` }));
     for (const [more, said] of [
       [[twin], "There is already a skill named tidy here."],
-      [many, "The skill tidy has more than 50 files"],
+      [many, "The skill tidy has more than 200 files"],
     ] as const) {
       const { mine, frame } = await open(t, { "docs.list": listed(...rows, ...more) });
       assert.deepEqual(asked(mine), []);

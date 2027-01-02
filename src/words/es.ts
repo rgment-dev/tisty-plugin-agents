@@ -467,7 +467,7 @@ export const es: Words = {
   agentHookFoundSecret: "Su script parece tener una credencial, así que Tisty no lo copia.",
   agentHookFoundNameBad: "El nombre de su archivo no sirve como nombre de hook: solo minúsculas, dígitos, puntos, guiones y guiones bajos.",
   agentSkillTaken: "Ya hay una skill llamada {{name}} aquí.",
-  agentSkillTooMany: "La skill {{name}} tiene más de 50 archivos, y Tisty no puede cambiar de una vez para quién son todos.",
+  agentSkillTooMany: "La skill {{name}} tiene más de 200 archivos, y Tisty no puede cambiar de una vez para quién son todos.",
   agentRuleEmpty: "Esta regla está vacía: no hay nada que copiar.",
   agentRuleThere: "La regla de {{name}} ya tiene este texto.",
   agentRuleOutside: "{{name}} ya tiene un archivo de reglas fuera de Tisty. Tráelo con «Traer otro archivo» y vuelve a copiar la regla.",

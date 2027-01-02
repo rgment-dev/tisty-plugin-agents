@@ -187,7 +187,7 @@ export interface Moved {
 }
 
 /** As many documents as Tisty changes at once. */
-export const MOST_MOVED = 50;
+export const MOST_MOVED = 200;
 
 /** A skill goes whole or not at all, and that one has more files than Tisty changes at once. */
 export class TooMany extends Error {}

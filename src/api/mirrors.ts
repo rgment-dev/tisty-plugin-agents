@@ -99,14 +99,17 @@ export async function applyHere(
   doc: string,
   skill: readonly string[] | null,
   kept: Mirrored,
+  wholeOf: (rival: string) => readonly string[],
 ): Promise<{ readonly answer: Answer }> {
-  const waits = new Set((skill ?? [doc]).flatMap((one) => unagreedIn(one, kept.files)?.waits ?? []));
+  const docs = skill ?? [doc];
+  const waits = new Set(docs.flatMap((one) => unagreedIn(one, kept.files)?.waits ?? []));
   for (const one of waits) {
     const { answer } = await openWaiting(one);
     if (answer !== "done") return { answer };
   }
   if (waits.size > 0) return DONE;
-  for (const rival of rivalsOf(doc, kept.files)) await pauseDoc(rival, true);
+  const rivals = new Set(docs.flatMap((one) => rivalsOf(one, kept.files)).flatMap(wholeOf));
+  for (const rival of rivals) if (!docs.includes(rival)) await pauseDoc(rival, true);
   await (skill ? letGoOn(skill, kept) : pauseDoc(doc, false));
   return DONE;
 }

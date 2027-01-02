@@ -73,7 +73,7 @@ export function setHere(
   kept: Mirrored,
 ): Promise<{ readonly answer: Answer }> {
   const skill = kind === "skill" ? wholeSkill(id, rows) : null;
-  return (here ? applyHere : takeOutHere)(id, skill, kept);
+  return here ? applyHere(id, skill, kept, (rival) => wholeSkill(rival, rows)) : takeOutHere(id, skill, kept);
 }
 
 /** Puts back the line Gemini reads that file through. */
