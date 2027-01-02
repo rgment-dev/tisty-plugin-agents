@@ -1,5 +1,4 @@
 import type {
-  AgentPlace,
   AgentWaits,
   AgentWhom,
   Answer,
@@ -13,16 +12,15 @@ import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } 
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
 import { copyRule, type Known, moveSkill, setHeader } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
-import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
+import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { openProposal, openWaiting } from "./api/reviews.ts";
+import { differenceOf, openProposal, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, isReviewed, type Plan, rightsOf } from "./core/card.ts";
-import type { FileCopy } from "./core/copies.ts";
 import { latest } from "./core/latest.ts";
-import type { Mirrored } from "./core/mirrors.ts";
+import { fileAt, type Mirrored, type Waits } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
-import { type Side, waitsAt } from "./core/settling.ts";
+import type { Side } from "./core/settling.ts";
 import { folderOf, headOf } from "./core/skill-head.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
@@ -32,7 +30,6 @@ import { wordsIn } from "./words/index.ts";
 
 const TALLEST = 2400;
 const PLAN = "plan";
-const LACKS_PLACE: readonly string[] = ["unapproved", "denied"];
 const PERIOD: MeterPeriod = "change";
 
 interface Page {
@@ -58,16 +55,6 @@ const said = (why: unknown): string => {
   return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
-const hidesSecret = (why: unknown): boolean =>
-  why instanceof Refused &&
-  why.data !== undefined &&
-  "cause" in why.data &&
-  why.data.cause === "secret";
-const unreadSaid = (why: unknown): string =>
-  hidesSecret(why) ? words().t("whySecret") : said(why);
-const outsideSaid = (why: unknown): string =>
-  hidesSecret(why) ? words().t("whySecretOutside") : said(why);
-
 function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
   return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
@@ -83,14 +70,14 @@ async function tried(id: string, needs: string | null, distro?: string): Promise
   }
 }
 
-async function compare(id: string, { path, state }: AgentPlace): Promise<Compared> {
-  const nothing: Compared = { lines: [], cut: false, whole: null, unseen: null };
+async function compare(id: string, waits: Waits): Promise<Compared> {
+  const nothing = { lines: [], cut: false, endings: false, veiled: 0 };
+  // Its window is of the first file that waits, which may be another.
+  if (!waits.isSure) return { ...nothing, unseen: words().t("agentOneByOne") };
   try {
-    if (state.kind === "unproven") return { ...nothing, whole: await agents.fileOf(id, path) };
-    const { items, more } = await agents.diffOf(id, path);
-    return { ...nothing, lines: items, cut: more };
+    return { ...(await differenceOf(id, waits)), unseen: null };
   } catch (why) {
-    return { ...nothing, unseen: outsideSaid(why) };
+    return { ...nothing, unseen: said(why) };
   }
 }
 
@@ -161,13 +148,14 @@ export async function start(into: HTMLElement): Promise<void> {
   const lookFurther = async () => {
     const read = now();
     if (!read?.card || !page.told) return;
-    const { doc } = read.card;
-    const differ = rightsOf(page.told, allows).see ? doc.places.filter(touched) : [];
+    const { doc, waits } = read.card;
+    const differ = rightsOf(page.told, allows).see ? doc.places.filter((one) => touched(one) && waits.has(one.path)) : [];
     compares.keep(differ.map(({ path }) => path));
     for (const place of differ) {
       const { path, state, changedAt } = place;
-      const since = JSON.stringify([state, page.turn, changedAt, doc.print]);
-      void compares.want(path, since, read.id, place);
+      const its = waits.get(path);
+      const since = JSON.stringify([state, page.turn, changedAt, doc.print, its]);
+      if (its) void compares.want(path, since, read.id, its);
     }
     if (!page.to) return plans.keep([]);
     const about = [folderOf(doc), page.to, whomOf(doc.level)] as const;
@@ -251,8 +239,8 @@ interface Drawing {
 }
 
 function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retry, choose }: Drawing): Actions {
-  const refuse = (why: unknown, refusedSaid = said) => {
-    page.refused = why instanceof NotGiven ? null : refusedSaid(why);
+  const refuse = (why: unknown) => {
+    page.refused = why instanceof NotGiven ? null : said(why);
     draw();
   };
   // What was refused before says nothing of what they ask now.
@@ -264,10 +252,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     return doing;
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
-  const ask = async <T extends { readonly answer: Answer }>(
-    question: Promise<T>,
-    refusedSaid = said,
-  ): Promise<T | null> => {
+  const ask = async <T extends { readonly answer: Answer }>(question: Promise<T>): Promise<T | null> => {
     page.refused = null;
     page.busy = true;
     draw();
@@ -277,47 +262,32 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       showTree();
       return answered.answer === "done" ? answered : null;
     } catch (why) {
-      refuse(why, refusedSaid);
+      refuse(why);
       return null;
     } finally {
       page.busy = false;
       draw();
     }
   };
-  const done = async (question: Promise<{ readonly answer: Answer }>, refusedSaid = said) =>
-    (await ask(question, refusedSaid)) !== null;
-  const waitsIn = (path: string) => {
-    const { doc, kept } = page.read?.card ?? {};
-    const at = doc?.places.find((one) => one.path === path);
-    return at && kept && allows.has("reviews.read") ? waitsAt(at, id, kept.files) : null;
+  const done = async (question: Promise<{ readonly answer: Answer }>) => (await ask(question)) !== null;
+  const settle = async (path: string, side: Side) => {
+    const waits = page.read?.card?.waits.get(path);
+    if (!waits) throw new Error("it no longer waits");
+    return openWaiting(side, waits);
   };
-  const keepSide = (path: string, side: Side) => {
-    const waits = waitsIn(path);
-    return waits ? openWaiting(side, waits) : agents.keep(id, path, side);
-  };
-  // Tisty asks for each file, and a yes makes room for the next question only when it comes at once.
-  const overwriteAll = async ([first, ...rest]: readonly [string, ...string[]], back: string[]) => {
-    const waits = waitsIn(first);
-    if (waits) return openWaiting("tisty", waits);
-    let answered = await agents.keep(id, first, "tisty");
-    if (answered.answer === "done") back.push(first);
-    for (const path of rest) {
-      if (answered.answer !== "done") break;
-      try {
-        answered = await heard(agents.keep(id, path, "tisty"));
-      } catch (why) {
-        await reread();
-        throw why;
-      }
-      if (answered.answer === "done") back.push(path);
-    }
-    return answered;
+  const placeOf = (path: string) => page.read?.card?.doc.places.find((one) => one.path === path);
+  const isLeft = (path: string) => placeOf(path)?.theirs?.kept === true;
+  const leave = async (path: string, isLeftNow: boolean) => {
+    const at = placeOf(path);
+    const file = at && fileAt(at, id, page.read?.card?.kept?.files ?? []);
+    if (!file) throw new Error("no mirror keeps it");
+    return leaveToThem(id, file.place, isLeftNow);
   };
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {
       return await afresh(reading);
     } catch (why) {
-      refuse(why, unreadSaid);
+      refuse(why);
       return null;
     }
   };
@@ -356,21 +326,6 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       throw why;
     }
   };
-  const copyAt = (path: string, copy: number) => page.read?.card?.copies.get(path)?.get(copy);
-  // Tisty asks for the one that fits the file, and only it knows which.
-  const mayGoBack = () => ["history.restore", "mirror.out", "mirror.obeyed"].every(allows.has);
-  const goBack = async (path: string, one: FileCopy) => {
-    const { was } = one;
-    if (was === null) return goBackTo(one);
-    if (!mayGoBack()) return agents.putBack(id, path, was);
-    try {
-      return await goBackTo(one);
-    } catch (why) {
-      // Nobody gave that place to be written yet, and the call of before asks about the file alone.
-      if (why instanceof Refused && LACKS_PLACE.includes(why.why)) return agents.putBack(id, path, was);
-      throw why;
-    }
-  };
   const known = (): Known => ({ has: allows.has, rows: page.read?.card?.rows });
   const headTrouble = () => {
     const { doc, body } = page.read?.card ?? {};
@@ -385,16 +340,9 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     allow: (what) => void ask(allows.using(what, async () => ({ answer: "done" }))),
     retry: () => void retry(),
     addLead: () => done(allows.using("agents.write", () => agents.addLead())),
-    bringIn: (path) => done(keepSide(path, "file"), outsideSaid),
-    async overwrite(paths) {
-      const back: string[] = [];
-      await ask(overwriteAll(paths, back));
-      return back;
-    },
-    putBack(path, copy) {
-      const one = copyAt(path, copy);
-      return done(one ? goBack(path, one) : agents.putBack(id, path, copy));
-    },
+    bringIn: (path) => done(settle(path, "file")),
+    overwrite: (path) => done(settle(path, "tisty")),
+    putBack: (of) => done(allows.using("history.restore", () => goBackTo(of))),
     copyRule: (to) => done(allows.using("agents.write", () => copyRule(id, to, page.read?.card?.copiesInto?.get(to)))),
     moveSkill: (to) => done(allows.using("agents.write", () => moveSkill(id, to, known()))),
     applyHere: () => done(allows.using("agents.write", () => setHere(true))),
@@ -406,8 +354,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       const print = printOf(what);
       return print === null ? Promise.resolve(false) : done(agents.resolveChange(id, what, print, leaning));
     },
-    keepTheirs: (path) => done(keepSide(path, "theirs")),
-    writeTisty: (path) => done(keepSide(path, "tisty")),
+    keepTheirs: (path) => done(leave(path, true)),
+    writeTisty: (path) => done(isLeft(path) ? leave(path, false) : settle(path, "tisty")),
     setHeader: (header) => done(allows.using("agents.write", () => setHeader(id, docPrint(), header, headTrouble(), allows.has))),
     setTrigger: (trigger) => done(allows.using("agents.write", () => agents.setTrigger(id, docPrint(), trigger))),
     setSync: (on, agent) => done(allows.using("agents.write", () => turned(on, agent))),
@@ -424,10 +372,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
       question.then((one) => one.answer === "done" && ended(one)).catch(() => undefined);
       void ask(question);
     },
-    fileOf(path, copy) {
-      const one = copy === undefined ? undefined : copyAt(path, copy);
-      return shown(one ? wordsOfCopy(one) : agents.fileOf(id, path, copy));
-    },
+    copyOf: (of) => shown(wordsOfCopy(of)),
     async hookIn(distro) {
       try {
         return await afresh(agents.hookOf(id, distro.id));

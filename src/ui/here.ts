@@ -68,7 +68,7 @@ export function hereNote({ act }: With) {
     const all = [
       mayTake ? take.draw({ label: thisOne, disabled: busy }) : null,
       mayLeave ? leave.draw({ label: other, disabled: busy }) : null,
-      here === "apart" && rights.choose
+      here === "apart" && rights.settle
         ? settle.draw({ label: t("agentSettle"), disabled: busy })
         : null,
     ];

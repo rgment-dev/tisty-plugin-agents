@@ -6,7 +6,7 @@ import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
 import { faultsOf, skillOf } from "../../src/core/skill-head.ts";
 import { meterFor } from "../../src/core/skill-use.ts";
-import { copiesNamed, formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
+import { copiesSaid, formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
 import { standsSaid, toolsNamed, triedSaid, warningsOf } from "../../src/ui/saying/hooks.ts";
 import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
@@ -186,14 +186,13 @@ describe("figures and refusals in words", () => {
   });
 
   it("says that they are copies where no label does", () => {
-    const kept = { copy: 1, bytes: 9, pinned: false, savedAt: null };
+    const kept = { of: { place: "claude", file: "CLAUDE.md" }, at: "", bytes: 9, by: null, name: null, first: false };
     const es = wordsIn("es");
-    assert.equal(copiesNamed(place({ copies: [] }), es), "sin copias");
-    assert.equal(copiesNamed(place({ copies: [kept] }), es), "1 copia");
-    assert.equal(
-      copiesNamed(place({ copies: [kept, { ...kept, copy: 2, pinned: true, savedAt: null }] }), es),
-      "2 copias, con el original",
-    );
+    const said = (copies: Parameters<typeof copiesSaid>[0], isAllowed = true) => copiesSaid(copies, isAllowed, false, es);
+    assert.equal(said([]), "sin copias");
+    assert.equal(said([kept]), "1 copia");
+    assert.equal(said([kept, { ...kept, first: true }]), "2 copias, con el original");
+    assert.notEqual(said(null), said(null, false));
   });
 
   it("stamps today by the hour and another day with its date", () => {

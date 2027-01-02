@@ -1,5 +1,4 @@
 import { each, made, place, say } from "../../sdk/draw.ts";
-import type { Folding } from "./folding.ts";
 import { glyph } from "./icons.ts";
 import { compared, type Sides } from "./lines.ts";
 import { button, line, readOnly } from "./parts.ts";
@@ -8,17 +7,6 @@ interface Choice {
   readonly label: string;
   readonly disabled: boolean;
   press(): void;
-}
-
-/** What opens the file as it is, over the lines of a comparison that does not reach its end. */
-interface Whole {
-  readonly see: string;
-  readonly back: string;
-  /** What names its words: once it is another, what was open no longer is. */
-  readonly print: string;
-  readonly inFile: string;
-  /** Null once it has told the person why it could not be read. */
-  read(): Promise<string | null>;
 }
 
 /** Something else the change does or brings, between what it is and its lines. */
@@ -40,7 +28,6 @@ export interface Change {
   readonly lead: string;
   readonly asides: readonly Aside[];
   readonly sides: Sides | null;
-  readonly whole: Whole | null;
   /** What else happens with a yes, right over the buttons. */
   readonly reaches: readonly string[];
   readonly approve: Choice | null;
@@ -93,18 +80,7 @@ function asideDrawn(one: Aside): HTMLElement {
   );
 }
 
-function changeDrawn(folding: Folding) {
-  let whole: Whole | null = null;
-  const isOpen = () => whole !== null && fold.open?.print === whole.print;
-  const turn = async () => {
-    if (!whole) return;
-    if (isOpen()) return fold.close();
-    const { print } = whole;
-    const text = await whole.read();
-    if (text !== null) fold.show({ print, text });
-  };
-  const see = button("link", () => void turn());
-  const fold = folding<{ readonly print: string; readonly text: string }>(see.one);
+function changeDrawn() {
   const files = made("div", { className: "files" });
   const warned = said("amber");
   const lead = made("p");
@@ -115,11 +91,6 @@ function changeDrawn(folding: Folding) {
   const buttons = made("div", { className: "actions" });
   const one = made("div", { className: "change" });
   return (now: Change): HTMLElement => {
-    whole = now.whole;
-    if (fold.open && !isOpen()) fold.drop();
-    const open = isOpen() && whole ? { lines: fold.open?.text ?? "", inFile: whole.inFile } : null;
-    const sides = open ?? now.sides;
-    const label = open ? now.whole?.back : now.whole?.see;
     const choices = [approve(now.approve), discard(now.discard)];
     readOnly(
       files,
@@ -133,8 +104,7 @@ function changeDrawn(folding: Folding) {
       warned(now.warnings),
       now.lead ? lead : null,
       now.asides.length > 0 ? asides : null,
-      sides && lines(sides),
-      label ? see.draw({ label, expanded: open !== null }) : null,
+      now.sides && lines(now.sides),
       reached(now.reaches),
       choices.some((each) => each) ? buttons : null,
     ]);
@@ -143,16 +113,13 @@ function changeDrawn(folding: Folding) {
 }
 
 /** The box of what waits for a yes or a no, as Tisty draws a proposal. It asks nothing: it is told all it says and does. */
-export function notice(folding: Folding) {
+export function notice() {
   const words = made("span");
   const at = made("time");
   const title = made("p", { className: "about" }, glyph("pencil", 14), words, at);
   const warned = said("amber");
   const lead = made("p");
-  const changes = each(
-    ({ key }: Change) => key,
-    () => changeDrawn(folding),
-  );
+  const changes = each(({ key }: Change) => key, changeDrawn);
   const one = made("section", { className: "notice" });
   return (now: Told): HTMLElement => {
     say(words, now.title);

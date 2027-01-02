@@ -1,4 +1,4 @@
-import type { AgentDoc, AgentHere as Here, AgentPlace as Place } from "tisty-api";
+import type { AgentDoc, AgentHere as Here, AgentPlace as Place, VersionCard } from "tisty-api";
 import { addressOf } from "../../core/front.ts";
 import type { Speech, Word } from "../../words/index.ts";
 import { weigh } from "../../words/weigh.ts";
@@ -77,21 +77,21 @@ function standsOf(doc: AgentDoc, { t, fill }: Speech): string {
 export const syncsOf = (doc: AgentDoc, words: Speech): string =>
   doc.proposal ? words.fill("agentFileSyncsProposal", standsOf(doc, words)) : standsOf(doc, words);
 
-const withOriginal = (said: string, { copies }: Place, { fill }: Speech): string =>
-  copies.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
+const WHOLE = { none: "agentFileNone", many: "agentBackups", shut: "agentBackupsShut", unread: "agentBackupsUnread" } as const;
+const AMONG = { none: "agentNoCopies", many: "agentCopies", shut: "agentCopiesShut", unread: "agentCopiesUnread" } as const;
 
-/** How many copies are kept of a file, beside a label that says so. */
-export function copiesSaid(file: Place, words: Speech): string {
-  const many = file.copies.length;
-  if (many === 0) return words.t("agentFileNone");
-  return withOriginal(words.perCount("agentBackups", many), file, words);
-}
-
-/** The same with no label, among other facts of the file. */
-export function copiesNamed(file: Place, words: Speech): string {
-  const many = file.copies.length;
-  if (many === 0) return words.t("agentNoCopies");
-  return withOriginal(words.perCount("agentCopies", many), file, words);
+/** How many copies are kept of a file, beside a label that says so or, with none, among other facts of the file. */
+export function copiesSaid(
+  copies: readonly VersionCard[] | null,
+  isAllowed: boolean,
+  isLabelled: boolean,
+  { t, fill, perCount }: Speech,
+): string {
+  const said = isLabelled ? WHOLE : AMONG;
+  if (!copies) return t(isAllowed ? said.unread : said.shut);
+  if (copies.length === 0) return t(said.none);
+  const many = perCount(said.many, copies.length);
+  return copies.some(({ first }) => first) ? fill("agentCopiesWithOriginal", many) : many;
 }
 
 export function noteOf(doc: AgentDoc, place: Place, { t, fill }: Speech): string | null {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentDoc, AgentPlace } from "tisty-api";
+import type { AgentPlace } from "tisty-api";
 import type { Compared, Rights } from "../../src/core/card.ts";
 import { choicesOf, type Version, versionsOf } from "../../src/core/outside.ts";
 import { reachOf } from "../../src/core/places.ts";
@@ -9,7 +9,8 @@ import { changed, doc, outside, place } from "../samples.ts";
 const compared = (over: Partial<Compared> = {}): Compared => ({
   lines: changed,
   cut: false,
-  whole: null,
+  endings: false,
+  veiled: 0,
   unseen: null,
   ...over,
 });
@@ -20,10 +21,11 @@ const gone = { kind: "outside", mine: true, gone: true } as const;
 const versions = (
   places: readonly AgentPlace[],
   found: Readonly<Record<string, Compared | null>> = {},
-  over: Partial<AgentDoc> = {},
 ) =>
-  versionsOf(doc({ places: [...places], ...over }), places, (path) =>
-    path in found ? (found[path] ?? null) : compared(),
+  versionsOf(
+    places,
+    (path) => (path in found ? (found[path] ?? null) : compared()),
+    (path) => ({ review: path, isSure: true }),
   );
 const pathsOf = (all: readonly Version[]) => all.map((one) => one.places.map(({ path }) => path));
 
@@ -36,6 +38,7 @@ describe("the files that changed, grouped by what changed in them", () => {
     assert.deepEqual(all[0]?.found, compared());
     assert.equal(all[0]?.barred, null);
     assert.equal(all[0]?.isGone, false);
+    assert.equal(all[0]?.waits?.review, "a");
   });
 
   for (const [how, places, found] of [
@@ -43,6 +46,7 @@ describe("the files that changed, grouped by what changed in them", () => {
     ["their states differ", [at("a"), at("b", { state: { kind: "both" } })], {}],
     ["one holds more documents", [at("a"), at("b", { shared: 2 })], {}],
     ["their lines are cut", two, { a: compared({ cut: true }), b: compared({ cut: true }) }],
+    ["a password is covered", two, { a: compared({ veiled: 1 }), b: compared({ veiled: 1 }) }],
     [
       "they could not be compared",
       two,
@@ -65,19 +69,9 @@ describe("the files that changed, grouped by what changed in them", () => {
     );
   });
 
-  it("groups what has nothing to be compared with by all it says", () => {
-    const places = ["a", "b"].map((path) => at(path, { state: { kind: "unproven" } }));
-    const said = (one: string, two: string) => ({
-      a: compared({ lines: [], whole: one }),
-      b: compared({ lines: [], whole: two }),
-    });
-    assert.deepEqual(pathsOf(versions(places, said("x", "x"))), [["a", "b"]]);
-    assert.deepEqual(pathsOf(versions(places, said("x", "y"))), [["a"], ["b"]]);
-  });
-
   it("makes one of the deleted ones, whatever was compared", () => {
     const places = [at("a", { state: gone }), at("b", { state: gone })];
-    const all = versions(places, { b: compared({ lines: [] }) });
+    const all = versions(places);
     assert.deepEqual(pathsOf(all), [["a", "b"]]);
     assert.equal(all[0]?.isGone, true);
     assert.equal(all[0]?.barred, "gone");
@@ -85,21 +79,17 @@ describe("the files that changed, grouped by what changed in them", () => {
 });
 
 describe("why a change cannot come into its document", () => {
-  const one = (over: Partial<AgentPlace>, found = compared(), of: Partial<AgentDoc> = {}) =>
-    versions([at("a", over)], { a: found }, of)[0]?.barred;
-  const long = compared({ cut: true });
+  const one = (over: Partial<AgentPlace>, found = compared()) => versions([at("a", over)], { a: found })[0]?.barred;
 
   it("is told of each way a file may stand", () => {
     assert.equal(one({ state: gone }), "gone");
-    assert.equal(one({ state: { kind: "unproven" } }), "unproven");
+    assert.equal(one({ state: { kind: "unproven" } }), null);
     assert.equal(one({ state: { kind: "both" }, shared: 2 }), "together");
     assert.equal(one({ state: { kind: "both" }, shared: 1 }), null);
     assert.equal(one({ state: { kind: "outside", mine: false, gone: false } }), "together");
     assert.equal(one({ shared: 2 }), null);
-    assert.equal(one({}, compared({ lines: [], unseen: "no" })), "unseen");
-    assert.equal(one({}, long, { level: "global" }), "long");
-    assert.equal(one({}, long, { level: "claude" }), null);
-    assert.equal(versions([at("a"), at("b")], { a: long }, { level: "claude" })[0]?.barred, "long");
+    assert.equal(one({}, compared({ lines: [], unseen: "no" })), null);
+    assert.equal(one({}, compared({ cut: true })), null);
   });
 });
 
@@ -113,14 +103,19 @@ describe("what may be pressed on a change", () => {
     review: true,
     decide: true,
     copy: true,
-          isLocked: false,
-          open: true,
-    unasked: { see: false, review: false, hooks: false },
+    copies: true,
+    goBack: true,
+    settle: true,
+    seesSettling: true,
+    isLocked: false,
+    open: true,
+    unasked: { see: false, copies: false, review: false, settle: false, hooks: false },
   };
-  const version = (barred: Version["barred"]): Version => ({
+  const version = (barred: Version["barred"], waits = true): Version => ({
     places: [at("a")],
     found: null,
     barred,
+    waits: waits ? { review: "a", isSure: true } : null,
     isGone: false,
   });
 
@@ -128,13 +123,17 @@ describe("what may be pressed on a change", () => {
     ["a change that may come in", null, "rule", true, true, true],
     ["one that may not", "together", "rule", true, false, true],
     ["a memory", null, "memory", true, true, false],
-    ["a memory that may not", "unseen", "memory", true, false, false],
+    ["a memory that may not", "together", "memory", true, false, false],
     ["who may not choose", null, "rule", false, false, false],
   ] as const)
     it(`is told for ${how}`, () => {
       const said = choicesOf(version(barred), doc({ kind }), { ...rights, choose });
       assert.deepEqual(said, { approves, discards });
     });
+
+  it("is nothing where Tisty has no window for it", () => {
+    assert.deepEqual(choicesOf(version(null, false), doc(), rights), { approves: false, discards: false });
+  });
 });
 
 describe("the other copies an approved change reaches", () => {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { MirrorEnd, MirrorState } from "tisty-api";
-import { keptIn, type Told } from "../../src/core/mirrors.ts";
-import { leaningFor, waitsAt } from "../../src/core/settling.ts";
+import { keptIn, type Told, waitsAt } from "../../src/core/mirrors.ts";
+import { leaningFor } from "../../src/core/settling.ts";
 import { place } from "../samples.ts";
 
 const end = (at: string, state: MirrorState): MirrorEnd => ({
@@ -45,12 +45,13 @@ describe("what the mirrors leave to the person in a place of a document", () => 
     assert.equal(two && leaningFor("file", two), undefined);
   });
 
-  it("is marked with the side they pressed, or with none to leave the file to its assistant", () => {
+  it("is of a deleted file only when no other waits", () => {
+    assert.deepEqual(waits(card("o-1", end("claude", "missing"))), { review: "o-1", isSure: true });
+    assert.equal(waits(card("o-1", end("claude", "missing"), end("codex", "waiting"))), null);
+  });
+
+  it("is marked with the side they pressed", () => {
     const sure = { review: "o-1", isSure: true };
-    assert.deepEqual((["file", "tisty", "theirs"] as const).map((side) => leaningFor(side, sure)), [
-      "take",
-      "leave",
-      undefined,
-    ]);
+    assert.deepEqual((["file", "tisty"] as const).map((side) => leaningFor(side, sure)), ["take", "leave"]);
   });
 });

@@ -28,8 +28,8 @@ const later = () => {
   const answer = () => new Promise<AgentDoc>((done) => waiting.push(done));
   return { waiting, answer };
 };
-const opened = async (t: Parameters<typeof tisty>[0], get: () => Promise<AgentDoc>) => {
-  const mine = await tisty(t, { answers: { ...answersOf(worldOf()), "agents.get": get } });
+const opened = async (t: Parameters<typeof tisty>[0], get: () => Promise<AgentDoc>, shown = doc()) => {
+  const mine = await tisty(t, { answers: { ...answersOf(worldOf({ shown })), "agents.get": get } });
   const frame = await opens(mine, "card.html");
   await roomy(frame);
   return { mine, frame };
@@ -64,17 +64,18 @@ describe("the card as time goes by", () => {
 
   it("tells its height once read, again when it changes, and never more than 2400", async (t) => {
     const { waiting, answer } = later();
-    const { mine, frame } = await opened(t, answer);
+    const places = [
+      place({ copies: copiesOf(3) }),
+      place({ path: "{home}/b.md", copies: copiesOf(MANY) }),
+    ];
+    const shown = doc({ places });
+    const { mine, frame } = await opened(t, answer, shown);
     const heights = () => sent(mine, "card.resize");
     await eventually(() => waiting.length === 1, "it is asked");
     await mine.ask(frame, "look.changed", lookIn("en"));
     await quiet(mine);
     assert.deepEqual(heights(), []);
-    const places = [
-      place({ copies: copiesOf(3) }),
-      place({ path: "{home}/b.md", copies: copiesOf(MANY) }),
-    ];
-    waiting[0]?.(doc({ places }));
+    waiting[0]?.(shown);
     await eventually(() => heights().length === 1, "it says its height");
     const first = await heightOf(frame);
     assert.deepEqual(heights(), [{ height: first }]);

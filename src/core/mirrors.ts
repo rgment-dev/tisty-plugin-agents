@@ -38,11 +38,19 @@ export interface Mirrored {
 
 export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [] };
 
+/** A file as every call takes it. */
+export interface FileAt {
+  readonly place: string;
+  readonly file: string;
+}
+
 const LEFT_TO_THEM: readonly MirrorState[] = ["waiting", "changed-outside", "changed-both", "blank"];
 
 const waitsIn = ({ review, ends }: Told, state: MirrorState): { readonly waits?: Waits } => {
-  if (review === null || !LEFT_TO_THEM.includes(state)) return {};
-  return { waits: { review, isSure: ends.filter((one) => LEFT_TO_THEM.includes(one.state)).length === 1 } };
+  const asking = ends.filter((one) => LEFT_TO_THEM.includes(one.state)).length;
+  // A file deleted outside is asked about only when nothing else of the document is.
+  const isAsked = asking > 0 ? LEFT_TO_THEM.includes(state) : state === "missing";
+  return review !== null && isAsked ? { waits: { review, isSure: asking <= 1 } } : {};
 };
 
 export function keptIn(cards: readonly Told[]): Mirrored {
@@ -105,6 +113,37 @@ export const partsOf = (agent: string): readonly Part[] => [
 export const isIn = (agent: string, { mirror, place }: Omit<Pause, "doc">): boolean =>
   partsOf(agent).some((one) => one.place === place && (one.mirror ?? mirror) === mirror);
 
+// Two of its folders hold the same skills under the same assistant.
+const ENDS_IN: Readonly<Record<string, string>> = {
+  "antigravity-skills": "config",
+  "antigravity-own": "antigravity",
+};
+
+const holds = ({ agent, path }: AgentPlace, { mirror, place, file }: MirroredFile): boolean => {
+  if (!isIn(agent, { mirror, place }) || !path.endsWith(`/${file}`)) return false;
+  const root = path.slice(0, -file.length - 1);
+  return !(place in ENDS_IN) || root.endsWith(`/${ENDS_IN[place]}`);
+};
+
+/** The file a place of the document is, as the mirrors name it, or null unless it can only be one. */
+export function fileAt(at: AgentPlace, doc: string, files: readonly MirroredFile[]): FileAt | null {
+  const all = new Map(
+    files
+      .filter((one) => one.doc === doc && holds(at, one))
+      .map(({ place, file }) => [`${place}/${file}`, { place, file }]),
+  );
+  const [only] = all.values();
+  return all.size === 1 ? only : null;
+}
+
+/** What the mirrors leave for the person to decide in that place of the document, or null when they leave nothing. */
+export function waitsAt(at: AgentPlace, doc: string, files: readonly MirroredFile[]): Waits | null {
+  const thing = fileAt(at, doc, files);
+  if (!thing) return null;
+  const its = files.filter((one) => one.doc === doc && one.place === thing.place && one.file === thing.file);
+  return its.find(({ waits }) => waits)?.waits ?? null;
+}
+
 const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
 
 // What Tisty says is off with no pause may only have been let go on a moment before, unless it has nowhere to go.
@@ -142,9 +181,14 @@ export function docPausedIn(id: string, doc: AgentDoc, kept: Mirrored): AgentDoc
     return one.state.kind === "off" && goesOn(one.agent, kept) ? { ...one, state: { kind: "pending" } } : one;
   };
   const its = pauses.filter((one) => one.doc === id);
+  const leftAs = (one: AgentPlace): AgentPlace => {
+    if (!one.theirs) return one;
+    const place = fileAt(one, id, kept.files)?.place;
+    return { ...one, theirs: { ...one.theirs, kept: place !== undefined && its.some((pause) => pause.place === place) } };
+  };
   const isStill = its.some((one) => one.place === null);
   const changed = isStill ? STANDS[doc.here] : its.length === 0 && GOES_ON[doc.here];
   // A skill is still taken out with today's call, which leaves no pause.
   const here = (doc.kind !== "skill" && changed) || doc.here;
-  return { ...doc, folderOff: isAllOff, here, places: doc.places.map(stood) };
+  return { ...doc, folderOff: isAllOff, here, places: doc.places.map((one) => leftAs(stood(one))) };
 }

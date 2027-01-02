@@ -30,7 +30,8 @@ const OPENS: Readonly<Record<string, string>> = {
   "reviews.list": "reviews.read",
   "agents.setHere": "agents.write",
   "agents.getHook": "agents.hooks",
-  "agents.getDiff": "agents.resolve",
+  "history.list": "history.read",
+  "agents.getChanges": "agents.resolve",
   "agents.openImport": "agents.import",
   "ui.open": "ui.open",
   "ui.copy": "ui.copy",
@@ -139,36 +140,49 @@ describe("a permission nobody asked for yet", () => {
     });
   }
 
-  const differs = () => skillDoc({ here: "applied", places: [outside()] });
+  const SEE = "See what changes";
+  const COPIES = "See the copies";
+  const copies = [{ copy: 1, bytes: 10, pinned: false, savedAt: null }];
+  const differs = () => skillDoc({ here: "applied", places: [outside({ copies })] });
+  const lets = (yes: boolean) => ({ ...how(yes), without: ["reviews.read", "history.read"] });
 
-  it("to compare is asked for before anything is shown to choose", async (t) => {
-    const { mine, frame, press } = await card(t, { shown: differs() }, how(true));
-    assert.deepEqual(called(mine, "agents.getDiff"), []);
-    assert.equal(await offered(frame, "Approve the change"), false);
-    assert.ok(!(await text(frame)).includes("Agents has no permission"));
-    await press("See changes and copies");
-    assert.deepEqual(questions(mine), ["agents.getDiff"]);
-    assert.equal(called(mine, "agents.getDiff").length, 1);
-    assert.equal(await offered(frame, "See changes and copies"), false);
+  it("to compare is asked for by what shows it, and can be chosen without it", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: differs() }, lets(true));
+    assert.deepEqual(called(mine, "history.compare"), []);
+    assert.equal(await offered(frame, "Approve the change"), true);
+    assert.ok(!(await text(frame)).includes("Agents has no permission to compare"));
+    await press(SEE);
+    assert.deepEqual(questions(mine), ["reviews.list"]);
+    assert.equal(called(mine, "history.compare").length, 1);
+    assert.equal(await offered(frame, SEE), false);
+  });
+
+  it("to see the copies is asked for by what shows them", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: differs() }, lets(true));
+    assert.deepEqual(called(mine, "history.list"), []);
+    await press(COPIES);
+    assert.deepEqual(questions(mine), ["history.list"]);
+    assert.equal(called(mine, "history.list").length, 1);
+    assert.equal(await offered(frame, COPIES), false);
   });
 
   it("to compare says where to give it once they said no", async (t) => {
-    const { mine, frame, press } = await card(t, { shown: differs() }, how(false));
-    await press("See changes and copies");
+    const { mine, frame, press } = await card(t, { shown: differs() }, lets(false));
+    await press(SEE);
     assert.deepEqual(asked(mine), []);
     assert.ok((await text(frame)).includes("Agents has no permission"));
-    assert.equal(await offered(frame, "See changes and copies"), false);
+    assert.equal(await offered(frame, SEE), false);
   });
 
   it("to see what is proposed is asked for before it can be chosen", async (t) => {
     const { mine, frame, press } = await card(t, { shown: skillDoc({ proposal: proposed() }) }, how(true));
     assert.deepEqual(called(mine, "reviews.list"), []);
     assert.equal(await offered(frame, "Approve the change"), false);
-    await press("See changes and copies");
+    await press(SEE);
     assert.deepEqual(questions(mine), ["reviews.list"]);
     assert.equal(called(mine, "reviews.list").length, 1);
     assert.equal(await offered(frame, "Approve the change"), true);
-    assert.equal(await offered(frame, "See changes and copies"), false);
+    assert.equal(await offered(frame, SEE), false);
   });
 
   it("is asked for to settle what an assistant asks to make, which then goes on", async (t) => {

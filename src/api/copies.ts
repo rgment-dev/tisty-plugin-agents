@@ -1,35 +1,34 @@
 import type { AgentDoc, Answer, Thing } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import { type FileCopies, type FileCopy, fileAt, withCopies } from "../core/copies.ts";
-import type { Mirrored } from "../core/mirrors.ts";
+import type { FileCopies } from "../core/copies.ts";
+import { fileAt, type Mirrored } from "../core/mirrors.ts";
 import { pages } from "./docs.ts";
 
 const versionsOf = async (of: Thing) =>
   (await pages((after) => call("history.list", { of, ...after }))).flatMap(({ items }) => items);
 
-/** The document with the copies of each file its mirrors keep. A file they tell nothing of stays as it was. */
+/** The copies of each file the mirrors keep of the document. Without what the mirrors keep, or the permission, none could be read. */
 export async function copiesOf(
   id: string,
-  doc: AgentDoc,
-  { files }: Mirrored,
-): Promise<{ readonly doc: AgentDoc; readonly copies: FileCopies }> {
-  const read = await Promise.all(
-    doc.places.map(async (at) => {
-      const file = fileAt(at, id, files);
-      const told = file ? await versionsOf(file).catch(() => []) : [];
-      return withCopies(at, told);
+  { places }: AgentDoc,
+  kept: Mirrored | null,
+  isAllowed: boolean,
+): Promise<FileCopies> {
+  const all = await Promise.all(
+    places.map(async (at) => {
+      if (!kept) return [[at.path, null] as const];
+      const file = fileAt(at, id, kept.files);
+      if (!file) return [];
+      return [[at.path, isAllowed ? await versionsOf(file).catch(() => null) : null] as const];
     }),
   );
-  return {
-    doc: { ...doc, places: read.map(({ at }) => at) },
-    copies: new Map(read.map(({ at, copies }) => [at.path, copies])),
-  };
+  return new Map(all.flat());
 }
 
-export const copyText = async ({ of }: FileCopy): Promise<string> =>
+export const copyText = async (of: Thing): Promise<string> =>
   (await pages((after) => call("history.get", { of, ...after }))).map(({ text }) => text).join("");
 
-export async function goBackTo({ of }: FileCopy): Promise<{ readonly answer: Answer }> {
+export async function goBackTo(of: Thing): Promise<{ readonly answer: Answer }> {
   const { answer } = await call("history.restore", { of });
   return { answer: answer === "done" ? "done" : "declined" };
 }

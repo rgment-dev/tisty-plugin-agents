@@ -54,7 +54,7 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
     ["Put the line back"],
   ],
   ["agents.copyRule", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
-  ["agents.keep", editedOutside, ["Discard"]],
+  ["reviews.open", editedOutside, ["Discard"]],
   [
     "agents.moveSkill",
     () => ({ shown: skillDoc({ level: "shared" }) }),
@@ -128,9 +128,9 @@ describe("what Tisty refuses on the card", () => {
 
   it("says why there is nothing to compare when the difference is denied", async (t) => {
     const { mine, frame } = await card(t, editedOutside(), {
-      answers: { "agents.getDiff": no },
+      answers: { "history.compare": no },
     });
-    await refused(mine, "agents.getDiff");
+    await refused(mine, "history.compare");
     await says(frame, DENIED);
   });
 
@@ -139,11 +139,11 @@ describe("what Tisty refuses on the card", () => {
     const { mine, frame, press } = await card(
       t,
       { shown: doc({ places: [place({ copies })] }) },
-      { answers: { "agents.getCopy": no } },
+      { answers: { "history.get": no } },
     );
     await press("See");
     await frame.locator("li").getByRole("button", { name: "See", exact: true }).click();
-    await refused(mine, "agents.getCopy");
+    await refused(mine, "history.get");
     await alerted(frame);
     assert.equal(await count(frame, "li pre"), 0);
   });
@@ -247,11 +247,12 @@ describe("what was refused before", () => {
 
   it("is no longer said once a kept copy is read", async (t) => {
     const copies = [{ copy: 1, bytes: 1, pinned: false, savedAt: null }];
-    const read = () => ({ body: { text: "the whole file", cut: false } });
+    const of = { place: "claude", file: "CLAUDE.md", version: "1" };
+    const read = () => ({ of, text: "the whole file", print: "p", veiled: 0, next: null });
     const { frame, press } = await card(
       t,
       { shown: doc({ places: [place({ copies })] }) },
-      { answers: { "agents.getCopy": onceNo(read) } },
+      { answers: { "history.get": onceNo(read) } },
     );
     await press("See");
     const see = frame.locator("li").getByRole("button", { name: "See", exact: true });

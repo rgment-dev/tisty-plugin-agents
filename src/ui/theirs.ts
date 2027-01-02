@@ -14,7 +14,7 @@ export function theirs({ act }: With) {
   const write = button("action", () => void act.writeTisty(path), "pencil");
   const buttons = made("div", { className: "actions" });
   const one = made("div", { className: "warning" }, said, at);
-  return (now: AgentPlace, { rights, busy, words }: Now): HTMLElement => {
+  return (now: AgentPlace, { read, rights, busy, words }: Now): HTMLElement => {
     const { fill, t } = words;
     const isKept = now.theirs?.kept === true;
     path = now.path;
@@ -22,7 +22,7 @@ export function theirs({ act }: With) {
     say(unit, fileSaid(now.theirs?.unit ?? ""));
     place(buttons, [
       isKept ? null : keep.draw({ label: fill("agentTheirsKeep", now.name), disabled: busy }),
-      write.draw({ label: t("agentTheirsWrite"), disabled: busy }),
+      isKept || read.waits.has(path) ? write.draw({ label: t("agentTheirsWrite"), disabled: busy }) : null,
     ]);
     place(one, [said, at, rights.choose ? buttons : null]);
     return one;

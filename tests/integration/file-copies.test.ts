@@ -4,11 +4,10 @@ import type { TestContext } from "node:test";
 import type { MirrorCard, MirrorEnd, VersionCard } from "tisty-api";
 import type { Told } from "../../src/core/mirrors.ts";
 import { type Answers, refuses } from "../../sdk/simulated.mjs";
-import { becomes, called, DOC, doc, place, sent } from "../agents.ts";
+import { called, DOC, doc, factOf, offered, place, sent } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 
 const FILE = { place: "claude", file: "CLAUDE.md" };
-const PATH = "{home}/.claude/CLAUDE.md";
 const FIRST = "2026-06-01T09:05:00Z";
 const LATER = { ...FILE, version: "7" };
 const versions: VersionCard[] = [
@@ -35,13 +34,12 @@ const mirror = {
   review: null,
   ends: [end],
 } as Told as MirrorCard;
-const old = [{ copy: 1, bytes: 10, pinned: true, savedAt: FIRST }];
 const settled = (answer: "done" | "declined") => ({ answer, things: [], print: null, review: null });
 
-const shown = (t: TestContext, over: Answers = {}, without: readonly string[] = []) =>
+const shown = (t: TestContext, over: Answers = {}) =>
   answered(
     t,
-    { shown: doc({ places: [place({ copies: old })] }) },
+    { shown: doc({ places: [place()] }) },
     {
       "mirror.list": { items: [mirror], next: null },
       "history.list": { items: versions, next: null },
@@ -55,7 +53,6 @@ const shown = (t: TestContext, over: Answers = {}, without: readonly string[] = 
       "history.restore": settled("done"),
       ...over,
     },
-    { without },
   );
 const rows = async ({ frame, press }: Awaited<ReturnType<typeof shown>>) => {
   await press("See");
@@ -81,8 +78,6 @@ describe("the copies of a file the mirrors keep", () => {
     assert.deepEqual(sent(one.mine, "history.get"), [{ of: LATER }, { of: LATER, after: "more" }]);
     await one.press("Put back in the file");
     assert.deepEqual(sent(one.mine, "history.restore"), [{ of: LATER }]);
-    assert.deepEqual(called(one.mine, "agents.keep"), []);
-    assert.deepEqual(called(one.mine, "agents.getCopy"), []);
   });
 
   it("say why when one is neither read nor put back", async (t) => {
@@ -95,23 +90,7 @@ describe("the copies of a file the mirrors keep", () => {
     await alerted(one.frame);
   });
 
-  for (const [what, over, without, times] of [
-    ["one of the two writes is not given", {}, ["mirror.obeyed"], 0],
-    ["nobody gave that place to be written", { "history.restore": refuses("unapproved") }, [], 1],
-  ] as const)
-    it(`go back with the call of before when ${what}`, async (t) => {
-      const one = await shown(t, over, without);
-      await rows(one);
-      const back = one.frame.locator("li").last().getByRole("button", { name: "Put back in the file" });
-      await back.click();
-      await becomes(() => sent(one.mine, "agents.keep"), [
-        { id: DOC, path: PATH, keep: "copy", copy: 1 },
-      ]);
-      assert.equal(called(one.mine, "history.restore").length, times);
-      assert.equal(await one.frame.locator("[role=alert]").count(), 0);
-    });
-
-  it("close when their number goes to another copy", async (t) => {
+  it("stay open on the one that was read when a newer one comes above it", async (t) => {
     let items = versions;
     const one = await shown(t, { "history.list": () => ({ items, next: null }) });
     await rows(one);
@@ -121,21 +100,18 @@ describe("the copies of a file the mirrors keep", () => {
     items = [{ ...versions[0], of: { ...FILE, version: "8" }, at: "2026-06-03T09:05:00Z" }, versions[0]];
     await one.tell();
     await one.frame.locator("li", { hasText: "Jun 3" }).waitFor();
-    assert.equal(await one.frame.locator("li pre").count(), 0);
+    assert.equal(await one.frame.locator("li").nth(1).locator("pre").count(), 1);
+    assert.equal(await one.frame.locator("li pre").count(), 1);
   });
 
-  for (const [what, over, without] of [
-    ["are not given", { "history.list": no }, []],
-    ["are of no file it knows", { "history.list": refuses("unfit") }, []],
-    ["are none yet", { "history.list": { items: [], next: null } }, []],
-    ["may not be asked for", {}, ["history.read"]],
-    ["are kept by no mirror", { "mirror.list": { items: [], next: null } }, []],
+  for (const [what, over, says] of [
+    ["they are not given", { "history.list": no }, "could not be read"],
+    ["no mirror keeps the file", { "mirror.list": { items: [], next: null } }, "none"],
+    ["the mirrors cannot be told", { "mirror.list": refuses("behind") }, "could not be read"],
   ] as const)
-    it(`are the ones of before when they ${what}`, async (t) => {
-      const one = await shown(t, over, without);
-      const all = await rows(one);
-      assert.equal(all.length, 1);
-      await one.press("Put back in the file");
-      assert.deepEqual(sent(one.mine, "agents.keep"), [{ id: DOC, path: PATH, keep: "copy", copy: 1 }]);
+    it(`are not made up when ${what}`, async (t) => {
+      const { frame } = await shown(t, over);
+      assert.match((await factOf(frame, "File copies")) ?? "", new RegExp(says, "i"));
+      assert.equal(await offered(frame, "See"), false);
     });
 });

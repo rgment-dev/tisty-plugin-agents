@@ -1,4 +1,4 @@
-import type { AgentDoc, AgentPlace, AgentWhom } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentWhom, VersionCard } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
@@ -14,7 +14,7 @@ import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
 import { pill, stateOf } from "./pill.ts";
-import { copiesNamed, copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
 import { triggerSaid } from "./saying/hooks.ts";
 import { fileSaid } from "./saying/places.ts";
 import { costSaid, unseenSaid, usesSaid } from "./saying/skills.ts";
@@ -37,18 +37,21 @@ function small(icon: Icon, onclick: (one: HTMLButtonElement) => void) {
 function seen(path: string, tools: With) {
   const see = button("link", () => (fold.open ? fold.close() : fold.show(true)));
   const fold = tools.fold<true>(see.one);
-  const copies = sometimes<[AgentPlace, Now], HTMLElement>(() => {
-    const draw = keptCopies(path, tools);
+  const copies = sometimes<[readonly VersionCard[], Now], HTMLElement>(() => {
+    const draw = keptCopies(tools);
     return ([kept, now]) => draw(kept, now);
   });
-  return (kept: AgentPlace, now: Now) => {
-    const { rights, words } = now;
-    const isOffered = kept.copies.length > 0 && rights.see;
+  return (isLabelled: boolean, now: Now) => {
+    const { read, rights, words } = now;
+    const found = read.copies.get(path);
+    const kept = found === undefined ? [] : found;
+    const isOffered = kept !== null && kept.length > 0;
     return {
+      said: copiesSaid(kept, rights.copies, isLabelled, words),
       see: isOffered
         ? see.draw({ label: words.t("agentSee"), expanded: fold.open !== null })
         : null,
-      copies: copies(fold.open && [kept, now]),
+      copies: copies(fold.open && kept && [kept, now]),
     };
   };
 }
@@ -74,7 +77,7 @@ function folder({ path }: AgentPlace, tools: With) {
   return (now: AgentPlace, all: Now): HTMLElement => {
     const { read, rights, words } = all;
     const { doc } = read;
-    const kept = copies(now, all);
+    const kept = copies(false, all);
     say(at, fileSaid(now.folder || path));
     place(head, [
       at,
@@ -86,7 +89,7 @@ function folder({ path }: AgentPlace, tools: With) {
     const facts = [
       now.readers.length > 1 && words.t("agentTogether"),
       sizeOf(doc, now, words)?.value,
-      copiesNamed(now, words),
+      kept.said,
     ];
     say(said, facts.filter(Boolean).join(" · ") + (kept.see ? " · " : ""));
     place(told, [said, kept.see]);
@@ -120,13 +123,13 @@ function file({ path }: AgentPlace, tools: With) {
     const named = (alone: Word, one: Word) => (isOnly ? words.t(alone) : words.fill(one, now.name));
     const about = noteOf(doc, now, words);
     const weight = sizeOf(doc, now, words);
-    const kept = copies(now, all);
+    const kept = copies(true, all);
     say(atLabel, named("agentFileAt", "agentFileAtFor"));
     place(row, [at, rights.copy ? copyPath(words.t("agentCopyPath")) : null]);
     say(note, about ?? "");
     place(where, [row, about ? note : null]);
     say(copiesLabel, named("agentFileBackups", "agentFileBackupsFor"));
-    say(said, copiesSaid(now, words) + (kept.see ? " · " : ""));
+    say(said, kept.said + (kept.see ? " · " : ""));
     place(many, [said, kept.see]);
     say(listLabel, words.t("agentFileBackups"));
     place(list, [kept.copies]);

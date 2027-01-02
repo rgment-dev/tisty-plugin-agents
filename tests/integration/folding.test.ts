@@ -2,9 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentDoc } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
-import { en } from "../../src/words/en.ts";
-import { es } from "../../src/words/es.ts";
-import { fr } from "../../src/words/fr.ts";
 import {
   becomes,
   button,
@@ -25,6 +22,7 @@ import {
   skillDoc,
   text,
 } from "../agents.ts";
+import { runsOf } from "../mirrored.ts";
 
 const edited = () => ({ shown: doc({ places: [outside()] }), lines: changed });
 const has = async (frame: Parameters<typeof text>[0], part: string) =>
@@ -116,7 +114,7 @@ describe("Escape and closing", () => {
     let failing = true;
     const missing = refuses("missing");
     const answers = {
-      "agents.getDiff": () => (failing ? missing() : { items: [...changed], more: false }),
+      "history.compare": () => (failing ? missing() : runsOf(changed)),
     };
     const { frame, tell } = await card(t, edited(), { answers });
     await saying(frame, "It is not here, or this plugin may not see it.");
@@ -138,61 +136,6 @@ describe("Escape and closing", () => {
     await press("Register", 1);
     await becomes(looks, 2);
   });
-
-  it("says a file may hold a secret, and not that a permission lacks", async (t) => {
-    const { frame, tell } = await card(
-      t,
-      { shown: doc({ places: [outside()] }) },
-      { answers: { "agents.getDiff": refuses("unfit", { cause: "secret" }) } },
-    );
-    await saying(frame, "Tisty does not let this plugin do that.");
-    await tell();
-    await says(frame, "may hold a secret");
-    assert.equal(await has(frame, "permission"), false);
-  });
-
-  for (const [language, words, why] of [
-    ["en", en, "Tisty does not bring it in. Take the secret out of that file"],
-    ["es", es, "ni Tisty lo trae. Quita el secreto de ese archivo"],
-    ["fr", fr, "Tisty ne l'importe pas. Retire le secret de ce fichier"],
-  ] as const) {
-    const secret = refuses("unfit", { cause: "secret" });
-    const times = async (frame: Parameters<typeof text>[0]) =>
-      (await text(frame)).split(why).length - 1;
-
-    it(`says why a file with a secret cannot be approved, in ${language}`, async (t) => {
-      const { frame } = await card(t, edited(), {
-        language,
-        answers: { "agents.getDiff": secret },
-      });
-      await becomes(() => times(frame), 1);
-      assert.equal(await offered(frame, words.agentApproveChange), false);
-      assert.equal(await offered(frame, words.agentDiscardChange), true);
-    });
-
-    it(`says why a file with a secret does not come in, in ${language}`, async (t) => {
-      const { frame, press } = await card(t, edited(), {
-        language,
-        answers: { "agents.keep": secret },
-      });
-      assert.equal(await times(frame), 0);
-      await press(words.agentApproveChange);
-      await becomes(() => times(frame), 1);
-    });
-  }
-
-  for (const cause of ["change", "link", null])
-    it(`speaks of no secret when the cause is ${cause}`, async (t) => {
-      const { frame, tell } = await card(
-        t,
-        { shown: doc({ places: [outside()] }) },
-        { answers: { "agents.getDiff": refuses("unfit", { cause }) } },
-      );
-      await saying(frame, "That does not fit here.");
-      await tell();
-      await says(frame, "That does not fit here.");
-      assert.equal(await has(frame, "may hold a secret"), false);
-    });
 
   it("forgets a failed read once another succeeds", async (t) => {
     let failing = true;

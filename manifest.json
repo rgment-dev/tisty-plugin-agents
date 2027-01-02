@@ -54,7 +54,7 @@
       "id": "reviews.read",
       "required": false,
       "root": "agents",
-      "why": "Show what an assistant proposes to a rule or a skill, and open the window where you decide on that or on what it asks to make."
+      "why": "Show what an assistant proposes to a rule or a skill and what changed in its files, and open the window where you decide on that or on what it asks to make."
     },
     {
       "id": "history.read",

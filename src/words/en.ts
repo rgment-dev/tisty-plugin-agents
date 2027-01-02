@@ -253,6 +253,8 @@ export const en = {
   agentComposedOne: "together with one other document",
   agentBackups_one: "1 on this computer",
   agentBackups_other: "{{count}} on this computer",
+  agentBackupsShut: "No permission to see them",
+  agentBackupsUnread: "They could not be read",
   agentCopiesWithOriginal: "{{name}}, with the original",
   agentCopyStays: "never expires",
   agentCopyNumber: "copy #{{name}}",
@@ -280,26 +282,25 @@ export const en = {
   agentMemoryStays:
     "Its agent writes this memory and Tisty never changes its file, so it can't be discarded from here.",
   agentLinesChange: "What changes:",
-  agentLinesNow: "What it says now:",
   agentBarredGone:
     "There is no text left to approve. If you meant to delete it, leave it so: Tisty does not write it again without your click.",
-  agentBarredUnproven:
-    "Which documents it came from was not noted, so it can't be compared or approved.",
   agentBarredTogether:
     "This file holds several documents and Tisty can't tell which one the change belongs to, so it can't be approved. Discarding it writes the whole file again.",
-  agentBarredLong:
-    "It is too long to show every line, so it can't be approved from here. Look at it with See the whole file.",
-  agentSeeWhole: "See the whole file",
-  agentSeeChange: "Back to what changes",
-  agentDiscardHalted:
-    "Back to what Tisty has: {{name}}. Still waiting for you: {{other}}.",
   agentOnlyEndings: "The lines say the same: only the line endings change.",
+  agentOnlyVeiled:
+    "The lines shown say the same: what changes may be a password or a key, which Tisty does not show.",
+  agentOneByOne:
+    "Tisty shows the files that wait one at a time, so this one is compared in its window.",
   agentChoiceShut:
     "This document is locked or in the archive. Unlock it or bring it back to approve or discard.",
-  agentAllowSee: "See changes and copies",
+  agentAllowSee: "See what changes",
+  agentAllowCopies: "See the copies",
   agentAllowHooks: "See where it runs",
   agentChoiceDenied:
     "Agents has no permission to compare files or to decide. Give it in Settings › Plugins.",
+  agentCompareDenied: "Agents has no permission to compare files. Give it in Settings › Plugins.",
+  agentCopiesDenied:
+    "Agents has no permission to show the copies kept of its files. Give it in Settings › Plugins.",
   agentApproveAlso:
     "When you approve it, Tisty writes it to these too: {{name}}. What they hold now is kept as a copy.",
   agentApproveWaits: "{{name}} also changed outside: it stays as it is until you choose.",
@@ -404,9 +405,6 @@ export const en = {
   agentOriginalScript:
     "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   agentCopyFirst: "the original, before Tisty",
-  whySecret: "It may hold a secret, so it is not shown here.",
-  whySecretOutside:
-    "It may hold a secret, so it is not shown here and Tisty does not bring it in. Take the secret out of that file and try again.",
   agentDiffCut: "Only the first 2,000 lines are compared.",
   retry: "Try again",
   agentHookUnread: "How this hook stands could not be read.",
@@ -585,6 +583,8 @@ export const en = {
   agentDraftApprove: "Approve",
   agentDraftsUnread: "What your agents ask to create could not be read.",
   agentNoCopies: "no copies",
+  agentCopiesShut: "no permission to see the copies",
+  agentCopiesUnread: "the copies could not be read",
   agentCopies_one: "1 copy",
   agentCopies_other: "{{count}} copies",
 };

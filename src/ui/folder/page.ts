@@ -4,7 +4,6 @@ import { type Asks, IDLE, idleSkills, shelvesOf, stageOf } from "../../core/fold
 import type { FolderActions, FolderNow } from "./actions.ts";
 import { type Drawn, foundHooks, newHook, newSkill } from "./dialogs.ts";
 import { focusIn } from "../focus.ts";
-import { type Folding, folding } from "../folding.ts";
 import { glyph } from "../icons.ts";
 import { button, linked, unread } from "../parts.ts";
 import { shelves } from "./shelves.ts";
@@ -135,14 +134,14 @@ function windowOf(tools: Tools) {
   };
 }
 
-function body(tools: Tools, fold: Folding) {
+function body(tools: Tools) {
   const [head, first, sync, unused] = [
     heading(tools),
     firstTime(tools),
     syncing(tools),
     idle(tools),
   ];
-  const [awaits, held] = [waits(tools, fold), shelves(tools)];
+  const [awaits, held] = [waits(tools), shelves(tools)];
   const trouble = made("p", { className: "trouble", role: "alert" });
   const one = made("main");
   return (now: FolderNow): HTMLElement => {
@@ -169,9 +168,8 @@ export interface FolderShown extends Omit<FolderNow, "read"> {
 export function openFolder(into: Element, act: FolderActions): (shown: FolderShown) => void {
   let last: FolderShown | null = null;
   const redraw = () => last && draw(last);
-  const fold = folding(redraw);
   const tools: Tools = { act, redraw };
-  const show = body(tools, fold);
+  const show = body(tools);
   const asked = windowOf(tools);
   const failed = unread("unread", act.retry);
   const focus = focusIn(into);

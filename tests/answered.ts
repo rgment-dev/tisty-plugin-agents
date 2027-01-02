@@ -90,7 +90,6 @@ export const answered = (
         "reviews.open": () => ({ ...done(), things: [] }),
         "history.compare": RUNS,
         "agents.setHeader": done,
-        "agents.keep": done,
         "agents.setSync": done,
         "agents.runSync": done,
         "card.setEditing": null,

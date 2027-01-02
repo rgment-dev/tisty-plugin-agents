@@ -7,6 +7,7 @@ import type {
   ReviewCard,
   ReviewLeaning,
 } from "tisty-api";
+import type { Compared } from "../core/card.ts";
 import type { Waits } from "../core/mirrors.ts";
 import { leaningFor, type Side } from "../core/settling.ts";
 import { linesOf } from "../core/compared.ts";
@@ -67,6 +68,17 @@ export const openDraft = async (
   leaning: AgentLeaning,
 ): Promise<Decided> =>
   openReview(read.find(isOf(draft)) ?? (await reviewsNew()).find(isOf(draft)), leaning);
+
+/** How a file the mirrors left waiting differs from what the document says. */
+export async function differenceOf(doc: string, { review }: Waits): Promise<Omit<Compared, "unseen">> {
+  const all = await pages((after) => call("history.compare", { was: { doc }, now: { review }, ...after }));
+  return {
+    lines: linesOf(all.flatMap(({ items }) => items)),
+    cut: all.some(({ cut }) => cut) || all.at(-1)?.next != null,
+    endings: all.some(({ endings }) => endings),
+    veiled: all.reduce((sum, { veiled }) => sum + veiled, 0),
+  };
+}
 
 /** Opens the window where the person decides on a file the mirrors left waiting. What they chose is not told either. */
 export async function openWaiting(side: Side, waits: Waits): Promise<{ readonly answer: Answer }> {

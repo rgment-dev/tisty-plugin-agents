@@ -257,6 +257,8 @@ export const fr: Words = {
   agentComposedOne: "avec un autre document",
   agentBackups_one: "{{count}} sur cet ordinateur",
   agentBackups_other: "{{count}} sur cet ordinateur",
+  agentBackupsShut: "Pas d'autorisation pour les voir",
+  agentBackupsUnread: "Elles n'ont pas pu être lues",
   agentCopiesWithOriginal: "{{name}}, avec l'original",
   agentCopyStays: "n'expire jamais",
   agentCopyNumber: "copie n° {{name}}",
@@ -284,26 +286,26 @@ export const fr: Words = {
   agentMemoryStays:
     "C'est son agent qui écrit cette mémoire et Tisty ne change jamais son fichier : elle ne peut pas être écartée d'ici.",
   agentLinesChange: "Ce qui change :",
-  agentLinesNow: "Ce qu'il dit maintenant :",
   agentBarredGone:
     "Il ne reste aucun texte à approuver. Si tu voulais le supprimer, laisse-le ainsi : Tisty ne le réécrit pas sans ton clic.",
-  agentBarredUnproven:
-    "Les documents dont il venait n'ont pas été notés : il ne peut être ni comparé ni approuvé.",
   agentBarredTogether:
     "Ce fichier réunit plusieurs documents et Tisty ne sait pas duquel vient le changement : il ne peut pas être approuvé. L'écarter réécrit tout le fichier.",
-  agentBarredLong:
-    "Il est trop long pour montrer chaque ligne : il ne peut pas être approuvé d'ici. Regarde-le avec Voir tout le fichier.",
-  agentSeeWhole: "Voir tout le fichier",
-  agentSeeChange: "Revenir à ce qui change",
-  agentDiscardHalted:
-    "Redit déjà ce que dit Tisty : {{name}}. Attend encore ton choix : {{other}}.",
   agentOnlyEndings: "Les lignes disent la même chose : seules les fins de ligne changent.",
+  agentOnlyVeiled:
+    "Les lignes affichées disent la même chose : ce qui change est peut-être un mot de passe ou une clé, que Tisty n'affiche pas.",
+  agentOneByOne:
+    "Tisty montre un par un les fichiers qui attendent : celui-ci se compare dans sa fenêtre.",
   agentChoiceShut:
     "Ce document est verrouillé ou archivé. Déverrouille-le ou récupère-le pour approuver ou écarter.",
-  agentAllowSee: "Voir les changements et les copies",
+  agentAllowSee: "Voir ce qui change",
+  agentAllowCopies: "Voir les copies",
   agentAllowHooks: "Voir où il s'exécute",
   agentChoiceDenied:
     "Agents n'a pas l'autorisation de comparer les fichiers ni de décider. Donne-la dans Réglages › Extensions.",
+  agentCompareDenied:
+    "Agents n'a pas l'autorisation de comparer les fichiers. Donne-la dans Réglages › Extensions.",
+  agentCopiesDenied:
+    "Agents n'a pas l'autorisation de montrer les copies gardées de ses fichiers. Donne-la dans Réglages › Extensions.",
   agentApproveAlso:
     "Quand tu l'approuves, Tisty l'écrit aussi dans : {{name}}. Ce qu'ils contiennent maintenant est gardé en copie.",
   agentApproveWaits:
@@ -411,9 +413,6 @@ export const fr: Words = {
   agentOriginalScript:
     "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
   agentCopyFirst: "l'original, avant Tisty",
-  whySecret: "Il contient peut-être un secret, il n'est donc pas affiché ici.",
-  whySecretOutside:
-    "Il contient peut-être un secret : il n'est donc pas affiché ici et Tisty ne l'importe pas. Retire le secret de ce fichier et réessaie.",
   agentDiffCut: "Seules les 2 000 premières lignes sont comparées.",
   retry: "Réessayer",
   agentHookUnread: "Impossible de lire l'état de ce hook.",
@@ -593,6 +592,8 @@ export const fr: Words = {
   agentDraftApprove: "Approuver",
   agentDraftsUnread: "Impossible de lire ce que tes agents proposent de créer.",
   agentNoCopies: "aucune copie",
+  agentCopiesShut: "pas d'autorisation pour voir les copies",
+  agentCopiesUnread: "les copies n'ont pas pu être lues",
   agentCopies_one: "{{count}} copie",
   agentCopies_other: "{{count}} copies",
 };

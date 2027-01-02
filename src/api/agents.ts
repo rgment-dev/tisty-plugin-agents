@@ -11,7 +11,6 @@ import type {
 import { call, Refused } from "../../sdk/bridge.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { AgentHook } from "../core/tree.ts";
-import type { Side } from "../core/settling.ts";
 import type { Trigger } from "../core/trigger.ts";
 import type { Mirrored } from "../core/mirrors.ts";
 import { pauseDoc, pauseMirrors, type Round, runMirrors } from "./mirrors.ts";
@@ -28,11 +27,8 @@ export const metersOf = (period: MeterPeriod) =>
     if (why instanceof Refused && why.why === "invalid") return meters();
     throw why;
   });
-export const diffOf = (id: string, path: string) => call("agents.getDiff", { id, path });
 export const planOf = async (name: string, to: AgentWhom, from: AgentWhom) =>
   (await call("agents.planSkill", { name, from, to })).items;
-export const fileOf = async (id: string, path: string, copy?: number) =>
-  (await call("agents.getCopy", copy === undefined ? { id, path } : { id, path, copy })).body.text;
 
 export const hooksHeld = async (): Promise<readonly AgentHook[]> => {
   const { items } = await call("agents.listHooks", { kind: "tisty" });
@@ -51,10 +47,6 @@ export const setHere = (id: string, here: boolean, doc?: AgentDoc, kept?: Mirror
     ? pauseDoc(id, here)
     : call("agents.setHere", { id, here });
 export const addLead = () => call("agents.addLead", {});
-export const keep = (id: string, path: string, side: Side) =>
-  call("agents.keep", { id, path, keep: side });
-export const putBack = (id: string, path: string, copy: number) =>
-  call("agents.keep", { id, path, keep: "copy", copy });
 export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const setMeterMark = (id: string, on: boolean) => call("agents.setMeterMark", { id, on });
