@@ -30,7 +30,10 @@ const overHook = (over: Partial<ReviewCard> = {}) =>
 describe("what an assistant proposes", () => {
   it("is told with who, what changes and two buttons", async (t) => {
     const { mine, frame } = await answered(t, asks());
-    assert.deepEqual(sent(mine, "reviews.list"), [{ of: { doc: DOC }, kinds: ["change"], fields: true }]);
+    assert.deepEqual(sent(mine, "reviews.list"), [
+      { of: { doc: DOC } },
+      { of: { doc: DOC }, kinds: ["change"], fields: true },
+    ]);
     assert.deepEqual(sent(mine, "history.compare"), [
       { was: { doc: DOC }, now: { review: "agent-change:1" } },
     ]);

@@ -454,7 +454,8 @@
         "shows": ["proposal"],
         "reading": true,
         "ahead": [
-          { "method": "docs.get" }
+          { "method": "docs.get" },
+          { "method": "reviews.list" }
         ]
       }
     ]
