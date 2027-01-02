@@ -6,9 +6,9 @@ import type { Told } from "../../src/core/mirrors.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import type { Shown } from "../shown.ts";
 import { mirroredOf, rivalId } from "../mirrored.ts";
-import { called, DOC, doc, offered, sent, skillDoc } from "../agents.ts";
+import { called, DOC, doc, gave, offered, sent, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
-import { CHECKED, folderPage } from "../folder.ts";
+import { folderPage, UNBROUGHT } from "../folder.ts";
 import { sidebar } from "../sidebar.ts";
 
 const kept = {
@@ -38,7 +38,6 @@ const mirrored = (answer: "done" | "waiting" | "declined" = "done") => ({
 const ASKS = [{ kind: "folder", uses: ["out", "obeyed", "in"], suggest: SYNCED_PLACES }];
 // Where nothing may be brought, looking again only keeps the files up.
 const how = { without: ["files.read"] };
-const checked = { "agents.check": { ...CHECKED, folder: null, consented: false } };
 
 describe("the round, once the mirrors keep the files of the assistants", () => {
   for (const [answer, told] of [
@@ -46,7 +45,7 @@ describe("the round, once the mirrors keep the files of the assistants", () => {
     ["waiting", ["Some files wait for you to decide. Open their documents and choose which side stays."]],
   ] as const)
     it(`is asked of them from the page, which tells what is left when it answers ${answer}`, async (t) => {
-      const { mine, frame, press } = await folderPage(t, { ...checked, ...mirrored(answer) }, how);
+      const { mine, frame, press } = await folderPage(t, { ...UNBROUGHT, ...mirrored(answer) }, how);
       await press("Bring");
       assert.deepEqual(sent(mine, "mirror.run"), [{}]);
       assert.deepEqual(called(mine, "places.ask"), []);
@@ -54,7 +53,7 @@ describe("the round, once the mirrors keep the files of the assistants", () => {
     });
 
   it("says why on the page when it is denied", async (t) => {
-    const answers = { ...checked, ...mirrored(), "mirror.run": no };
+    const answers = { ...UNBROUGHT, ...mirrored(), "mirror.run": no };
     const { mine, frame, press } = await folderPage(t, answers, how);
     await press("Bring");
     assert.equal(called(mine, "mirror.run")[0]?.refused, "denied");
@@ -71,7 +70,7 @@ describe("the round, once the mirrors keep the files of the assistants", () => {
   });
 
   it("is of neither while Tisty cannot tell which keeps them, and says why", async (t) => {
-    const { mine, frame, press } = await folderPage(t, { ...checked, "mirror.list": refuses("behind") }, how);
+    const { mine, frame, press } = await folderPage(t, { ...UNBROUGHT, "mirror.list": refuses("behind") }, how);
     await press("Bring");
     for (const one of ["mirror.run", "places.ask"]) assert.deepEqual(called(mine, one), []);
     assert.equal(await frame.locator("[role=alert]").count(), 1);
@@ -82,7 +81,7 @@ describe("the round, once the mirrors keep the files of the assistants", () => {
     ["the person took them away", { "mirror.list": no }],
   ] as const)
     it(`asks for the folders of the assistants when ${what}`, async (t) => {
-      const page = await folderPage(t, { ...checked, ...answers }, how);
+      const page = await folderPage(t, { ...UNBROUGHT, ...answers }, how);
       await page.press("Bring");
       assert.deepEqual(sent(page.mine, "places.ask"), ASKS);
       const menu = await sidebar(t, { ...how, answers });
@@ -127,7 +126,7 @@ describe("pausing, once the mirrors keep the files of the assistants", () => {
     let isFirst = true;
     const { mine, press } = await folderPage(t, {
       ...pausing(),
-      "agents.check": { ...CHECKED, agents: [{ id: "codex", name: "Codex", on: true }] },
+      ...gave("codex"),
       "mirror.pause": () => {
         if (!isFirst) return refuses("failed")();
         isFirst = false;

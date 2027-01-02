@@ -26,7 +26,7 @@ import {
   type World,
   worldOf,
 } from "../agents.ts";
-import { shown, sidebar } from "../sidebar.ts";
+import { shown, sidebar, told } from "../sidebar.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
 const no = refuses("denied");
@@ -322,16 +322,18 @@ describe("what was refused before", () => {
 });
 
 describe("what Tisty refuses behind the sidebar", () => {
-  for (const [method, permission] of [
-    ["agents.check", "agents.read"],
-    ["agents.list", "agents.read"],
-    ["docs.listFolders", "docs.read"],
-  ] as const)
-    it(`draws no rows of its own without ${permission}: ${method}`, async (t) => {
-      const { mine } = await sidebar(t, { without: [permission] });
-      await refused(mine, method);
-      assert.equal(shown(mine), 0);
-    });
+  it("draws no rows of its own without docs.read", async (t) => {
+    const { mine } = await sidebar(t, { without: ["docs.read"] });
+    await refused(mine, "docs.listFolders");
+    assert.equal(shown(mine), 0);
+  });
+
+  it("only leaves out what Tisty has of its own when it may not be told", async (t) => {
+    const { mine } = await sidebar(t, { without: ["agents.read"] });
+    await refused(mine, "agents.check");
+    assert.equal(shown(mine), 1);
+    assert.ok(!JSON.stringify(told(mine)[0]).includes("tisty-own"));
+  });
 
   for (const [method, permission] of [
     ["agents.listHooks", "agents.hooks"],

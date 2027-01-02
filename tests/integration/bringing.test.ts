@@ -5,7 +5,7 @@ import { refuses } from "../../sdk/simulated.mjs";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { called, filesIn, founded, gave, given, offered, quiet, readable, says, sent } from "../agents.ts";
 import { DENIED, no } from "../answered.ts";
-import { CHECKED, folderPage } from "../folder.ts";
+import { folderPage, UNBROUGHT } from "../folder.ts";
 
 const FILES = {
   "claude/CLAUDE.md": "Be brief\n",
@@ -181,12 +181,10 @@ describe("the folders to look in", () => {
 });
 
 describe("the first time", () => {
-  const first = { "agents.check": { ...CHECKED, folder: null, consented: false } };
-
   it("has the folders read too, and then offers what they hold", async (t) => {
     let gives = false;
     const { mine, frame, press } = await folderPage(t, {
-      ...first,
+      ...UNBROUGHT,
       ...held,
       "places.list": () => ({ items: gives ? [readable("claude")] : [], next: null }),
       "places.ask": () => {

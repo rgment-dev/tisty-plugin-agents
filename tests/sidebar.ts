@@ -1,22 +1,40 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { TreeRow } from "tisty-api";
+import type { AgentsState, TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, called, docCard, folder, founded, hook, hookLook, opens, quiet, row, slowActivity, state } from "./agents.ts";
+import { activityBy, called, docCard, folder, founded, hook, hookLook, opens, quiet, row, slowActivity } from "./agents.ts";
+import { docsOf } from "./held.ts";
 
 /** What the simulated Tisty holds for the sidebar; a test changes it between two tellings. */
 export interface Held {
   made: string | null;
 }
 
+/** How what Tisty has of its own stands, and nothing else of what that call tells. */
+const OWN: AgentsState = {
+  folder: null,
+  home: null,
+  held: 0,
+  consented: false,
+  allOn: false,
+  doorOpen: true,
+  agents: [],
+  hookAgents: [],
+  own: "off",
+};
+
 export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
-  "agents.check": () => state({ home: "mine" }),
-  "agents.list": { items: [row("a")], next: null },
+  "agents.check": OWN,
   "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
   "agents.listHooks": { items: [hook("guard")], next: null },
   "agents.getHook": hookLook({ state: "registered" }),
   "docs.listFolders": {
-    items: [folder("g", "root", "Global"), folder("claude", "mine")],
+    items: [
+      folder("root", null, "AGENTS"),
+      folder("g", "root", "Global"),
+      folder("mine", "root", "This computer", "this"),
+      folder("claude", "mine", "claude", "this"),
+    ],
     next: null,
   },
   "docs.list": ({ after }) =>
@@ -24,6 +42,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
       ? { items: [docCard("second", "claude")], apart: [], next: null }
       : {
           items: [
+            ...docsOf([row("a")]),
             docCard("first", "mine"),
             docCard("old", "mine", { archived: true }),
             docCard("page", "mine", { pageOf: "first" }),

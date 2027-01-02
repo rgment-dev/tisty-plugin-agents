@@ -13,11 +13,12 @@ import type { Plan } from "./core/card.ts";
 import {
   ASKS,
   type Asks,
-  besideNew,
   type FolderRead,
   type FoundHook,
+  heldOf,
   IDLE,
 } from "./core/folder.ts";
+import { besideNew } from "./core/held.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
 import { type Offered, spotsIn } from "./core/spots.ts";
@@ -233,7 +234,7 @@ export async function start(into: HTMLElement): Promise<void> {
     bring: (chosen) => void ask(allows.using("docs.add", () => bringAll(chosen))),
     openSettings: () => void allows.using("ui.open", openAgentsSettings).catch(refuse),
     makeSkill: (asked, everyone) =>
-      ask(allows.using("docs.add", () => makeSkill(asked, everyone, page.read ? besideNew(page.read, everyone) : []))),
+      ask(allows.using("docs.add", () => makeSkill(asked, everyone, page.read ? besideNew(heldOf(page.read), everyone) : []))),
     makeHook: (asked) => ask(allows.using("docs.add", () => makeHook(asked, page.read?.rows ?? []))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     async startUp() {

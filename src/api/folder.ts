@@ -5,10 +5,11 @@ import {
   ownSkills,
   shortIn,
 } from "../core/folder.ts";
-import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
+import { NOT_KEPT } from "../core/mirrors.ts";
+import { stanceOf } from "../core/stance.ts";
 import { unusedOf } from "./activity.ts";
-import { agentRows, agentsState, hooksHeld } from "./agents.ts";
-import { docsIn, foldersHeld } from "./docs.ts";
+import { hooksHeld } from "./agents.ts";
+import { agentsHeld } from "./docs.ts";
 import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
@@ -27,32 +28,24 @@ const proposedIn = async (
   );
 };
 
-/** All the page of the folder says. The state and the documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
+/** All the page of the folder says. The documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean, files: Files): Promise<FolderRead> {
-  const [told, rows, folders, proposed, left, hooks, kept, places] = await Promise.all([
-    agentsState(),
-    agentRows(),
-    foldersHeld(),
+  const [held, proposed, left, hooks, kept, places] = await Promise.all([
+    agentsHeld(),
     proposedIn(has),
     leftShort(has),
     has("agents.hooks") ? orElse(hooksHeld(), null) : [],
     orElse(keptByMirrors(has), null),
     orElse(placesGiven(), []),
   ]);
-  const state = pausedIn(told, kept ?? NOT_KEPT);
-  const held = state.folder ? await docsIn(state.folder) : [];
-  const docs = held.filter((one) => !one.archived && !one.pageOf);
-  const own = { state, rows, docs, folders };
+  const { rows, docs, folders } = held;
+  const own = { state: stanceOf(held, kept, places), rows, docs, folders };
   return {
-    state,
-    rows,
-    folders,
-    docs,
+    ...own,
     ...proposed,
     offered: await orElse(files.offered({ places, rows, kept: kept ?? NOT_KEPT }, has), null),
     short: shortIn(own, places, left),
     idle: await unusedOf(ownSkills(own), has),
-    hookAgents: state.hookAgents,
     hooks,
     kept,
     places,

@@ -7,11 +7,6 @@ import { card, DOC, eventually, type How, type World } from "./agents.ts";
 export const DENIED = "What Tisty says of denied, in the language of the person.";
 export const no = refuses("denied");
 
-export const HOOK_AGENTS = [
-  { id: "claude-code", name: "Claude Code", connected: true },
-  { id: "cursor", name: "Cursor", connected: false },
-];
-
 /** What Tisty lists of a proposal over the document of the card. */
 export const review = (over: Partial<ReviewCard> = {}): ReviewCard => ({
   review: "agent-change:1",

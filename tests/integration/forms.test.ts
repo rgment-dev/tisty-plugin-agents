@@ -16,9 +16,8 @@ import {
   sent,
   skillBody,
   skillDoc,
-  state,
 } from "../agents.ts";
-import { alerted, answered, HOOK_AGENTS, no } from "../answered.ts";
+import { alerted, answered, no } from "../answered.ts";
 
 const KEEP = "Save header";
 const SAVE = "Save";
@@ -176,7 +175,6 @@ describe("the repair of a header no assistant can read", () => {
     });
 });
 
-const known = { "agents.check": { ...state(), hookAgents: HOOK_AGENTS } };
 const hooked = () => ({ shown: hookDoc(), hooked: hookLook() });
 const kept = (over: object = {}) => ({
   items: [
@@ -196,7 +194,7 @@ const kept = (over: object = {}) => ({
 
 describe("the form of when a hook runs", () => {
   const open = async (t: Parameters<typeof answered>[0], answers = {}) => {
-    const card = await answered(t, hooked(), { ...known, ...answers });
+    const card = await answered(t, hooked(), answers);
     await change(card.frame).click();
     const { frame } = card;
     return {
@@ -215,8 +213,14 @@ describe("the form of when a hook runs", () => {
     assert.equal(await seconds.inputValue(), "10");
     assert.deepEqual(await frame.locator(".ask fieldset label").allTextContents(), [
       "Claude Code",
-      "Cursor",
       "Codex",
+      "Cursor",
+      "GitHub Copilot CLI",
+      "Antigravity CLI",
+      "Gemini CLI",
+      "Qwen Code",
+      "Factory Droid",
+      "Devin Desktop",
     ]);
     assert.equal(await box("Cursor").isChecked(), false);
     assert.equal(await save.isDisabled(), true);
@@ -250,10 +254,12 @@ describe("the form of when a hook runs", () => {
     assert.equal(await save.isDisabled(), false);
   });
 
-  it("drops an assistant Tisty no longer finds once it is taken off", async (t) => {
-    const { box } = await open(t);
-    await box("Codex").click();
-    await becomes(() => box("Codex").count(), 0);
+  it("drops an assistant it does not know once it is taken off", async (t) => {
+    const { frame } = await answered(t, { shown: hookDoc(), hooked: hookLook({ agents: ["codex", "other"] }) });
+    await change(frame).click();
+    const other = frame.locator(".ask fieldset label", { hasText: "other" }).locator("input");
+    await other.click();
+    await becomes(() => other.count(), 0);
   });
 
   it("sends when it runs, and nothing else of the hook", async (t) => {
@@ -313,21 +319,12 @@ describe("the form of when a hook runs", () => {
     assert.equal(await forms(frame), 1);
   });
 
-  it("has only the assistants it names when Tisty cannot tell which there are", async (t) => {
-    const { mine, frame } = await open(t, { "agents.check": no });
-    assert.equal(called(mine, "agents.check")[0]?.refused, "denied");
-    assert.deepEqual(await frame.locator(".ask fieldset label").allTextContents(), [
-      "Claude Code",
-      "Codex",
-    ]);
-  });
-
   for (const [how, more] of [
     ["on a locked document", { locked: true }],
     ["without docs.organize", { without: ["docs.organize"] }],
   ] as const)
     it(`is not offered ${how}`, async (t) => {
-      const { frame } = await answered(t, hooked(), known, more);
+      const { frame } = await answered(t, hooked(), {}, more);
       assert.equal(await offered(frame, "Change"), false);
     });
 });

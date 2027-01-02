@@ -16,6 +16,10 @@ each thing they would notice.
 - A skill you had chosen to leave as it was is asked about once more.
 - The menu of the sidebar may not see, for up to 30 days, that you had its figures count from
   a day.
+- The copies in a Linux distribution are no longer told in the card of a document: turn them on
+  or off, and see whether they are up to date, in Tisty's Settings › Agents. The line Tisty 1.61
+  wrote in `GEMINI.md` is not told there either.
+- A new hook starts with the assistants whose folder you gave, and can be for any that runs hooks.
 
 ## 0.6.1
 

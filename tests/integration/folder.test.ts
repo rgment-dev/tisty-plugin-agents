@@ -16,31 +16,31 @@ import {
   gives,
   sent,
   skillActivity,
-  state,
   text,
 } from "../agents.ts";
+import type { Answers } from "../../sdk/simulated.mjs";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { alerted, no } from "../answered.ts";
 import {
-  CHECKED,
   FOLDERS,
   folderPage,
   holding,
   keptWith,
   paper,
   skillRow,
+  synced,
+  UNBROUGHT,
 } from "../folder.ts";
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 const shelves = (frame: Frame) => texts(frame, ".shelf h2");
 const named = (frame: Frame) => texts(frame, ".papers .named");
-const checked = (over: object) => ({ "agents.check": { ...CHECKED, ...over } });
 const SYNC_ROWS = ["Claude", "Codex"];
 
 describe("how far the folder has come", () => {
   it("offers only to bring the files before there is a folder", async (t) => {
     const { mine, frame, press } = await folderPage(t, {
-      ...checked({ folder: null, consented: false }),
+      ...UNBROUGHT,
       ...gives("claude"),
     });
     await says(frame, "Your agents, in one place");
@@ -54,23 +54,23 @@ describe("how far the folder has come", () => {
   });
 
   it("resumes what was paused when the files are brought with no folder left", async (t) => {
-    const over = checked({ folder: null, consented: true, allOn: false });
-    const { mine, press } = await folderPage(t, { ...over, ...gives("claude") });
+    const over = { ...UNBROUGHT, ...synced({ isStopped: true }) };
+    const { mine, press } = await folderPage(t, over);
     await press("Bring");
-    assert.equal(called(mine, "mirror.set").length, 1);
+    assert.deepEqual(sent(mine, "mirror.pause"), [{ paused: false }]);
     assert.deepEqual(called(mine, "mirror.run"), []);
   });
 
   it("says it does not sync once brought, and offers to start", async (t) => {
-    const over = checked({ consented: true, allOn: false });
-    const { mine, frame, press } = await folderPage(t, { ...over, ...gives("claude") });
+    const over = synced({ isStopped: true });
+    const { mine, frame, press } = await folderPage(t, over);
     await says(frame, "Not synced with your agents");
     assert.ok(!(await text(frame)).includes("Your agents, in one place"));
     assert.equal(await count(frame, "dl .fact"), 1);
     for (const name of ["New skill", "New hook"]) assert.equal(await offered(frame, name), true, name);
     assert.equal(await offered(frame, "Look again"), true);
     await press("Sync");
-    assert.equal(called(mine, "mirror.set").length, 1);
+    assert.deepEqual(sent(mine, "mirror.pause"), [{ paused: false }]);
   });
 
   it("says which assistants it keeps up, when it syncs", async (t) => {
@@ -136,7 +136,7 @@ describe("looking again", () => {
   it("only keeps the files up where it may not bring any", async (t) => {
     const { mine, press } = await folderPage(t, {}, { without: ["files.read"] });
     await press("Look again");
-    assert.equal(called(mine, "places.ask").length, 1);
+    assert.deepEqual(sent(mine, "mirror.run"), [{}]);
     assert.deepEqual(called(mine, "files.list"), []);
   });
 });
@@ -239,12 +239,10 @@ describe("skills nobody used", () => {
 });
 
 describe("a page that cannot be read", () => {
-  for (const method of ["agents.check", "agents.list", "docs.listFolders", "docs.list"] as const)
+  for (const method of ["docs.listFolders", "docs.list"] as const)
     it(`says why when ${method} is denied, and tries again`, async (t) => {
       let shut = true;
       const then = {
-        "agents.check": CHECKED,
-        "agents.list": { items: [], next: null },
         "docs.listFolders": { items: FOLDERS, next: null },
         "docs.list": { items: [], apart: [], next: null },
       }[method];
@@ -261,10 +259,13 @@ describe("a page that cannot be read", () => {
     });
 
   it("reads anew what it shows when Tisty says the folder changed", async (t) => {
-    let held = state({ home: "home" });
-    const { frame, askedToOpen } = await folderPage(t, { "agents.check": () => held });
+    let held: Answers = synced();
+    const { frame, askedToOpen } = await folderPage(t, {
+      "docs.listFolders": () => ({ items: held === UNBROUGHT ? [] : FOLDERS, next: null }),
+      "mirror.list": () => held["mirror.list"] as never,
+    });
     await says(frame, "Files of your agents on this computer");
-    held = state({ folder: null, consented: false });
+    held = UNBROUGHT;
     await askedToOpen(null);
     await says(frame, "Your agents, in one place");
   });
@@ -272,7 +273,7 @@ describe("a page that cannot be read", () => {
   it("stops saying it could not be read once Tisty tells it again and it is", async (t) => {
     let shut = true;
     const { frame, askedToOpen } = await folderPage(t, {
-      "agents.check": () => (shut ? no() : CHECKED),
+      "docs.listFolders": () => (shut ? no() : { items: FOLDERS, next: null }),
     });
     await alerted(frame);
     shut = false;

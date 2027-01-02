@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { Activity, AgentRow, AgentsState, DocCard, HookState } from "tisty-api";
+import type { Activity, DocListed, HookState } from "tisty-api";
 import {
   filesChanged,
   type FolderRead,
@@ -11,6 +11,8 @@ import {
   waitedIn,
 } from "../../src/core/folder.ts";
 import { keptIn, type Told } from "../../src/core/mirrors.ts";
+import type { Row } from "../../src/core/held.ts";
+import type { Stance } from "../../src/core/stance.ts";
 import { isUnused } from "../../src/core/skill-use.ts";
 import { docCard, folder, hook, row, quietActivity, skillActivity, state } from "../samples.ts";
 import { review } from "../answered.ts";
@@ -20,7 +22,7 @@ import { doc, place, SHARED_PATH, type Shown } from "../shown.ts";
 const FOLDERS = [
   folder("root", null, "AGENTS"),
   folder("all", "root", "Global"),
-  { ...folder("home", "root", "This computer"), computer: "this" as const },
+  folder("home", "root", "This computer", "this"),
 ];
 const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   state: state({ folder: "root", home: "home" }),
@@ -31,24 +33,23 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   offered: [],
   short: [],
   idle: [],
-  hookAgents: [],
   hooks: [],
   kept: null,
   places: [],
   ...over,
 });
 
-const paper = (id: string, inside: string, over: Partial<DocCard> = {}) =>
+const paper = (id: string, inside: string, over: Partial<DocListed> = {}) =>
   docCard(id, inside, { title: id, changedAt: null, ...over });
 
-const skill = (id: string, name: string, over: Partial<AgentRow> = {}) =>
+const skill = (id: string, name: string, over: Partial<Row> = {}) =>
   row(id, { kind: "skill", name, skill: name.split("/")[0], ...over });
 
 const held = (all: FolderRead): (readonly [string, string[]])[] =>
   shelvesOf(all).map(({ name, papers }) => [name, papers.map(({ id }) => id)]);
 
 describe("how far the folder has come", () => {
-  const stands = (over: Partial<AgentsState>) => stageOf(state(over));
+  const stands = (over: Partial<Stance>) => stageOf(state(over));
 
   for (const [over, stage] of [
     [{ folder: null, held: 3, consented: true, allOn: true }, "unbrought"],
@@ -104,9 +105,9 @@ describe("what waits for the person in a document", () => {
 
   it("is to be settled when its mark and its folder say two computers", () => {
     const rows = [row("a", { everyone: false })];
-    const folders = [folder("root", null, "AGENTS"), folder("home", "root", "This computer")];
-    assert.deepEqual(whysOf({ of: "this" }, { rows, folders }), undefined);
-    assert.deepEqual(whysOf({ of: "this" }, { rows, folders: [{ ...folders[0], computer: null }, { ...folders[1], computer: "everyone" }] }), ["settle"]);
+    const inside = (computer: "this" | "everyone") => [folder("root", null, "AGENTS"), folder("home", "root", "This computer", computer)];
+    assert.deepEqual(whysOf({ of: "this" }, { rows, folders: inside("this") }), undefined);
+    assert.deepEqual(whysOf({ of: "this" }, { rows, folders: inside("everyone") }), ["settle"]);
   });
 
   it("is told by every reason it has", () => {

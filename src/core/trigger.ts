@@ -1,5 +1,5 @@
-import type { HookAgent, HookEvent, HookTools } from "tisty-api";
-import { hookAgentNamed } from "./assistants.ts";
+import type { HookEvent, HookTools } from "tisty-api";
+import { hookAgents } from "./assistants.ts";
 import { onTools } from "./hook-rules.ts";
 
 export const HOOK_EVENTS: readonly HookEvent[] = [
@@ -44,14 +44,8 @@ export const sameTrigger = (one: Trigger, two: Trigger): boolean =>
   one.timeoutSeconds === two.timeoutSeconds &&
   [...one.agents].sort().join() === [...two.agents].sort().join();
 
-/** The assistants to choose from; one the hook already names and Tisty no longer finds stays, so it can be taken off. */
-export function toChooseFrom(
-  known: readonly HookAgent[],
-  picked: readonly string[],
-): readonly HookAgent[] {
-  const gone = picked.filter((id) => !known.some((one) => one.id === id));
-  return [...known, ...gone.map((id) => ({ id, name: hookAgentNamed(id), connected: false }))];
-}
+/** The assistants to choose from; one the hook already names stays, so it can be taken off. */
+export const toChooseFrom = (picked: readonly string[]): readonly string[] => [...new Set([...hookAgents, ...picked])];
 
 const NAME = /^[a-z0-9_][a-z0-9._-]{0,59}$/;
 

@@ -1,6 +1,7 @@
-import type { AgentRow, Answer, FileCard, FileRead, PlaceCard } from "tisty-api";
+import type { Answer, FileCard, FileRead, PlaceCard } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import { broughtText, NotBrought } from "../core/brought.ts";
+import type { Row } from "../core/held.ts";
 import type { Mirrored } from "../core/mirrors.ts";
 import { type Offered, offeredIn, onlyLeads, type Spot, spotsIn, type ToBring } from "../core/spots.ts";
 import { createBeside } from "./founding.ts";
@@ -10,7 +11,7 @@ type Kinds = Parameters<typeof spotsIn>[1];
 
 interface Around {
   readonly places: readonly PlaceCard[];
-  readonly rows: readonly AgentRow[];
+  readonly rows: readonly Row[];
   readonly kept: Mirrored;
 }
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { ReviewCard } from "tisty-api";
+import { refuses } from "../../sdk/simulated.mjs";
 import {
   called,
   count,
@@ -19,7 +20,6 @@ import { hook } from "../samples.ts";
 import { outside, type Shown } from "../shown.ts";
 import {
   asksToMake,
-  CHECKED,
   FOLDERS,
   folderPage,
   holding,
@@ -30,7 +30,6 @@ import {
 
 const texts = (frame: Frame, selector: string) => frame.locator(selector).allTextContents();
 const named = (frame: Frame) => texts(frame, ".papers .named");
-const checked = (over: object) => ({ "agents.check": { ...CHECKED, ...over } });
 
 const drafts = (...items: ReviewCard[]) => ({ "reviews.list": { items, next: null } });
 const boxes = (frame: Frame) => texts(frame, ".notice > .about > span");
@@ -161,7 +160,7 @@ describe("files that wait to be brought", () => {
 });
 
 const shared = (...ids: readonly string[]) => ({
-  "agents.list": { items: ids.map((id) => skillRow(id, { level: "shared" })), next: null },
+  ...holding(ids.map((id) => skillRow(id, { level: "shared" }))),
   ...gave("claude", "agents", "codex", "gemini"),
 });
 const short = shared("tidy");
@@ -228,9 +227,9 @@ describe("files that changed outside Tisty", () => {
   });
 
   it("are beside the hooks that wait, and says nothing of an assistant when those could not be read", async (t) => {
-    const hooks = holding([row("guard", { kind: "hook", name: "guard.ps1", label: "guard" })], [paper("guard", "home")]);
+    const hooks = holding([row("guard", { kind: "hook", name: "guard.ps1" })], [paper("guard", "home")]);
     const { frame } = await folderPage(t, { ...hooks, "agents.listHooks": { items: [hook("guard", { state: "not-agreed" })], next: null } });
-    assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveguard"]);
+    assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveguard.ps1"]);
     const unread = await folderPage(t, { ...hooks, "agents.listHooks": no });
     assert.deepEqual(await said(unread.frame), ["", "Paused"]);
   });
@@ -257,8 +256,8 @@ describe("files that changed outside Tisty", () => {
   });
 
   it("leave an assistant with nothing said when they could not be read", async (t) => {
-    const { frame } = await folderPage(t, { "mirror.list": no });
-    assert.deepEqual(await said(frame), ["", "Paused"]);
+    const { frame } = await folderPage(t, { "mirror.list": refuses("behind") });
+    assert.deepEqual(await said(frame), ["", ""]);
   });
 });
 
@@ -365,7 +364,6 @@ describe("the page without a permission", () => {
     ...drafts(asksToMake()),
     ...short,
     ...files(1),
-    ...checked({ allOn: true }),
   };
   const present = async (frame: Frame) => {
     const names = [

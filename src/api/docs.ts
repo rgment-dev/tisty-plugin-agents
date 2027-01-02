@@ -1,5 +1,6 @@
-import type { DocCard, DocRead, FolderCard } from "tisty-api";
+import type { DocListed, DocRead, FolderCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import { type Held, heldIn, homesIn } from "../core/held.ts";
 
 const PAGES_AT_MOST = 20;
 
@@ -19,8 +20,15 @@ export async function pages<P extends { readonly next: string | null }>(
 export const foldersHeld = async (): Promise<readonly FolderCard[]> =>
   (await call("docs.listFolders", {})).items;
 
-export const docsIn = async (folder: string): Promise<DocCard[]> =>
-  (await pages((after) => call("docs.list", { folder, ...after }))).flatMap((one) => one.items);
+const docsIn = async (folder: string): Promise<DocListed[]> =>
+  (await pages((after) => call("docs.list", { folder, fields: true, ...after }))).flatMap((one) => one.items);
+
+/** What is in AGENTS now. */
+export async function agentsHeld(): Promise<Held> {
+  const folders = await foldersHeld();
+  const { folder } = homesIn(folders);
+  return heldIn(folders, folder ? await docsIn(folder) : []);
+}
 
 type Worded = Pick<DocRead, "changedAt" | "fields" | "folder" | "print" | "title" | "wordsFields"> & { readonly body: string };
 

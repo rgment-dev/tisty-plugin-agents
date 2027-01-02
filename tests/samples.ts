@@ -4,21 +4,19 @@ import type {
   ActivityDay,
   ActivityShare,
   AgentLine,
-  AgentRow,
   DocListed,
   FileCard,
   FolderCard,
   HookLook,
   Look,
   Thing,
-  TistyMethods,
 } from "tisty-api";
 import type { CardFile } from "../src/core/card-files.ts";
+import type { Row } from "../src/core/held.ts";
+import type { Stance } from "../src/core/stance.ts";
 import type { AgentHook } from "../src/core/tree.ts";
 
 export const DOC = "2026-01-01-card.md";
-
-type Checked = TistyMethods["agents.check"]["value"];
 
 export const look = (over: Partial<Look> = {}): Look =>
   ({
@@ -61,20 +59,17 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
   ...over,
 });
 
-export const state = (over: Partial<Checked> = {}): Checked => ({
+export const state = (over: Partial<Stance> = {}): Stance => ({
   folder: "root",
   home: null,
   held: 0,
   consented: true,
   allOn: true,
-  doorOpen: true,
   agents: [],
-  hookAgents: [],
-  own: "off",
   ...over,
 });
 
-export const row = (id: string, over: Partial<AgentRow> = {}): AgentRow => ({
+export const row = (id: string, over: Partial<Row> = {}): Row => ({
   id,
   everyone: true,
   kind: "rule",
@@ -98,8 +93,12 @@ export const hook = (id: string, over: Partial<AgentHook> = {}): AgentHook => ({
   ...over,
 });
 
-export const folder = (id: string, parent: string | null, name = id): FolderCard =>
-  ({ id, parent, name, color: null, icon: null }) as FolderCard;
+export const folder = (
+  id: string,
+  parent: string | null,
+  name = id,
+  computer: FolderCard["computer"] = "everyone",
+): FolderCard => ({ id, parent, name, computer, color: null, icon: null, shown: true });
 
 export const docCard = (id: string, inside: string, over: Partial<DocListed> = {}): DocListed =>
   ({ id, folder: inside, archived: false, pageOf: null, ...over }) as DocListed;

@@ -1,6 +1,5 @@
 import { Refused } from "../../sdk/bridge.ts";
-import { agentRows } from "../api/agents.ts";
-import { openDoc, openPage } from "../api/docs.ts";
+import { agentsHeld, openDoc, openPage } from "../api/docs.ts";
 import { createRule } from "../api/founding.ts";
 import { unlessNot } from "../api/permissions.ts";
 import { Taken } from "../core/founded.ts";
@@ -20,7 +19,7 @@ const asked = (what: string, needs: Used): Promise<void> =>
 /** An assistant with one rules file has one rule for all computers at most: once it is there, a new one opens it. */
 async function openThere(level: string, why: unknown): Promise<void> {
   if (!(why instanceof Taken) && !(why instanceof Refused && why.why === "unfit")) throw why;
-  const rows = await agentRows();
+  const { rows } = await agentsHeld();
   const there = rows.find((one) => one.kind === "rule" && one.everyone && one.level === level);
   if (!there) throw why;
   await allows.using("ui.open", () => openDoc(there.id));

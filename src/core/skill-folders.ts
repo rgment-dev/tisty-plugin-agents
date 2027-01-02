@@ -1,8 +1,8 @@
-import type { AgentRow } from "tisty-api";
+import type { Row } from "./held.ts";
 
 const SKILL_FILE = "/skill.md";
 
-export const skillsIn = (rows: readonly AgentRow[]): ReadonlyMap<string, string> => {
+export const skillsIn = (rows: readonly Row[]): ReadonlyMap<string, string> => {
   const dirs = new Map<string, string[]>();
   for (const { level, name } of rows)
     if (name.toLowerCase().endsWith(SKILL_FILE))
@@ -17,11 +17,11 @@ export const skillsIn = (rows: readonly AgentRow[]): ReadonlyMap<string, string>
 };
 
 /** Every document of the skill that one is of, or only that one. */
-export function wholeSkill(id: string, rows: readonly AgentRow[]): readonly string[] {
-  const named = ({ level, everyone, skill }: AgentRow) => JSON.stringify([level, everyone, skill?.toLowerCase()]);
+export function wholeSkill(id: string, rows: readonly Row[]): readonly string[] {
+  const named = ({ level, everyone, skill }: Row) => JSON.stringify([level, everyone, skill?.toLowerCase()]);
   const one = rows.find((row) => row.id === id);
   return one?.skill ? rows.filter((row) => row.skill && named(row) === named(one)).map((row) => row.id) : [id];
 }
 
-export const heads = (row: AgentRow, skill: string): boolean =>
+export const heads = (row: Row, skill: string): boolean =>
   row.name.toLowerCase() === `${skill}${SKILL_FILE}`.toLowerCase();

@@ -1,4 +1,4 @@
-import type { AgentsState, MirrorCard, MirrorEnd, MirrorState, MirrorWay } from "tisty-api";
+import type { MirrorCard, MirrorEnd, MirrorState, MirrorWay } from "tisty-api";
 
 /** A file of a mirror, with what waits for the person in it where Tisty tells it apart. */
 export type End = MirrorEnd & {
@@ -140,6 +140,10 @@ export interface Part {
 export const keeperOf = ({ mirror, place }: Omit<Pause, "doc">): string =>
   Object.keys(IN_SHARED).find((agent) => IN_SHARED[agent].includes(mirror) && place === SHARED) ?? PLACES[place ?? ""] ?? "";
 
+/** The assistants those folders are of. The one several read says nothing of any. */
+export const keepersIn = (places: Iterable<string>): ReadonlySet<string> =>
+  new Set([...places].flatMap((one) => (one === SHARED ? [] : (PLACES[one] ?? []))));
+
 /** All that is paused with an assistant, as Tisty takes it. */
 export const partsOf = (agent: string): readonly Part[] => [
   ...Object.keys(PLACES)
@@ -168,23 +172,8 @@ export const holding = (docs: readonly string[], pauses: readonly Pause[]): read
 
 export const isPart = (agent: string, pause: Pause): boolean => pause.doc === null && isIn(agent, pause);
 
-// What Tisty says is off with no pause may only have been let go on a moment before, unless it has nowhere to go.
-const goesOn = (agent: string, { unplaced }: Mirrored): boolean => !unplaced.some((one) => isIn(agent, one));
+/** Whether what goes to that assistant is neither paused nor left with nowhere to go. */
+export const goesOn = (agent: string, { pauses, unplaced }: Mirrored): boolean =>
+  !pauses?.some((one) => isPart(agent, one)) && !unplaced.some((one) => isIn(agent, one));
 
 export const isWhole = ({ doc, place }: Pause): boolean => doc === null && place === null;
-
-/** The state with what is paused as the mirrors have it. */
-export function pausedIn(state: AgentsState, kept: Mirrored): AgentsState {
-  const { pauses } = kept;
-  if (!pauses) return kept.isKept ? { ...state, consented: true } : state;
-  const isPaused = (agent: string) => pauses.some((one) => isPart(agent, one));
-  return {
-    ...state,
-    consented: state.consented || kept.isKept,
-    allOn: !pauses.some(isWhole),
-    agents: state.agents.map((one) => ({
-      ...one,
-      on: !isPaused(one.id) && (one.on || goesOn(one.id, kept)),
-    })),
-  };
-}

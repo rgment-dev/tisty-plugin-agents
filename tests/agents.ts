@@ -5,7 +5,7 @@ import type { Frame } from "playwright-core";
 import type { Activity, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, foldersFor, given, mirroredOf, placesFor, runsOf, wordsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, DOC, fileCard, hookLook, quietActivity, row } from "./samples.ts";
+import { activityBy, DOC, docCard, fileCard, hookLook, quietActivity } from "./samples.ts";
 import { doc, type Shown } from "./shown.ts";
 
 export * from "./samples.ts";
@@ -133,22 +133,22 @@ export const founded = (answer: World["answer"] = "done", id = "made") => ({
 });
 export const settled = (answer: World["answer"] = "done") => ({ answer, things: [], print: null, review: null });
 
-/** The row the document of the card has in the folder. */
-const rowsOf = ({ shown }: World) =>
-  shown
-    ? [row(DOC, { kind: shown.kind, level: shown.level, name: shown.name, skill: shown.kind === "skill" ? shown.name.split("/")[0] : null })]
-    : [];
-
 /** What Tisty says of the words of the document of the card, or of another that goes to its files. */
 export const docOf = (world: World, id = DOC): DocRead => {
   const words = { ...readOf(world.body), ...wordsOf(world.shown, world.body, id) };
   return { ...words, ...world.held, fields: { ...words.fields, ...world.held.fields } };
 };
 
+/** The document of the card, as it is listed with the others. */
+const listedOf = (world: World) => {
+  const { id, title, fields, wordsFields, folder } = docOf(world);
+  return world.shown ? [docCard(id, folder ?? "root", { title, fields, wordsFields })] : [];
+};
+
 export const answersOf = (world: World): Answers => {
   const done = () => ({ answer: world.answer });
   return {
-    "agents.list": () => ({ items: rowsOf(world), next: null }),
+    "docs.list": () => ({ items: listedOf(world), apart: [], next: null }),
     "docs.create": () => founded(world.answer),
     "docs.append": () => founded(world.answer),
     "docs.setFields": () => settled(world.answer),

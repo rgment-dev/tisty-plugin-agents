@@ -1,12 +1,8 @@
 import type {
-  AgentFound,
   AgentKind,
-  AgentRow,
-  AgentsState,
   AgentWhom,
-  DocCard,
+  DocListed,
   FolderCard,
-  HookAgent,
   HookListed,
   HookState,
   PlaceCard,
@@ -14,12 +10,14 @@ import type {
 } from "tisty-api";
 import { type CardFile, filesIn, isTouched } from "./card-files.ts";
 import { levelOf } from "./founded.ts";
+import { type Held, heldHere, reachingHere, type Row, topOf } from "./held.ts";
 import { type Here, hereOf, whoseOf } from "./here.ts";
 import { type Mirrored, type MirroredFile, NOT_KEPT } from "./mirrors.ts";
 import { isOfAssistants, whoseIn } from "./proposed.ts";
 import { type ShortSkill, shortOfClaude } from "./skill-copies.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import { memoryFolders, type Offered } from "./spots.ts";
+import type { Assistant, Stance } from "./stance.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
 import type { AgentHook } from "./tree.ts";
 import type { Trigger } from "./trigger.ts";
@@ -45,10 +43,10 @@ export const IDLE = "idle";
 
 /** All the page of the folder says. What could not be read of it is empty, and the rest stands without it. */
 export interface FolderRead {
-  readonly state: AgentsState;
-  readonly rows: readonly AgentRow[];
+  readonly state: Stance;
+  readonly rows: readonly Row[];
   readonly folders: readonly FolderCard[];
-  readonly docs: readonly DocCard[];
+  readonly docs: readonly DocListed[];
   /** What the assistants propose, to change or to make, as Tisty names it to open where the person decides. */
   readonly proposals: readonly ReviewCard[];
   readonly proposalsFailed?: unknown;
@@ -57,8 +55,7 @@ export interface FolderRead {
   /** The skills for all that some assistant does not get, but for the ones the person left so. */
   readonly short: readonly ShortSkill[];
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
-  readonly idle: readonly AgentRow[];
-  readonly hookAgents: readonly HookAgent[];
+  readonly idle: readonly Row[];
   /** The hooks Tisty has here, none without their permission, or null when they could not be read. */
   readonly hooks: readonly AgentHook[] | null;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
@@ -73,7 +70,7 @@ export const lacksAny = (places: readonly PlaceCard[]): boolean =>
 
 export type Stage = "unbrought" | "brought" | "syncs";
 
-export function stageOf({ folder, consented, allOn, held }: AgentsState): Stage {
+export function stageOf({ folder, consented, allOn, held }: Stance): Stage {
   if (!folder) return "unbrought";
   if (consented && allOn) return "syncs";
   return held > 0 || consented ? "brought" : "unbrought";
@@ -100,57 +97,27 @@ const KINDS: readonly (AgentKind | null)[] = ["rule", "skill", "hook", "memory",
 /** The folder of what is for all the computers of the person, as Tisty names it. */
 export const GLOBAL = "Global";
 
-const topOf = (
-  id: string | null,
-  root: string,
-  folders: ReadonlyMap<string, FolderCard>,
-): string | null => {
-  const seen = new Set<string>();
-  for (let at = id; at !== null && !seen.has(at); at = folders.get(at)?.parent ?? null) {
-    seen.add(at);
-    if (at === root || folders.get(at)?.parent === root) return at;
-  }
-  return null;
-};
+type Read = Pick<FolderRead, "state" | "rows" | "docs" | "folders">;
+
+/** What is in AGENTS, as it was read. */
+export const heldOf = ({ state: { folder, home }, rows, docs, folders }: Read): Held => ({ folder, home, rows, docs, folders });
 
 /** The documents this computer writes to a file: the ones for every computer and its own. */
-export function writtenHere({ state, rows, docs, folders: all }: FolderRead): readonly AgentRow[] {
-  const root = state.folder;
-  if (!root || stageOf(state) !== "syncs") return [];
-  const folders = new Map(all.map((one) => [one.id, one]));
-  const within = new Map(docs.map((one) => [one.id, one.folder]));
-  return rows.filter(
-    ({ id, everyone }) =>
-      within.has(id) &&
-      (everyone || (state.home && topOf(within.get(id) ?? null, root, folders) === state.home)),
-  );
+export function writtenHere(read: Read): readonly Row[] {
+  if (stageOf(read.state) !== "syncs") return [];
+  const within = new Set(read.docs.map(({ id }) => id));
+  const here = heldHere(heldOf(read));
+  return read.rows.filter(({ id, everyone }) => within.has(id) && (everyone || here.has(id)));
 }
-
-type Held = Pick<FolderRead, "state" | "rows" | "docs" | "folders">;
-
-const heldHere = ({ state: { folder: root, home }, docs, folders: all }: Omit<Held, "rows">): ReadonlySet<string> => {
-  if (!root || !home) return new Set();
-  const folders = new Map(all.map((one) => [one.id, one]));
-  return new Set(docs.filter((one) => topOf(one.folder, root, folders) === home).map((one) => one.id));
-};
 
 /** The skills for all that Claude does not get, but for the ones the person left so. Before the first yes there is nothing to get. */
-export const shortIn = (read: Held, places: readonly PlaceCard[], left: ReadonlySet<string>): readonly ShortSkill[] =>
-  read.state.consented
-    ? shortOfClaude([...besideNew(read, true), ...besideNew(read, false)], places).filter(({ id }) => !left.has(id))
-    : [];
+export const shortIn = (read: Read, places: readonly PlaceCard[], left: ReadonlySet<string>): readonly ShortSkill[] =>
+  read.state.consented ? shortOfClaude(reachingHere(heldOf(read)), places).filter(({ id }) => !left.has(id)) : [];
 
-/** What a new one for all, or for this computer alone, is told apart from by its name. */
-export function besideNew(read: Held, everyone: boolean): readonly AgentRow[] {
-  if (everyone) return read.rows.filter((one) => one.everyone);
-  const here = heldHere(read);
-  return read.rows.filter((one) => !one.everyone && here.has(one.id));
-}
-
-const isAttached = ({ name, skill }: AgentRow): boolean => skill !== null && !name.endsWith("SKILL.md");
+const isAttached = ({ name, skill }: Row): boolean => skill !== null && !name.endsWith("SKILL.md");
 
 /** The files a skill carries along, which may be hundreds, go after what the person writes. */
-const inTurn = (rows: readonly AgentRow[]): readonly AgentRow[] => [
+const inTurn = (rows: readonly Row[]): readonly Row[] => [
   ...rows.filter((one) => !isAttached(one)),
   ...rows.filter(isAttached),
 ];
@@ -226,11 +193,11 @@ export const waitedIn = (read: FolderRead): Waited => ({
 export const filesChanged = (docs: readonly Awaiting[]): number =>
   new Set(docs.flatMap(({ changed }) => changed.map(({ path }) => path))).size;
 
-const reads = (places: readonly CardFile[], { id, name }: AgentFound): boolean =>
+const reads = (places: readonly CardFile[], { id, name }: Assistant): boolean =>
   places.some((one) => one.agent === id || one.readers.includes(name));
 
 // With no file yet, whom it is for is all there is to go by. The folder several share is not read by Claude.
-const isFor = ({ level, files }: Awaiting, agent: AgentFound): boolean => {
+const isFor = ({ level, files }: Awaiting, agent: Assistant): boolean => {
   if (files.length > 0) return reads(files, agent);
   return level === "global" || level === agent.id || (level === "shared" && agent.id !== "claude");
 };
@@ -238,7 +205,7 @@ const isFor = ({ level, files }: Awaiting, agent: AgentFound): boolean => {
 export type Kept = "paused" | "outside" | "waits" | "kept" | "unknown";
 
 /** How the files of an assistant stand. It is only said to be kept up once each document was looked at and none waits. */
-export function keptOf(agent: AgentFound, { docs, isWhole }: Waited): Kept {
+export function keptOf(agent: Assistant, { docs, isWhole }: Waited): Kept {
   if (!agent.on) return "paused";
   if (docs.some((one) => reads(one.changed, agent))) return "outside";
   if (docs.some((one) => one.whys.some((why) => why !== "outside") && isFor(one, agent)))
@@ -247,9 +214,9 @@ export function keptOf(agent: AgentFound, { docs, isWhole }: Waited): Kept {
 }
 
 /** The skills by the file each is found by: the others of its folder are parts of it. */
-const partsOf = (rows: readonly AgentRow[]): ReadonlySet<string> => {
+const partsOf = (rows: readonly Row[]): ReadonlySet<string> => {
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
-  const named = (row: AgentRow) => `${row.level}/${skills.get(row.id) ?? row.name}`;
+  const named = (row: Row) => `${row.level}/${skills.get(row.id) ?? row.name}`;
   const headed = new Set(
     rows.filter((row) => heads(row, skills.get(row.id) ?? "")).map(named),
   );
@@ -306,9 +273,9 @@ export function shelvesOf(read: FolderRead): readonly Shelf[] {
 }
 
 /** The skills only for this computer, each by the file that heads it. */
-export function ownSkills(read: Held): readonly AgentRow[] {
+export function ownSkills(read: Read): readonly Row[] {
   const { rows } = read;
-  const here = heldHere(read);
+  const here = heldHere(heldOf(read));
   const skills = skillsIn(rows.filter((one) => one.kind === "skill"));
   return rows.filter(
     (row) =>

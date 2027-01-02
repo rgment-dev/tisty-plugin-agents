@@ -1,5 +1,6 @@
-import type { Activity, AgentRow, Thing } from "tisty-api";
+import type { Activity, Thing } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
+import type { Row } from "../core/held.ts";
 import { type Figures, type Period, startOf } from "../core/hook-figures.ts";
 import { isUnused } from "../core/skill-use.ts";
 import { keep, keptOf, keptUnder } from "./store.ts";
@@ -123,9 +124,9 @@ export async function sinceChangeOf(
 
 /** Those of these skills nobody used in the month. None where that cannot be told. */
 export async function unusedOf(
-  skills: readonly AgentRow[],
+  skills: readonly Row[],
   has: Has,
-): Promise<readonly AgentRow[]> {
+): Promise<readonly Row[]> {
   if (!has("activity.read")) return [];
   const told = await activitiesOf(skills.map((one) => one.id)).catch(() => null);
   return skills.filter(({ id }) => isUnused(told?.get(id)));

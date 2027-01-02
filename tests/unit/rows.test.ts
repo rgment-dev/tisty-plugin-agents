@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { AgentRow, HookLook, TreeRow } from "tisty-api";
+import type { HookLook, TreeRow } from "tisty-api";
+import type { Row } from "../../src/core/held.ts";
 import { fitting, hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
 import { activity, docCard, folder, hook, hookLook, like, row, slowActivity, state } from "../samples.ts";
 
@@ -10,6 +11,7 @@ const ALL = { rules: true, skills: true, hooks: true };
 const tree = (over: Partial<Seen> = {}) =>
   treeOf({
     state: state(),
+    own: null,
     rows: [],
     hooks: [],
     folders: [],
@@ -31,7 +33,7 @@ const sectionIn = (rows: readonly TreeRow[], id: string) =>
     | Extract<TreeRow, { kind: "section" }>
     | undefined;
 
-const skill = (file: string, name: string, over: Partial<AgentRow> = {}) =>
+const skill = (file: string, name: string, over: Partial<Row> = {}) =>
   row(file, { kind: "skill", name, ...over });
 
 const seenHook = (over: Partial<HookLook> = {}, stateOfIt = over.state ?? "registered") => ({
@@ -498,7 +500,7 @@ describe("the rows that lead somewhere", () => {
   });
 
   it("lead to Tisty's own skills and hooks with how they stand, and to nothing where there is none", () => {
-    const of = (own: "asks" | null) => sectionIn(tree({ opens: true, state: state({ own }) }), "tisty");
+    const of = (own: "asks" | null) => sectionIn(tree({ opens: true, own }), "tisty");
     assert.deepStrictEqual(of("asks")?.rows, [
       { kind: "action", id: "tisty-own", state: "own-asks" },
     ]);

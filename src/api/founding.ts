@@ -1,4 +1,4 @@
-import type { AgentRow, AgentWhom, Answer, FieldsRead } from "tisty-api";
+import type { AgentWhom, Answer, FieldsRead } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import type { NewHook, NewSkill } from "../core/folder.ts";
 import {
@@ -12,11 +12,11 @@ import {
   skillsMoved,
   Taken,
 } from "../core/founded.ts";
+import { reachingHere, type Row } from "../core/held.ts";
 import { ended } from "../core/settling.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
-import { agentRows } from "./agents.ts";
-import { docsIn, foldersHeld, wordsIn } from "./docs.ts";
+import { agentsHeld, wordsIn } from "./docs.ts";
 import { keep, keptUnder } from "./store.ts";
 
 export interface Founded {
@@ -38,17 +38,11 @@ export async function createBeside(text: string): Promise<Founded> {
 const isUnfit = (why: unknown): boolean => why instanceof Refused && why.why === "unfit";
 
 /** The rules, skills and hooks that reach this computer: the ones for all and its own. */
-export async function rowsHere(): Promise<readonly AgentRow[]> {
-  const [rows, folders] = await Promise.all([agentRows(), foldersHeld()]);
-  const mine = folders.filter((one) => one.computer === "this").map((one) => one.id);
-  const tops = mine.filter((id) => !mine.includes(folders.find((one) => one.id === id)?.parent ?? ""));
-  const own = new Set((await Promise.all(tops.map(docsIn))).flat().map((one) => one.id));
-  return rows.filter((one) => one.everyone || own.has(one.id));
-}
+export const rowsHere = async (): Promise<readonly Row[]> => reachingHere(await agentsHeld());
 
 /** Only a command makes one, and Tisty takes its questions for as long as it runs. */
 export async function createRule(to: string): Promise<Founded> {
-  const text = newRuleText(to, await agentRows());
+  const text = newRuleText(to, (await agentsHeld()).rows);
   if (text === null) throw new Taken("rule", to);
   // A file that assistant has already stays as it is, and waits for them to choose.
   return createBeside(text);
@@ -57,20 +51,20 @@ export async function createRule(to: string): Promise<Founded> {
 export async function makeSkill(
   asked: NewSkill,
   everyone: boolean,
-  beside: readonly AgentRow[],
+  beside: readonly Row[],
 ): Promise<Founded> {
   const text = newSkillText(asked, everyone, beside);
   if (text === null) throw new Taken("skill", asked.name);
   return create(text);
 }
 
-export async function makeHook(asked: NewHook, rows: readonly AgentRow[]): Promise<Founded> {
+export async function makeHook(asked: NewHook, rows: readonly Row[]): Promise<Founded> {
   const text = newHookText(asked, rows);
   if (text === null) throw new Taken("hook", asked.name);
   return create(text);
 }
 
-const intoOf = async (body: string, to: string, rows: readonly AgentRow[]) => {
+const intoOf = async (body: string, to: string, rows: readonly Row[]) => {
   const doc = copiedTo(to, rows);
   return copyOf(body, to, rows, doc === null ? null : { doc, body: (await wordsIn(doc)).body });
 };
@@ -79,7 +73,7 @@ const intoOf = async (body: string, to: string, rows: readonly AgentRow[]) => {
 export async function copiesInto(
   body: string,
   to: readonly string[],
-  rows: readonly AgentRow[],
+  rows: readonly Row[],
 ): Promise<ReadonlyMap<string, CopyInto | NotCopied>> {
   const all = await Promise.all(
     to.map(async (one) => [one, await intoOf(body, one, rows).catch(() => null)] as const),
@@ -115,7 +109,7 @@ export async function copyRule(id: string, to: string, known?: CopyInto | NotCop
 export async function moveSkills(
   ids: readonly string[],
   to: AgentWhom,
-  known?: readonly AgentRow[],
+  known?: readonly Row[],
 ): Promise<Founded> {
   const rows = known ?? (await rowsHere());
   if (!rows.some((one) => ids.includes(one.id))) throw new Error("none of those skills is there");

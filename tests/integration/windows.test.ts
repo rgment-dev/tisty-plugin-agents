@@ -4,7 +4,7 @@ import type { Frame } from "playwright-core";
 import type { Answers } from "../../sdk/simulated.mjs";
 import { becomes, called, count, gave, offered, onScreen, places, quiet, radio, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
-import { CHECKED, folderPage } from "../folder.ts";
+import { folderPage } from "../folder.ts";
 
 type Page = Awaited<ReturnType<typeof folderPage>>;
 
@@ -177,7 +177,7 @@ describe("the window of a new skill", () => {
 });
 
 async function hookWindow(t: Parameters<typeof folderPage>[0], answers = {}) {
-  const page = await folderPage(t, answers);
+  const page = await folderPage(t, { ...gave("claude"), ...answers });
   await page.press("New hook");
   const { frame, inside } = page;
   return {
@@ -219,7 +219,7 @@ const made = async (page: Page, name = "Create") => {
 };
 
 describe("the window of a new hook", () => {
-  it("starts before a terminal tool, for the connected assistants, on this computer", async (t) => {
+  it("starts before a terminal tool, for the assistants whose folder was given, on this computer", async (t) => {
     const { frame, here, make } = await hookWindow(t);
     assert.deepEqual(await title(frame), ["New hook"]);
     assert.equal(await here.isChecked(), true);
@@ -227,23 +227,16 @@ describe("the window of a new hook", () => {
     assert.equal(await make.isDisabled(), true);
   });
 
-  it("offers the assistants once they are known, though it opened before", async (t) => {
-    let known: typeof CHECKED = { ...CHECKED, hookAgents: [] };
-    const { frame, press, askedToOpen } = await folderPage(t, { "agents.check": () => known });
-    await press("New hook");
-    assert.equal(await count(frame, "dialog fieldset label"), 0);
-    known = CHECKED;
-    await askedToOpen(null);
-    assert.equal(await count(frame, "dialog fieldset label"), 2);
-  });
-
-  it("starts with the first assistant when none is connected", async (t) => {
-    const hookAgents = [{ id: "cursor", name: "Cursor", connected: false }];
-    const page = await hookWindow(t, { "agents.check": { ...CHECKED, hookAgents } });
-    await page.name.fill("guard");
-    await made(page);
-    assert.deepEqual(sent(page.mine, "docs.create"), [{ text: hookText({ agent: "cursor" }) }]);
-  });
+  for (const [given, agent] of [
+    [["cursor"], "cursor"],
+    [[], "claude-code"],
+  ] as const)
+    it(`starts with ${agent} when the folders given are ${JSON.stringify(given)}`, async (t) => {
+      const page = await hookWindow(t, gave(...given));
+      await page.name.fill("guard");
+      await made(page);
+      assert.deepEqual(sent(page.mine, "docs.create"), [{ text: hookText({ agent }) }]);
+    });
 
   it("cannot make one with a bad name, no assistant or no time", async (t) => {
     const { mine, frame, name, make } = await hookWindow(t);
