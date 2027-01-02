@@ -50,6 +50,14 @@ export const es: Words = {
   agentHookSeatHere: "Este equipo",
   agentHookAgentOk: "Registrado, corre este Tisty",
   agentHookAgentMissing: "No está en su archivo",
+  hooksShadowSettings:
+    "Tu ~/.factory/settings.json tiene hooks tuyos en {{name}}, que los de Tisty dejarían sin efecto: muévelos a ~/.factory/hooks.json o vuelve a crearlos con /hooks en Droid, y vuelve a intentarlo.",
+  hooksShadowLegacy:
+    "Droid lee tus hooks del archivo viejo ~/.factory/hooks/hooks.json, que los de Tisty dejarían sin efecto: muévelo a ~/.factory/hooks.json y vuelve a intentarlo.",
+  hooksShadowEmptied:
+    "Tu ~/.factory/hooks.json deja {{name}} como una lista vacía: quítala y vuelve a intentarlo.",
+  hooksShadowUnread:
+    "No se pone aquí hasta que Agentes compruebe que no deja sin efecto hooks tuyos: permítele mirar en las carpetas que elijas y pulsa Registrar",
   agentHookAgentNoMoment: "No tiene ese momento",
   agentHookPaused: "En pausa, así que no corre. Reanúdalo en Configuración › Complementos",
   agentHookUnfit: "No puede correr: su documento no dice bien cuándo, o no trae un solo script",

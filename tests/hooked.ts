@@ -66,6 +66,7 @@ export const NOTHING: Known = {
   own: new Map(),
   places: [runnable("claude"), runnable("cursor")],
   distros: [],
+  droid: new Map(),
   isWindows: false,
 };
 

@@ -5,6 +5,7 @@ import type {
   HookTried,
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
+import type { Override } from "../../core/droid-hooks.ts";
 import type { Distro, Hook } from "../../core/hook-links.ts";
 import { isShort, onTools, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
 import type { Seat, SeatState, Stand } from "../../core/hook-seats.ts";
@@ -76,15 +77,24 @@ export function seatSaid(
     : t("agentHookRegistered");
 }
 
-const STANDS_WORD: Record<Exclude<Stand["state"], "told">, Word> = {
+const STANDS_WORD: Record<Exclude<Stand["state"], "told" | "override">, Word> = {
   there: "agentHookAgentOk",
   missing: "agentHookAgentMissing",
   "no-moment": "agentHookAgentNoMoment",
   "no-folder": "agentHookAgentNoFolder",
 };
 
-export const standsSaid = ({ state, said }: Stand, { t }: Speech): string =>
-  state === "told" ? said : t(STANDS_WORD[state]);
+const OVERRIDE_WORD: Record<Override["why"], Word> = {
+  settings: "hooksShadowSettings",
+  legacy: "hooksShadowLegacy",
+  emptied: "hooksShadowEmptied",
+  unread: "hooksShadowUnread",
+};
+
+export const standsSaid = ({ state, said, override }: Stand, { t, fill }: Speech): string => {
+  if (override) return fill(OVERRIDE_WORD[override.why], override.moment);
+  return state === "told" || state === "override" ? said : t(STANDS_WORD[state]);
+};
 
 export const warningsOf = ({ trigger }: Hook, { fill }: Speech): string[] =>
   trigger && isShort(trigger) ? [fill("agentHookShortOnEveryTool", String(SHORT_ON_EVERY_TOOL))] : [];

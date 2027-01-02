@@ -1,6 +1,7 @@
 import type { Answer, MirrorAsked, PlaceCard, ScriptAsked } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
+import { call, Refused } from "../../sdk/bridge.ts";
 import { carriedIn } from "../core/carried.ts";
+import { DROID, type DroidFiles, isDroid } from "../core/droid-hooks.ts";
 import {
   type Distro,
   folderFor,
@@ -10,12 +11,11 @@ import {
   hookIn,
   isWhole,
   type Link,
-  linkFor,
   printOf,
   scriptOf,
   type Whole,
 } from "../core/hook-links.ts";
-import { type Approved, type Known, runs, type Seat, seatsOf } from "../core/hook-seats.ts";
+import { type Approved, type Known, linksOf, runs, type Seat, seatsOf } from "../core/hook-seats.ts";
 import type { Mirrored, Waits } from "../core/mirrors.ts";
 import { ended } from "../core/settling.ts";
 import type { Has } from "./activity.ts";
@@ -41,16 +41,46 @@ const approvedHere = async (has: Has): Promise<ReadonlyMap<string, Approved>> =>
 const distrosHere = async (has: Has): Promise<readonly Distro[]> =>
   has("platform.wsl") ? call("platform.listWsl", {}).then(({ items }) => items, () => []) : [];
 
+/** What a file holds, null when it is not there. */
+const dataIn = async (place: string, file: string): Promise<unknown> => {
+  try {
+    const { content } = await call("files.read", { of: { place, file }, form: "data" });
+    return content.form === "data" ? content.value : undefined;
+  } catch (why) {
+    if (why instanceof Refused && why.why === "missing") return null;
+    throw why;
+  }
+};
+
+async function droidIn(place: string): Promise<DroidFiles | null> {
+  try {
+    const [hooks, old, settings] = await Promise.all(["hooks.json", "hooks/hooks.json", "settings.json"].map((one) => dataIn(place, one)));
+    return { hooks, settings, isOld: old !== null };
+  } catch {
+    return null;
+  }
+}
+
+const isOfDroid = ({ place, suggested }: PlaceCard): boolean => (suggested ?? place) === DROID;
+const isRead = ({ uses }: PlaceCard): boolean => uses.includes("read");
+
+/** What the person has of their own in each folder of Droid that may be read. */
+const droidOf = async (has: Has, places: readonly PlaceCard[]): Promise<Known["droid"]> => {
+  const read = has("files.read") ? places.filter((one) => isOfDroid(one) && isRead(one)) : [];
+  return new Map(await Promise.all(read.map(async ({ place }) => [place, await droidIn(place)] as const)));
+};
+
 /** What is known of the hooks of this computer: one look for all of them. */
 export async function hooksKnown(
   has: Has,
   kept: Mirrored,
   places: readonly PlaceCard[],
 ): Promise<Known> {
-  const [scripts, approved, distros] = await Promise.all([
+  const [scripts, approved, distros, droid] = await Promise.all([
     call("processes.list", {}).then(({ items }) => items),
     approvedHere(has),
     distrosHere(has),
+    droidOf(has, places),
   ]);
   return {
     scripts: new Map(scripts.map((one) => [one.script, one])),
@@ -58,6 +88,7 @@ export async function hooksKnown(
     own: has("mirror.out") ? kept.own : null,
     places,
     distros,
+    droid,
     isWindows: navigator.userAgent.includes("Windows"),
   };
 }
@@ -112,30 +143,34 @@ function askedFor(hook: Whole, distro: string | null, places: readonly PlaceCard
 }
 
 /** Whether the person has to give some folder before the hook goes anywhere, or says it mends by giving it. */
-function foldersFor(hook: Whole, seat: Seat, places: readonly PlaceCard[]): readonly string[] {
+function foldersFor(hook: Whole, seat: Seat, places: readonly PlaceCard[], has: Has): readonly string[] {
   const able = hook.trigger.agents.filter((one) => hasMoment(hook, one));
-  const lacking = able.filter((one) => !folderFor(one, nameOf(seat), places));
+  const lacking = able.filter((one) => {
+    const card = folderFor(one, nameOf(seat), places);
+    return !card || (isDroid(one) && has("files.read") && !isRead(card));
+  });
   return lacking.length === able.length || seat.state === "registered" ? lacking : [];
 }
 
 // Tisty takes what asks the person only within a second of their click, and their yes counts as one.
 /** Has the person give the folders it goes to, read the script, and say yes to the line that runs it in each file. */
-export async function registerHook(hook: Whole, seat: Seat, known: Known, used: string): Ended {
+export async function registerHook(hook: Whole, seat: Seat, known: Known, { has, used }: { readonly has: Has; readonly used: string }): Ended {
   const distro = nameOf(seat);
   const waiting = seat.state === "registered" ? seat.stands.flatMap(({ waits }) => waits ?? []) : [];
   if (waiting.length > 0) return settleEach(waiting);
-  const lacking = foldersFor(hook, seat, known.places);
+  const lacking = foldersFor(hook, seat, known.places, has);
   let { places } = known;
   if (lacking.length > 0) {
     const { answer, items } = await call("places.ask", {
-      ...foldersAsked(lacking, known.isWindows),
+      ...foldersAsked(lacking, known.isWindows, has("files.read") && lacking.some(isDroid)),
       ...(distro !== null && { distros: true }),
     });
     if (answer !== "done") return DECLINED;
     const names = new Set(items.map(({ place }) => place));
     places = [...items, ...places.filter(({ place }) => !names.has(place))];
   }
-  const links = hook.trigger.agents.flatMap((agent) => linkFor(hook, agent, distro, { ...known, places }));
+  const droid = hook.trigger.agents.some(isDroid) ? await droidOf(has, places) : known.droid;
+  const links = linksOf(hook, distro, { ...known, places, droid });
   if (links.length === 0) return DECLINED;
   if (seat.state !== "registered") {
     const { answer } = await call("processes.keep", { scripts: [askedFor(hook, distro, places, used)] });
@@ -178,6 +213,6 @@ export async function approveAgain(
   if (ended(answer) !== "done") return;
   const prints = now.map((seat) => [seat.script, printOf(hook, nameOf(seat))] as const);
   await keepApproved(doc, known.approved.get(doc), Object.fromEntries(prints));
-  const links = now.flatMap((seat) => hook.trigger.agents.flatMap((agent) => linkFor(hook, agent, nameOf(seat), known)));
+  const links = now.flatMap((seat) => linksOf(hook, nameOf(seat), known));
   if (links.length > 0) await putIn(links);
 }
