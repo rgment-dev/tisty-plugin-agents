@@ -1,3 +1,4 @@
+import { Refused } from "../../sdk/bridge.ts";
 import { oneAtATime } from "../../sdk/line.ts";
 import { allowed } from "../api/permissions.ts";
 import { drawTree, readSidebar } from "../api/sidebar.ts";
@@ -49,10 +50,13 @@ export async function turnIdle(): Promise<void> {
   }
 }
 
-/** Tells the sidebar its rows, once for all that is asked while it is being told. */
+/** Tells the sidebar its rows, once for all that is asked while it is being told, and again when Tisty was busy for it. */
 export const showTree = oneAtATime(async () => {
   try {
     await show();
+  } catch (why) {
+    if (!(why instanceof Refused) || why.why !== "busy") throw why;
+    showTree();
   } finally {
     await new Promise((done) => setTimeout(done, BETWEEN_MS));
   }

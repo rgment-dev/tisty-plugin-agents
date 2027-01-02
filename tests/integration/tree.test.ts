@@ -18,7 +18,8 @@ import { shown, sidebar, sidebarAnswers, told } from "../sidebar.ts";
 const AT_ONCE = 4;
 const HOOKS = 9;
 const SLOW_MS = 20;
-const BUSY_TIMES = 3;
+// More than the kit asks again by itself.
+const BUSY_TIMES = 10;
 // Longer than the sidebar rests after telling its rows, so one more telling would have come.
 const AFTER_MS = 700;
 
