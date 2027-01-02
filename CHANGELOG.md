@@ -18,8 +18,16 @@ each thing they would notice.
   a day.
 - The copies in a Linux distribution are no longer told in the card of a document: turn them on
   or off, and see whether they are up to date, in Tisty's Settings › Agents. The line Tisty 1.61
-  wrote in `GEMINI.md` is not told there either.
+  wrote in `GEMINI.md` is told there too, with a button to take it out.
 - A new hook starts with the assistants whose folder you gave, and can be for any that runs hooks.
+- To register a hook you read its script and say yes to it, and then to the line that runs it in
+  each assistant's file. The hooks you had registered go on as they were.
+- When you approve new words for a hook that runs here, or change when it runs, the page asks at
+  once for your yes to its script. Until you give it, the one before goes on running.
+- A hook you paused in Settings › Plugins says so, and where to resume it.
+- Your hooks run only while Agents is on and may register them.
+- In Factory Droid, a hook is registered once Agents can look in its folder, to check that it
+  leaves none of your own without effect.
 
 ## 0.6.1
 
