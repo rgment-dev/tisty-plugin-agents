@@ -315,11 +315,19 @@ describe("what Tisty refuses behind the sidebar", () => {
     assert.equal(shown(mine), 0);
   });
 
-  it("only leaves out what Tisty has of its own when it may not be told", async (t) => {
-    const { mine } = await sidebar(t, { without: ["agents.read"] });
-    await refused(mine, "agents.check");
+  const OWN = { kind: "action", id: "tisty-own" };
+
+  it("only leaves out how what Tisty has of its own stands when it may not be told", async (t) => {
+    const { mine } = await sidebar(t, { answers: { "settings.check": no } });
+    await refused(mine, "settings.check");
     assert.equal(shown(mine), 1);
-    assert.ok(!JSON.stringify(told(mine)[0]).includes("tisty-own"));
+    assert.ok(JSON.stringify(told(mine)[0]).includes(JSON.stringify(OWN)));
+  });
+
+  it("does not ask how that stands without settings.state", async (t) => {
+    const { mine } = await sidebar(t, { without: ["settings.state"] });
+    assert.deepEqual(called(mine, "settings.check"), []);
+    assert.ok(JSON.stringify(told(mine)[0]).includes(JSON.stringify(OWN)));
   });
 
   for (const [method, permission] of [

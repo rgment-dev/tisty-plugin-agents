@@ -18,6 +18,7 @@
     "processes.keep": "Pedirte que apruebes el script de cada hook y decirte dónde corre.",
     "mirror.runnable": "Poner en los archivos de tus asistentes la línea que ejecuta cada hook que apruebas, y quitarla.",
     "agents.hooks": "Traer los hooks que ya tienes, ejecutar uno cuando lo pruebas y borrar o reponer su propia entrada.",
+    "settings.state": "Mostrar en la barra lateral si lo que Tisty agrega a tus asistentes está encendido, apagado o te espera.",
     "activity.read": "Mostrar cuánto se usan tus skills y hooks, cuánto tardan tus hooks y qué tan bien corren.",
     "store.own": "Recordar desde cuándo quieres contar las llamadas de cada hook, y qué skills dejas como están.",
     "files.read": "Buscar en las carpetas que elijas las reglas, skills y memoria que tus asistentes ya tienen, y traer a la carpeta AGENTS las que marques.",

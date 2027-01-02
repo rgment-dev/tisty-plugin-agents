@@ -18,6 +18,7 @@
     "processes.keep": "Te demander d'approuver le script de chaque hook et te dire où il s'exécute.",
     "mirror.runnable": "Mettre dans les fichiers de tes assistants la ligne qui exécute chaque hook que tu approuves, et la retirer.",
     "agents.hooks": "Apporter les hooks que tu as déjà, en exécuter un à l'essai et supprimer ou remettre sa propre entrée.",
+    "settings.state": "Montrer dans la barre latérale si ce que Tisty ajoute à tes assistants est activé, désactivé ou t'attend.",
     "activity.read": "Montrer combien servent tes skills et tes hooks, le temps que prennent tes hooks et comment ils tournent.",
     "store.own": "Retenir depuis quand tu veux compter les appels de chaque hook, et quels skills tu laisses tels quels.",
     "files.read": "Chercher dans les dossiers que tu choisis les règles, les skills et la mémoire que tes assistants ont déjà, et apporter au dossier AGENTS ceux que tu coches.",

@@ -2,7 +2,7 @@ import type {
   Activity,
   DocListed,
   FolderCard,
-  OwnState,
+  SectionState,
   TreeAdd,
   TreeRow,
 } from "tisty-api";
@@ -26,8 +26,8 @@ export interface SeenHook {
 
 export interface Seen {
   readonly state: Stance;
-  /** How what Tisty has of its own for the assistants stands, or null when there is nothing to show of it. */
-  readonly own: OwnState | null;
+  /** How what Tisty has of its own for the assistants stands, or null when that is not told. */
+  readonly own: SectionState | null;
   readonly rows: readonly Row[];
   readonly hooks: readonly SeenHook[];
   readonly folders: readonly FolderCard[];
@@ -220,7 +220,7 @@ const everyones = (seen: Seen): TreeRow[] => {
     ),
     ...section(
       "tisty",
-      opens && own ? [{ kind: "action", id: "tisty-own", state: OWN[own] }] : [],
+      opens ? [{ kind: "action", id: "tisty-own", ...(own && { state: OWN[own] }) }] : [],
     ),
   ];
 };

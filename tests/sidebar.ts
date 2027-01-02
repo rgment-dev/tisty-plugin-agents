@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentsState, TreeRow } from "tisty-api";
+import type { TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
 import { activityBy, called, docCard, folder, founded, opens, quiet, readOf, row, slowActivity } from "./agents.ts";
 import { fenced, hooksTold, type HookWorld, registeredWorld } from "./hooked.ts";
@@ -10,19 +10,6 @@ import { docsOf } from "./held.ts";
 export interface Held {
   made: string | null;
 }
-
-/** How what Tisty has of its own stands, and nothing else of what that call tells. */
-const OWN: AgentsState = {
-  folder: null,
-  home: null,
-  held: 0,
-  consented: false,
-  allOn: false,
-  doorOpen: true,
-  agents: [],
-  hookAgents: [],
-  own: "off",
-};
 
 /** Hooks registered here, each by its document. */
 const hooksOf = (names: readonly string[]) =>
@@ -44,7 +31,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }, names: readonly
     "docs.get": ({ id }) => wordsOf(id, hooks[id]),
     "places.list": { items: places, next: null },
     "mirror.list": { items: mirrors, next: null },
-  "agents.check": OWN,
+  "settings.check": { state: "off" },
   "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
   "docs.listFolders": {
     items: [

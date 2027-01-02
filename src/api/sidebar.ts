@@ -8,7 +8,6 @@ import { stanceOf } from "../core/stance.ts";
 import type { Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
 import { type Has, sinceChangeOf, unusedOf } from "./activity.ts";
-import { ownState } from "./agents.ts";
 import { agentsHeld } from "./docs.ts";
 import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
@@ -38,6 +37,10 @@ async function seen(hooks: readonly Row[], has: Has, kept: Mirrored, places: rea
   );
 }
 
+/** How what Tisty adds to the assistants by itself stands, as its Settings tell it. */
+const agentsState = async (has: Has): Promise<Seen["own"]> =>
+  has("settings.state") ? (await call("settings.check", { section: "agents" })).state : null;
+
 /** All the sidebar says. */
 export async function readSidebar(
   has: Has,
@@ -45,7 +48,7 @@ export async function readSidebar(
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
   const [held, own, left, kept, places] = await Promise.all([
     agentsHeld(),
-    ownState().catch(() => null),
+    agentsState(has).catch(() => null),
     leftShort(has),
     keptByMirrors(has).catch(() => NOT_KEPT),
     placesGiven().catch(() => []),
