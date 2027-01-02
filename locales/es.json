@@ -8,7 +8,6 @@
     "docs.locked": "Mostrar también tus reglas, skills, hooks y memoria bloqueados, sin cambiarlos.",
     "docs.add": "Crear reglas, skills y hooks, y copiar una regla al final de otra, cuando la lees entera y dices que sí.",
     "docs.organize": "Cambiar para quién es una skill, lo que dice su encabezado y cuándo corre un hook, cuando ves qué cambia y dices que sí.",
-    "agents.read": "Mostrar cómo están tus reglas, skills, hooks y memoria en este equipo.",
     "reviews.read": "Mostrar lo que un asistente propone en una regla, una skill o un hook y lo que cambió en sus archivos, y abrir la ventana donde decides sobre eso o sobre lo que pide crear.",
     "history.read": "Mostrar las copias guardadas de los archivos de tus reglas y skills cada vez que se escribió sobre ellos.",
     "history.restore": "Reponer una de esas copias en su archivo, cuando ves qué cambia y dices que sí.",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { refuses } from "../../sdk/simulated.mjs";
+import type { ItemChange } from "tisty-api";
+import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import { activityBy, becomes, called, doc, filesIn, folder, gave, row, sent, skillActivity } from "../agents.ts";
 import { synced } from "../folder.ts";
 import { docsOf } from "../held.ts";
@@ -23,10 +24,10 @@ const kept = {
 };
 
 describe("the menu of the folder", () => {
-  for (const [command, agent, method, args] of asks) {
+  for (const [command, folder, method, args] of asks) {
     it(`asks ${method} for ${command}, and tells the rows again`, async (t) => {
       const { mine, run } = await sidebar(t, { answers: kept });
-      const said = await run(command, null, agent);
+      const said = await run(command, null, folder);
       assert.equal(said.ok, true);
       assert.deepEqual(sent(mine, method), [args]);
       await becomes(() => shown(mine), 2);
@@ -34,7 +35,7 @@ describe("the menu of the folder", () => {
 
     it(`fails ${command} when Tisty denies it`, async (t) => {
       const { run } = await sidebar(t, { answers: { ...kept, [method]: refuses("denied") } });
-      assert.equal((await run(command, null, agent)).ok, false);
+      assert.equal((await run(command, null, folder)).ok, false);
     });
   }
 
@@ -57,32 +58,73 @@ describe("the menu of the folder", () => {
     assert.deepEqual(called(shut.mine, "ui.open"), []);
   });
 
-  it("hides what brings files where that is not allowed, and only there", async (t) => {
-    for (const lacked of ["files.read", "ui.open", "docs.add"]) {
-      const shut = await sidebar(t, { without: [lacked] });
-      assert.deepEqual(sent(shut.mine, "ui.setItems"), [
-        { items: [{ kind: "bar", id: "import", hidden: true }] },
-      ]);
-    }
-    const { mine } = await sidebar(t);
-    assert.deepEqual(called(mine, "ui.setItems"), []);
+  const goes = (mine: Parameters<typeof told>[0]) =>
+    Object.fromEntries(
+      (sent(mine, "ui.setItems").at(-1) as { items: readonly ItemChange[] }).items.map(({ id, hidden, folders }) => [
+        id,
+        folders ?? !hidden,
+      ]),
+    );
+  const NOT_KEPT = { "sync-all": true, "sync-stop": false, "look-again": true, "agent-pause": [], "agent-resume": [] };
+  const ON = { ...NOT_KEPT, "sync-all": false, "sync-stop": true, import: ["claude"], "agent-pause": ["claude"] };
+  const pausedIn = (place: string | null) => ({
+    "mirror.list": {
+      items: mirroredOf(doc()).map((one) => ({ ...one, paused: [{ by: "plugin" as const, of: null, place }] })),
+      next: null,
+    },
+  });
+  const here = { ...kept, ...gave("claude") };
+
+  it("says which options go and in which folders, once for as long as nothing changes", async (t) => {
+    const { mine, changed } = await sidebar(t, { answers: here });
+    assert.deepEqual(goes(mine), ON);
+    await changed("docs");
+    assert.equal(sent(mine, "ui.setItems").length, 1);
   });
 
-  it("hides what syncs and pauses without mirror.out, and looking again once it could do nothing", async (t) => {
-    const hidden = async (without: readonly string[]) => {
-      const { mine } = await sidebar(t, { without });
-      return sent(mine, "ui.setItems").flatMap((one) =>
-        (one as { items: readonly { id: string }[] }).items.map(({ id }) => id),
-      );
+  for (const [name, answers, said] of [
+    ["nothing is kept yet", { "mirror.list": { items: [], next: null } }, { ...NOT_KEPT, import: ["claude"] }],
+    ["all is stopped", pausedIn(null), { ...NOT_KEPT, import: ["claude"] }],
+    ["an assistant is paused", pausedIn("claude"), { ...ON, "agent-pause": [], "agent-resume": ["claude"] }],
+  ] as const)
+    it(`says others where ${name}`, async (t) => {
+      const { mine } = await sidebar(t, { answers: { ...here, ...answers } });
+      assert.deepEqual(goes(mine), said);
+    });
+
+  it("says it again when what is kept stands another way, whoever paused it", async (t) => {
+    let now: Answers = here;
+    const answers: Answers = { ...here, "mirror.list": () => now["mirror.list"] as never };
+    const { mine, page } = await sidebar(t, { answers });
+    assert.deepEqual(goes(mine), ON);
+    now = pausedIn("claude");
+    await mine.change(page, "mirror.list", now["mirror.list"] as never);
+    await becomes(() => sent(mine, "ui.setItems").length, 2);
+    assert.deepEqual(goes(mine), { ...ON, "agent-pause": [], "agent-resume": ["claude"] });
+  });
+
+  it("takes out what brings files where that is not allowed", async (t) => {
+    for (const lacked of ["files.read", "ui.open", "docs.add"]) {
+      const { mine } = await sidebar(t, { answers: here, without: [lacked] });
+      assert.deepEqual(goes(mine), { ...ON, import: [] });
+    }
+  });
+
+  it("takes out what syncs and pauses without mirror.out, and looking again once it could do nothing", async (t) => {
+    const without = async (...lacked: readonly string[]) => {
+      const { mine } = await sidebar(t, { answers: here, without: ["mirror.out", ...lacked] });
+      return mine;
     };
-    const syncs = ["sync-all", "sync-stop", "agent-pause", "agent-resume"];
-    assert.deepEqual(await hidden(["mirror.out"]), syncs);
-    assert.deepEqual(await hidden(["mirror.out", "files.read"]), [
-      "import",
-      "look-again",
-      ...syncs,
-    ]);
-    assert.deepEqual(await hidden(["mirror.out", "ui.commands"]), []);
+    const SHUT = { ...ON, "sync-stop": false, "agent-pause": [] };
+    assert.deepEqual(goes(await without()), SHUT);
+    assert.deepEqual(goes(await without("files.read")), { ...SHUT, import: [], "look-again": false });
+    assert.deepEqual(called(await without("ui.commands"), "ui.setItems"), []);
+  });
+
+  it("is kept where the rows are not drawn", async (t) => {
+    const { mine } = await sidebar(t, { answers: here, without: ["ui.trees"] });
+    assert.deepEqual(goes(mine), ON);
+    assert.equal(shown(mine), 0);
   });
 
   it("says why it could not look again where it may not bring any", async (t) => {
@@ -94,19 +136,21 @@ describe("the menu of the folder", () => {
     assert.equal(called(mine, "mirror.run")[0]?.refused, "denied");
   });
 
-  it("tells the rows all the same when Tisty does not let it hide that", async (t) => {
+  it("tells the rows all the same when Tisty does not take it, or does not let the mirrors be heard", async (t) => {
+    const deaf = await sidebar(t, { answers: { ...here, "live.watch": refuses("denied") } });
+    assert.equal(called(deaf.mine, "live.watch")[0]?.refused, "denied");
+    assert.equal(shown(deaf.mine), 1);
     const { mine } = await sidebar(t, {
-      without: ["files.read"],
       answers: { "ui.setItems": refuses("denied") },
     });
     assert.equal(called(mine, "ui.setItems")[0]?.refused, "denied");
     assert.equal(shown(mine), 1);
   });
 
-  it("turns no assistant when none is named, and opens where each one is", async (t) => {
-    for (const command of ["agent-pause", "agent-resume"]) {
+  it("turns no assistant in a folder of none, and opens where each one is", async (t) => {
+    for (const [command, folder] of [["agent-pause"], ["agent-resume", "g"]]) {
       const { mine, run } = await sidebar(t);
-      await run(command);
+      await run(command, null, folder);
       assert.deepEqual(called(mine, "mirror.pause"), []);
       assert.deepEqual(sent(mine, "ui.open"), [{ kind: "settings", section: "agents" }]);
     }

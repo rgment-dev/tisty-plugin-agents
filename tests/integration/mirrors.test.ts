@@ -6,7 +6,7 @@ import type { Told } from "../../src/core/mirrors.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import type { Shown } from "../shown.ts";
 import { mirroredOf, rivalId } from "../mirrored.ts";
-import { called, DOC, doc, gave, offered, row, sent, skillDoc } from "../agents.ts";
+import { called, DOC, doc, folder, gave, offered, row, sent, skillDoc } from "../agents.ts";
 import { alerted, answered, no } from "../answered.ts";
 import { folderPage, UNBROUGHT } from "../folder.ts";
 import { listed } from "../held.ts";
@@ -153,6 +153,10 @@ describe("pausing, once the mirrors keep the files of the assistants", () => {
   it("leaves out the places Tisty has none of, and fails when it has none at all", async (t) => {
     const only = (there: readonly string[]) => ({
       ...pausing(),
+      "docs.listFolders": {
+        items: [folder("root", null, "AGENTS"), folder("codex", "root", "Codex")],
+        next: null,
+      },
       "mirror.pause": ({ place }: { place?: string }) =>
         there.includes(place ?? "") ? pausing()["mirror.pause"] : refuses("missing")(),
     });

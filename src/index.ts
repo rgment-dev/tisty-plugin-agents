@@ -1,4 +1,5 @@
 import { hello, onAsked, onCommands } from "../sdk/bridge.ts";
+import { keepBehind } from "./handlers/behind.ts";
 import { newHook, newRule, newSkill, newSkillHere } from "./handlers/create.ts";
 import { showTree, turnIdle } from "./handlers/show-tree.ts";
 import * as tend from "./handlers/tend.ts";
@@ -24,5 +25,5 @@ onAsked("events.changed", ({ kind }) => {
 });
 onAsked("look.changed", showTree);
 
+keepBehind();
 void hello.then(showTree);
-void tend.trimMenu();

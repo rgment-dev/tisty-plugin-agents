@@ -15,6 +15,14 @@ export const allows = allowed(() => showTree());
 export const mayBring = () => (["files.read", "ui.open", "docs.add"] as const).every(allows.may);
 const files = filesOfAssistants();
 
+export type Read = Awaited<ReturnType<typeof readSidebar>>;
+let along: ((read: Read) => Promise<void>) | null = null;
+
+/** Hands over all that is read for the rows too, so that it is not read twice. */
+export const onRead = (run: (read: Read) => Promise<void>): void => {
+  along = run;
+};
+
 let last: Omit<Seen, "idleFirst"> | null = null;
 let idleFirst = false;
 
@@ -27,11 +35,15 @@ const draw = async (seen: Omit<Seen, "idleFirst">): Promise<void> => {
 
 async function show(): Promise<void> {
   await allows.ready;
-  if (!allows.has("ui.trees")) return;
+  const draws = allows.has("ui.trees");
+  if (!draws && !along) return;
   const runs = allows.has("ui.commands");
   const opens = allows.may("ui.open");
   const adds = runs && opens && allows.may("docs.add");
   const read = await readSidebar(allows.has, files);
+  // The rows are told all the same when Tisty does not take what goes along.
+  void along?.(read).catch(() => {});
+  if (!draws) return;
   await draw({
     ...read,
     opens: runs && opens,

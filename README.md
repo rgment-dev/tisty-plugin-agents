@@ -16,9 +16,13 @@ It is one of Tisty's official plugins, and comes with it, turned on.
 
 ## Your files
 
+- You choose the folder of each assistant. Nothing in it is read until you do.
 - Tisty asks before it writes to an assistant's files. If you choose to sync a rule
   or a skill, its next changes are written without asking again.
-- If you turn the plugin off, the files already written stay as they are.
+- You say yes to the script of a hook before any assistant runs it, and again when its
+  words change.
+- If you turn the plugin off, the files already written stay as they are, and your hooks
+  do not run until you turn it on again.
 - It never connects to the internet and includes no libraries.
 
 ## Develop

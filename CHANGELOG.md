@@ -38,6 +38,9 @@ each thing they would notice.
   folders Agents may look in. One that shares its entry with others is yours to take out.
 - Taking a hook out of the assistants offers to put your own entry back, and one that Tisty 1.61
   took out is given back by Tisty.
+- Every permission but the one it reads your documents with can be taken away by itself.
+- Pausing an assistant in Tisty's Settings shows at once in the sidebar and in the menu of its
+  folder.
 
 ## 0.6.1
 

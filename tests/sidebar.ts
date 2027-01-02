@@ -38,7 +38,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }, names: readonly
       folder("root", null, "AGENTS"),
       folder("g", "root", "Global"),
       folder("mine", "root", "This computer", "this"),
-      folder("claude", "mine", "claude", "this"),
+      folder("claude", "mine", "Claude", "this"),
     ],
     next: null,
   },
@@ -81,11 +81,11 @@ export async function sidebar(t: TestContext, { answers, without }: How = {}) {
     mine,
     page,
     held,
-    run: async (command: string, choice?: string | null, agent?: string) => {
+    run: async (command: string, choice?: string | null, folder?: string) => {
       const said = await mine.ask(page, "command.run", {
         command,
         choice: choice as string | undefined,
-        ...(agent && { agent }),
+        ...(folder && { folder }),
       });
       await quiet(mine);
       return said;

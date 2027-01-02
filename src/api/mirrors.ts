@@ -1,5 +1,6 @@
 import type { Answer } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
+import { watch } from "../../sdk/live.ts";
 import { holding, type Mirrored, keptIn, NOT_KEPT, type Part, partsOf, unagreedIn, rivalsOf } from "../core/mirrors.ts";
 import { ended } from "../core/settling.ts";
 import { pages } from "./docs.ts";
@@ -7,9 +8,24 @@ import { openWaiting } from "./reviews.ts";
 
 const OPENED_BY = ["mirror.out", "mirror.in", "mirror.obeyed"] as const;
 
+type Has = (permission: string) => boolean;
+
+/** Whether the person lets them be read. */
+export const seesMirrors = (has: Has): boolean => OPENED_BY.some(has);
+
+/** Tells when what they keep stands another way, until it can no longer be read. */
+export async function hearMirrors(changed: () => void, over: () => void): Promise<void> {
+  let isFirst = true;
+  await watch("mirror.list", {}, (now) => {
+    if (now === null) over();
+    if (!isFirst) changed();
+    isFirst = false;
+  });
+}
+
 /** What the mirrors of the plugin keep, or that none does. */
-export async function keptByMirrors(has: (permission: string) => boolean): Promise<Mirrored> {
-  if (!OPENED_BY.some(has)) return NOT_KEPT;
+export async function keptByMirrors(has: Has): Promise<Mirrored> {
+  if (!seesMirrors(has)) return NOT_KEPT;
   try {
     const all = await pages((after) => call("mirror.list", after));
     return keptIn(all.flatMap(({ items }) => items));

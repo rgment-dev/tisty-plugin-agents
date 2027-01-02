@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Lacks } from "tisty-api";
+import type { ItemChange, Lacks } from "tisty-api";
 import type { Answers, Mine } from "../../sdk/simulated.mjs";
 import {
   asked,
@@ -87,7 +87,8 @@ describe("with nothing given but what draws it and what everything is read with"
     const { mine } = await sidebar(t, how(true));
     assert.deepEqual(questions(mine), []);
     assert.deepEqual(refused(mine), []);
-    assert.deepEqual(sent(mine, "ui.setItems"), []);
+    const [{ items }] = sent(mine, "ui.setItems") as readonly { items: readonly ItemChange[] }[];
+    assert.deepEqual(items.filter(({ hidden }) => hidden).map(({ id }) => id), ["sync-stop"]);
     assert.ok(shown(mine) > 0);
     const given = await sidebar(t);
     const heads = (one: Mine) => told(one).at(-1)?.rows.map(({ id, add }) => [id, add]);
