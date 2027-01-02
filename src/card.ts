@@ -382,7 +382,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
         (card) => card.hook,
         async ({ seats, known, entries }) => {
           const seat = seats.find((one) => one.script === script);
-          return seat ? takeOutHook(seat, known, asidesOf(entries)) : { answer: "declined" };
+          if (!seat) return { answer: "declined" };
+          return allows.using("mirror.out", () => takeOutHook(seat, known, asidesOf(entries), allows.has));
         },
       ),
     countFrom: (period) => void afresh(counts(period)),

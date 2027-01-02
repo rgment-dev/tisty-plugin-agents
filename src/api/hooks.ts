@@ -11,6 +11,7 @@ import {
   hookIn,
   isWhole,
   type Link,
+  mirrorsOf,
   printOf,
   scriptOf,
   type Whole,
@@ -220,8 +221,9 @@ export async function tryHook(hook: Whole, seat: Seat, { places, isWindows }: Kn
  * Takes the line that runs it out of each file, and then what the person approved: a line never stays with nothing to
  * run. On this computer it then offers back the entries of their own it took the place of, and a no leaves them out.
  */
-export async function takeOutHook({ distro, script, mirrors }: Seat, { scripts }: Known, asides: readonly string[]): Ended {
-  const { answer } = await takeOut(mirrors);
+export async function takeOutHook({ distro, script }: Seat, { scripts, own }: Known, asides: readonly string[], has: Has): Ended {
+  const lines = own ?? (await keptByMirrors(has)).own;
+  const { answer } = await takeOut(mirrorsOf(script, lines.keys()));
   if (answer !== "done") return DECLINED;
   if (scripts.has(script)) await call("processes.drop", { script });
   for (const aside of distro ? [] : asides) {
