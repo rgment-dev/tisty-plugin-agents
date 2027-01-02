@@ -39,38 +39,39 @@ export const fr: Words = {
   agentSkillApplied: "Appliquée",
   agentSkillLeave: "La retirer de cet ordinateur",
   agentHookRegistered: "Enregistré",
-  agentHookDistroRegistered: "Enregistré, non vérifié",
   agentHookRegisteredBut: "Enregistré, sauf dans {{name}}",
   agentHookWaiting: "Pas enregistré ici",
   agentHookChanged:
     "Modifié depuis que tu l'as enregistré : cet ordinateur exécute la version enregistrée jusqu'à ce que tu enregistres celle-ci",
-  agentHookElsewhere: "Pour un autre ordinateur",
   agentHookEverywhere: "Tous tes ordinateurs",
-  agentHookNotAgreed: "Son texte attend ton approbation sur sa page",
   agentHookAway: "Pas ici",
   agentHookInDistro: "{{name}} · WSL",
   agentHookDistroWaiting: "Pas enregistré là-bas",
   agentHookSeatHere: "Cet ordinateur",
   agentHookAgentOk: "Enregistré, exécute ce Tisty",
   agentHookAgentMissing: "Absent de son fichier",
-  agentHookAgentAstray: "Exécute un autre Tisty",
-  agentHookAgentApart:
-    "Quelqu'un a modifié son entrée à la main. Pour retrouver celle de Tisty, supprime-la de ce fichier et appuie sur Enregistrer",
-  hooksShadowSettings:
-    "Ton ~/.factory/settings.json contient tes propres hooks dans {{name}}, que ceux de Tisty écraseraient : déplace-les dans ~/.factory/hooks.json ou recrée-les avec /hooks dans Droid, puis réessaie.",
-  hooksShadowLegacy:
-    "Droid lit tes hooks dans l'ancien ~/.factory/hooks/hooks.json, que ceux de Tisty écraseraient : déplace ce fichier vers ~/.factory/hooks.json et réessaie.",
-  hooksShadowEmptied:
-    "Ton ~/.factory/hooks.json laisse {{name}} comme une liste vide : retire cette liste et réessaie.",
-  agentHookAgentUnread: "Son fichier n'a pas pu être lu",
   agentHookAgentNoMoment: "N'a pas ce moment",
-  agentHookAgentNotFound: "Introuvable ici : Tisty cherche sa commande {{name}} dans le PATH",
-  agentHookAgentNotInstalled: "Pas installé ici",
-  agentHookAgentPuzzling: "Son fichier est écrit d'une façon que Tisty abîmerait",
-  agentHookAgentLinked: "Son dossier atteint ses hooks par un lien, donc Tisty le laisse tel quel",
-  agentHookDoorShut:
-    "La porte des agents est fermée, donc le hook laisse tout passer sans s'exécuter",
-  agentHookScriptGone: "Son script n'est plus là : enregistre-le de nouveau",
+  agentHookPaused: "En pause, donc il ne s'exécute pas. Reprends-le dans Réglages › Extensions",
+  agentHookUnfit:
+    "Il ne peut pas s'exécuter : son document ne dit pas bien quand, ou ne contient pas un seul script",
+  agentHookNoTrigger: "Son en-tête ne le dit pas bien",
+  agentHookMisread:
+    "Son script dit être en {{name}}, et Python ne l'exécute pas ainsi. Remplace-le par utf-8 pour l'enregistrer. Si tu l'avais déjà enregistré, il reste comme il était",
+  agentHookProgramGone:
+    "Il ne s'exécute pas : le programme des scripts .{{name}} n'est plus là. Installe-le et enregistre de nouveau le hook",
+  agentHookDistroGone: "Cette distro n'est plus sur cet ordinateur",
+  agentHookAgentNoFolder:
+    "Tu n'as pas donné son dossier à Agents : appuie sur Enregistrer pour le choisir",
+  agentHooksDenied:
+    "Agents n'a pas l'autorisation d'approuver des scripts, donc il ne sait pas où ce hook s'exécute. Donne-la dans Réglages › Extensions.",
+  agentHooksOutDenied:
+    "Agents n'a pas l'autorisation de mettre des hooks dans les fichiers de tes assistants. Ceux qui s'exécutaient déjà restent tels quels, mais ne sont pas montrés ici. Donne-la dans Réglages › Extensions.",
+  agentHookScriptGone:
+    "Il ne s'exécute pas : son script n'est plus celui que tu as approuvé. Enregistre-le de nouveau",
+  agentHookElsewhere: "Pour un autre ordinateur",
+  agentHookUnknown: "On ne sait pas s'il s'exécute ici",
+  agentHooksStoreDenied:
+    "Agents n'a pas l'autorisation de se rappeler sur cet ordinateur ce que tu approuves, et sans cela il ne peut pas enregistrer de hooks. Donne-la dans Réglages › Extensions.",
   agentHookTry: "L'essayer une fois",
   agentHookTriedPass: "Il s'est terminé avec {{name}} : il laisse passer l'appel",
   agentHookTriedBlock: "Il s'est terminé avec 2 : il arrête l'appel",
@@ -83,8 +84,6 @@ export const fr: Words = {
     "Rien dans {{other}} n'exécute un script .{{name}}, donc il laisse tout passer",
   agentHookShortOnEveryTool:
     "Il s'exécute autour de chaque outil avec moins de {{name}} s : sur un ordinateur occupé, le temps peut manquer et l'appel passe sans vérification.",
-  agentHookNoInterpreter:
-    "Tisty ne trouve ici rien pour exécuter un script .{{name}}. L'agent peut voir un autre PATH ; s'il ne trouve rien non plus, chaque appel passe sans vérification.",
   hookMeterTimedOut_one: "{{count}} coupé à son délai",
   hookMeterTimedOut_other: "{{count}} coupés à leur délai",
   hookMeterCutByAgent_one: "{{count}} coupé par l'agent",

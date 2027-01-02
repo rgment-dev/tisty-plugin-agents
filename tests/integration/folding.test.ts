@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { changedWorld, registeredWorld } from "../hooked.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
   docOf,
   worldOf,
   activity,
-  becomes,
   button,
   card,
   changed,
@@ -15,7 +15,6 @@ import {
   place,
   quietActivity,
   hookDoc,
-  hookLook,
   offered,
   outside,
   saying,
@@ -70,7 +69,7 @@ describe("Escape and closing", () => {
   });
 
   it("folds the details of a hook's check", async (t) => {
-    const { frame, press, shut } = await card(t, { shown: hookDoc() });
+    const { frame, press, shut } = await card(t, { shown: hookDoc(), hooked: registeredWorld() });
     await press("Verify");
     await shut();
     assert.equal(await has(frame, "Registered, runs this Tisty"), false);
@@ -81,15 +80,15 @@ describe("Escape and closing", () => {
     const OLDER = "ran an earlier version";
     const { frame, world, open } = await card(t, {
       shown: hookDoc(),
-      hooked: hookLook({ state: "changed", version: "v2" }),
+      hooked: changedWorld(),
       activity: activity(),
     });
     await says(frame, OLDER);
-    for (const [state, ran] of [
-      ["changed", quietActivity({ score: 4 })],
-      ["registered", activity()],
+    for (const [hooked, ran] of [
+      [changedWorld(), quietActivity({ score: 4 })],
+      [registeredWorld(), activity()],
     ] as const) {
-      world.hooked = hookLook({ state, version: "v2" });
+      world.hooked = hooked;
       world.activity = ran;
       const again = await open();
       assert.equal(await has(again, OLDER), false);
@@ -118,17 +117,6 @@ describe("Escape and closing", () => {
     await tell();
     await says(frame, "+ three");
     assert.equal(await has(frame, "It is not here"), false);
-  });
-
-  it("reads a distro again once a hook is registered there", async (t) => {
-    const distros = [{ id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true }];
-    const { mine, press } = await card(t, { shown: hookDoc(), hooked: hookLook({ distros }) });
-    const looks = () =>
-      sent(mine, "agents.getHook").filter((one) => "distro" in (one as object)).length;
-    await press("Verify", 1);
-    assert.equal(looks(), 1);
-    await press("Register", 1);
-    await becomes(looks, 2);
   });
 
   it("forgets a failed read once another succeeds", async (t) => {

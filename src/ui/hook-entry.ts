@@ -29,15 +29,15 @@ export function hookEntry(first: HookEntry, { act }: With) {
     if (!told) return null;
     const { state } = now;
     const named = hookAgentNamed(now.agent);
-    const isOffered = rights.hooks && state === "offer";
-    const isAsked = rights.hooks && state === "left-out";
+    const isOffered = rights.tries && state === "offer";
+    const isAsked = rights.tries && state === "left-out";
     const draw = (which: typeof back, label: string) => which.draw({ label, disabled: busy });
     one.className = state === "offer" || state === "left-out" ? "entry asked" : "entry";
     say(at, placeSaid(now.path));
     say(about, `${told} `);
     place(said, [
       about,
-      rights.hooks && state === "taken" ? draw(back, t("agentHookOriginalTakenBack")) : null,
+      rights.tries && state === "taken" ? draw(back, t("agentHookOriginalTakenBack")) : null,
     ]);
     say(ask, fill("agentHookOriginalPutBackAsk", named));
     place(buttons, [

@@ -1,9 +1,12 @@
+import type { PlaceCard } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import { type CardRead, isProposable } from "../core/card.ts";
 import { filesIn } from "../core/card-files.ts";
 import { type Carried, carriedIn } from "../core/carried.ts";
-import { hereOf, isAllOff, type Rival, whoseOf } from "../core/here.ts";
+import { type Here, hereOf, isAllOff, type Rival, whoseOf } from "../core/here.ts";
 import type { Period } from "../core/hook-figures.ts";
+import { hookIn } from "../core/hook-links.ts";
+import { seatsOf } from "../core/hook-seats.ts";
 import { unledIn } from "../core/links.ts";
 import { type FileAt, type Mirrored, NOT_KEPT, rivalsOf, unagreedIn } from "../core/mirrors.ts";
 import { byFolder, whoseIn } from "../core/proposed.ts";
@@ -14,6 +17,7 @@ import { copiesOf } from "./copies.ts";
 import { hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto, rowsHere } from "./founding.ts";
+import { hooksKnown } from "./hooks.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { placesGiven } from "./places.ts";
 import { differenceOf, proposedTo } from "./reviews.ts";
@@ -25,6 +29,14 @@ export const copyLink = (id: string) => call("ui.copy", { doc: id });
 export const copyPath = ({ place, file }: FileAt) => call("card.copyPath", { kind: "place", place, path: file });
 export const openMenu = ({ place, file }: FileAt, x: number, y: number) =>
   call("card.openMenu", { kind: "place", place, path: file, x, y });
+
+/** What was read of the document and of this computer. */
+interface Told {
+  readonly doc: Carried;
+  readonly said: Awaited<ReturnType<typeof wordsIn>>;
+  readonly kept: Mirrored;
+  readonly places: readonly PlaceCard[];
+}
 
 /** The figures, or only whether the person has to allow them: the rest of the card stands without. */
 const counted = async <T>(
@@ -43,28 +55,33 @@ const useOf = async (id: string): Promise<Pick<CardRead, "use">> => {
 };
 
 const hookedOf = async (
+  { doc, said, kept, places }: Told,
   id: string,
   period: Period,
   has: Has,
 ): Promise<Pick<CardRead, "hook" | "figuresDenied">> => {
-  const [look, ran] = await Promise.all([
-    hookOf(id),
+  const [known, look, ran] = await Promise.all([
+    hooksKnown(has, kept, places),
+    has("agents.hooks") ? hookOf(id).catch(() => undefined) : undefined,
     counted(has, async () => ({ figures: await figuresOf(id, period, has) })),
   ]);
-  if (!("figures" in ran)) return { hook: { look, figures: null }, ...ran };
-  return { hook: { look, ...ran } };
+  const hook = hookIn(id, doc, said);
+  const hooked = { hook, seats: seatsOf(hook, known, said.changedAt), known, look };
+  if (!("figures" in ran)) return { hook: { ...hooked, figures: null }, ...ran };
+  return { hook: { ...hooked, ...ran } };
 };
 
 const moreOf = async (
-  { kind }: Carried,
+  told: Told,
   id: string,
-  seesHooks: boolean,
+  here: Here,
   period: Period,
   has: Has,
 ): Promise<Partial<CardRead>> => {
+  const { kind } = told.doc;
   if (kind === "skill") return counted(has, () => useOf(id));
-  if (kind !== "hook" || !seesHooks) return {};
-  return hookedOf(id, period, has).catch((why: unknown) => ({ hookFailed: why }));
+  if (kind !== "hook" || here === "other-computer" || !has("processes.keep")) return {};
+  return hookedOf(told, id, period, has).catch((why: unknown) => ({ hookFailed: why }));
 };
 
 type Waiting = Pick<
@@ -115,15 +132,7 @@ const rivalIn = async (id: string, folders: Parameters<typeof whoseIn>[1]): Prom
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
 export async function readCard(
   id: string,
-  {
-    seesHooks,
-    has,
-    period,
-  }: {
-    readonly seesHooks: boolean;
-    readonly has: Has;
-    readonly period: Period;
-  },
+  { has, period }: { readonly has: Has; readonly period: Period },
 ): Promise<CardRead | null> {
   const [said, told, places, folders] = await Promise.all([
     wordsIn(id),
@@ -145,7 +154,7 @@ export async function readCard(
   const [copies, rivals, ...parts] = await Promise.all([
     copiesOf(files, has("history.read")),
     Promise.all(rivalsOf(id, kept.files).map((one) => rivalIn(one, folders).catch(() => []))),
-    moreOf(doc, id, seesHooks, period, has),
+    moreOf({ doc, said, kept, places }, id, here, period, has),
     proposedOf(doc, id, has),
     here === "not-agreed" ? unagreedOf(id, kept, has) : {},
     reachingOf(doc, body, reach),

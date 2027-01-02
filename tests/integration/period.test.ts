@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TistyMethods } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
+import { registeredWorld } from "../hooked.ts";
 import {
   activity,
   activityBy,
@@ -17,7 +18,6 @@ import {
   fullActivity,
   type How,
   hookDoc,
-  hookLook,
   quiet,
   quietActivity,
   says,
@@ -51,7 +51,7 @@ const byPeriod = (asked: Asked) => activityBy(() => ran(RAN[periodOf(asked)]))(a
 const lastAsked = (mine: Card["mine"]) => sent(mine, "activity.get").at(-1) as Asked;
 
 const hooked = (t: Parameters<typeof card>[0], how: How = {}) =>
-  card(t, { shown: hookDoc(), hooked: hookLook({ state: "registered" }) }, {
+  card(t, { shown: hookDoc(), hooked: registeredWorld() }, {
     ...how,
     answers: { "activity.get": byPeriod, ...(how.answers as object) },
   });

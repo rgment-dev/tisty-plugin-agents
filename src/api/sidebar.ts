@@ -1,46 +1,50 @@
-import type { Activity } from "tisty-api";
+import type { Activity, PlaceCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { ownSkills, shortIn } from "../core/folder.ts";
-import { NOT_KEPT } from "../core/mirrors.ts";
+import { reachingHere, type Row } from "../core/held.ts";
+import { type Mirrored, NOT_KEPT } from "../core/mirrors.ts";
 import { memoryFolders } from "../core/spots.ts";
 import { stanceOf } from "../core/stance.ts";
-import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
+import type { Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
 import { type Has, sinceChangeOf, unusedOf } from "./activity.ts";
-import { hookOf, hooksHeld, ownState } from "./agents.ts";
+import { ownState } from "./agents.ts";
 import { agentsHeld } from "./docs.ts";
 import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
+import { hooksKnown, seatedAs } from "./hooks.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { placesGiven } from "./places.ts";
 
 const TREE = "agents";
 
-const seen = async (
-  hooks: readonly AgentHook[],
-  has: Has,
-): Promise<SeenHook[]> => {
-  const counted = sinceChangeOf(hooks.map((one) => one.id), has).catch(
-    (): ReadonlyMap<string, Activity> => new Map(),
-  );
-  return Promise.all(
-    hooks.map(async (hook) => ({
-      hook,
-      look: await hookOf(hook.id).catch(() => null),
-      counted: (await counted).get(hook.id),
-    })),
-  );
-};
+const ofHook = ({ kind }: Row): boolean => kind === "hook";
 
-/** All the sidebar says; the hooks only when the person lets it read them. */
+async function seen(hooks: readonly Row[], has: Has, kept: Mirrored, places: readonly PlaceCard[]): Promise<SeenHook[]> {
+  const [counted, known] = await Promise.all([
+    sinceChangeOf(hooks.map(({ id }) => id), has).catch((): ReadonlyMap<string, Activity> => new Map()),
+    hooks.length > 0 && has("processes.keep") ? hooksKnown(has, kept, places).catch(() => null) : undefined,
+  ]);
+  const isTold = ["mirror.out", "mirror.obeyed"].every(has);
+  return Promise.all(
+    hooks.map(async (row) => {
+      const hook = { row, seconds: null, counted: counted.get(row.id) };
+      if (!known) return { ...hook, seats: known };
+      const said = await seatedAs(row.id, known).catch(() => null);
+      if (!said) return { ...hook, seats: null };
+      const isUntold = !isTold && said.seats[0].state === "waiting";
+      return { ...hook, seconds: said.hook.trigger?.timeoutSeconds ?? null, seats: isUntold ? undefined : said.seats };
+    }),
+  );
+}
+
+/** All the sidebar says. */
 export async function readSidebar(
-  readsHooks: boolean,
   has: Has,
   files: Files,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [held, listed, own, left, kept, places] = await Promise.all([
+  const [held, own, left, kept, places] = await Promise.all([
     agentsHeld(),
-    readsHooks ? hooksHeld() : [],
     ownState().catch(() => null),
     leftShort(has),
     keptByMirrors(has).catch(() => NOT_KEPT),
@@ -49,7 +53,7 @@ export async function readSidebar(
   const { rows, docs, folders, home } = held;
   const read = { state: stanceOf(held, kept, places), rows, docs, folders };
   const [hooks, idle, offered] = await Promise.all([
-    seen(listed, has),
+    seen(reachingHere(held).filter(ofHook), has, kept, places),
     unusedOf(ownSkills(read), has),
     files.offered({ places, rows, kept }, has, ["memory"]).catch(() => []),
   ]);

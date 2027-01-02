@@ -1,3 +1,4 @@
+import { registeredWorld } from "../hooked.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
@@ -12,7 +13,6 @@ import {
   count,
   doc,
   hookDoc,
-  hookLook,
   offered,
   onScreen,
   outside,
@@ -57,9 +57,7 @@ describe("a first reading that fails", () => {
 describe("a hook of which it cannot be read how it stands", () => {
   it("shows the rest, says so with the reason, and reads again", async (t) => {
     let broken = true;
-    const answers = (world: World) => ({
-      "agents.getHook": () => (broken ? failed() : world.hooked),
-    });
+    const answers = { "processes.list": () => (broken ? failed() : { items: [], next: null }) };
     const { frame, press } = await card(t, { shown: hookDoc() }, { answers });
     assert.deepEqual(await alerts(frame), [`${HOOK_UNREAD}${FAILED}Try again`]);
     assert.ok((await count(frame, "dl")) > 0);
@@ -71,11 +69,11 @@ describe("a hook of which it cannot be read how it stands", () => {
     assert.equal(await offered(frame, "Verify"), true);
   });
 
-  it("asks nothing and says nothing of it without agents.hooks", async (t) => {
-    const over = { shown: hookDoc(), hooked: hookLook({ state: "registered" }) };
-    const answers = { "agents.getHook": failed };
-    const { mine, frame } = await card(t, over, { answers, without: ["agents.hooks"] });
-    assert.deepEqual(sent(mine, "agents.getHook"), []);
+  it("asks nothing and says nothing of it without processes.keep", async (t) => {
+    const over = { shown: hookDoc(), hooked: registeredWorld() };
+    const answers = { "processes.list": failed };
+    const { mine, frame } = await card(t, over, { answers, without: ["processes.keep"] });
+    assert.deepEqual(sent(mine, "processes.list"), []);
     assert.deepEqual(await alerts(frame), []);
   });
 });

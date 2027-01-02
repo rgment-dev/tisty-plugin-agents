@@ -37,38 +37,38 @@ export const en = {
   agentSkillApplied: "Applied",
   agentSkillLeave: "Take it out of this computer",
   agentHookRegistered: "Registered",
-  agentHookDistroRegistered: "Registered, not checked",
   agentHookRegisteredBut: "Registered, except in {{name}}",
   agentHookWaiting: "Not registered here",
   agentHookChanged:
     "Changed since you registered it: this computer runs the version you registered until you register this one",
-  agentHookElsewhere: "For another computer",
   agentHookEverywhere: "All your computers",
-  agentHookNotAgreed: "Its words wait for your approval on its page",
   agentHookAway: "Not here",
   agentHookInDistro: "{{name}} · WSL",
   agentHookDistroWaiting: "Not registered there",
   agentHookSeatHere: "This computer",
   agentHookAgentOk: "Registered, runs this Tisty",
   agentHookAgentMissing: "Not in its file",
-  agentHookAgentAstray: "Runs another Tisty",
-  agentHookAgentApart:
-    "Someone changed its entry by hand. To have Tisty's back, delete it from that file and press Register",
-  hooksShadowSettings:
-    "Your ~/.factory/settings.json has hooks of your own at {{name}}, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
-  hooksShadowLegacy:
-    "Droid reads your hooks from the old ~/.factory/hooks/hooks.json, which Tisty's would override, so move that file to ~/.factory/hooks.json and try again.",
-  hooksShadowEmptied:
-    "Your ~/.factory/hooks.json leaves {{name}} as an empty list, so take that list out and try again.",
-  agentHookAgentUnread: "Its file could not be read",
   agentHookAgentNoMoment: "Has no such moment",
-  agentHookAgentNotFound: "Not found here: Tisty looks for its {{name}} command on the PATH",
-  agentHookAgentNotInstalled: "Not installed here",
-  agentHookAgentPuzzling: "Its file is written in a way Tisty would spoil",
-  agentHookAgentLinked: "Its folder reaches its hooks through a link, so Tisty leaves it as it is",
-  agentHookDoorShut:
-    "The agents' door is closed, so the hook lets everything through without running",
-  agentHookScriptGone: "Its script is no longer here: register it again",
+  agentHookPaused: "Paused, so it does not run. Resume it in Settings › Plugins",
+  agentHookUnfit:
+    "It cannot run: its document does not say when correctly, or does not hold a single script",
+  agentHookNoTrigger: "Its header does not say it correctly",
+  agentHookMisread:
+    "Its script says it is in {{name}}, and Python does not run it that way. Change it to utf-8 to register it. If you had registered it before, it stays as it was",
+  agentHookProgramGone:
+    "It does not run: the program for .{{name}} scripts is no longer here. Install it and register the hook again",
+  agentHookDistroGone: "This distro is no longer on this computer",
+  agentHookAgentNoFolder: "You have not given Agents its folder: press Register to choose it",
+  agentHooksDenied:
+    "Agents has no permission to approve scripts, so it does not know where this hook runs. Give it in Settings › Plugins.",
+  agentHooksOutDenied:
+    "Agents has no permission to put hooks in the files of your assistants. The ones already running stay the same, but are not shown here. Give it in Settings › Plugins.",
+  agentHookScriptGone:
+    "It does not run: its script is no longer the one you approved. Register it again",
+  agentHookElsewhere: "For another computer",
+  agentHookUnknown: "It is not known whether it runs here",
+  agentHooksStoreDenied:
+    "Agents has no permission to remember on this computer what you approve, and without that it cannot register hooks. Give it in Settings › Plugins.",
   agentHookTry: "Try it once",
   agentHookTriedPass: "It ended with {{name}}: it lets the call through",
   agentHookTriedBlock: "It ended with 2: it stops the call",
@@ -81,8 +81,6 @@ export const en = {
     "Nothing in {{other}} runs a .{{name}} script, so it lets everything through",
   agentHookShortOnEveryTool:
     "It runs around every tool call with under {{name}} s: on a busy computer it can run out of time, and the call goes through unchecked.",
-  agentHookNoInterpreter:
-    "Tisty finds nothing here to run a .{{name}} script. The agent may see another PATH; if it finds nothing either, every call goes through unchecked.",
   hookMeterTimedOut_one: "{{count}} cut at its deadline",
   hookMeterTimedOut_other: "{{count}} cut at their deadline",
   hookMeterCutByAgent_one: "{{count}} cut by the agent",

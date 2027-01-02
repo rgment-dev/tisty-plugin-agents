@@ -14,7 +14,6 @@ import type {
 import type { CardFile } from "../src/core/card-files.ts";
 import type { Row } from "../src/core/held.ts";
 import type { Stance } from "../src/core/stance.ts";
-import type { AgentHook } from "../src/core/tree.ts";
 
 export const DOC = "2026-01-01-card.md";
 
@@ -77,19 +76,6 @@ export const row = (id: string, over: Partial<Row> = {}): Row => ({
   name: `${id}.md`,
   label: id,
   skill: null,
-  ...over,
-});
-
-export const hook = (id: string, over: Partial<AgentHook> = {}): AgentHook => ({
-  kind: "tisty",
-  id,
-  name: id,
-  event: "stop",
-  tools: "any",
-  timeoutSeconds: 10,
-  agents: ["claude-code"],
-  state: "registered",
-  everyone: true,
   ...over,
 });
 

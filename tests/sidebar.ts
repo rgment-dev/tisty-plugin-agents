@@ -2,7 +2,8 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentsState, TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, called, docCard, folder, founded, hook, hookLook, opens, quiet, row, slowActivity } from "./agents.ts";
+import { activityBy, called, docCard, folder, founded, opens, quiet, readOf, row, slowActivity } from "./agents.ts";
+import { fenced, hooksTold, type HookWorld, registeredWorld } from "./hooked.ts";
 import { docsOf } from "./held.ts";
 
 /** What the simulated Tisty holds for the sidebar; a test changes it between two tellings. */
@@ -23,11 +24,28 @@ const OWN: AgentsState = {
   own: "off",
 };
 
-export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
+/** Hooks registered here, each by its document. */
+const hooksOf = (names: readonly string[]) =>
+  Object.fromEntries(names.map((name) => [name, registeredWorld({ name: `${name}.sh` })]));
+
+const hookRow = (name: string) => docsOf([row(name, { kind: "hook", name: `${name}.sh` })]);
+
+const wordsOf = (name: string, { script, fields }: HookWorld) => ({
+  ...readOf(`---\nagent: x\n---\n${fenced(script)}`),
+  id: name,
+  fields: { ...fields, agent: `global/hook/${name}.sh` },
+});
+
+export const sidebarAnswers = (held: Held = { made: "new-doc" }, names: readonly string[] = ["guard"]): Answers => {
+  const hooks = hooksOf(names);
+  const { answers, places, mirrors } = hooksTold(hooks);
+  return {
+    ...answers,
+    "docs.get": ({ id }) => wordsOf(id, hooks[id]),
+    "places.list": { items: places, next: null },
+    "mirror.list": { items: mirrors, next: null },
   "agents.check": OWN,
   "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
-  "agents.listHooks": { items: [hook("guard")], next: null },
-  "agents.getHook": hookLook({ state: "registered" }),
   "docs.listFolders": {
     items: [
       folder("root", null, "AGENTS"),
@@ -43,6 +61,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
       : {
           items: [
             ...docsOf([row("a")]),
+            ...names.flatMap(hookRow),
             docCard("first", "mine"),
             docCard("old", "mine", { archived: true }),
             docCard("page", "mine", { pageOf: "first" }),
@@ -50,9 +69,9 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => ({
           apart: [],
           next: "d2",
         },
-  "mirror.list": { items: [], next: null },
   "docs.create": () => founded(held.made ? "done" : "declined", held.made ?? ""),
-});
+  };
+};
 
 export const told = (mine: Mine) =>
   called(mine, "tree.show")

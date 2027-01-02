@@ -1,6 +1,6 @@
 import type { HookEvent, HookTried } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
-import type { Distro } from "../core/hook-rules.ts";
+import type { Distro } from "../core/hook-links.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 import { triedSaid } from "./saying/hooks.ts";

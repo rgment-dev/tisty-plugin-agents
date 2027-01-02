@@ -9,7 +9,6 @@ import {
   eventually,
   focused,
   hookDoc,
-  hookLook,
   places,
   quiet,
   skillDoc,
@@ -46,8 +45,8 @@ const PLACES = [
   [
     "how a hook stands",
     async (t: TestContext) => {
-      const { answer, settle } = flaky(hookLook());
-      const one = await card(t, { shown: hookDoc() }, { answers: { "agents.getHook": answer } });
+      const { answer, settle } = flaky({ items: [], next: null });
+      const one = await card(t, { shown: hookDoc() }, { answers: { "processes.list": answer } });
       return { ...one, settle };
     },
   ],

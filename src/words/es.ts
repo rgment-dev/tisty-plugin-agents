@@ -39,39 +39,36 @@ export const es: Words = {
   agentSkillApplied: "Aplicada",
   agentSkillLeave: "Quitar de este equipo",
   agentHookRegistered: "Registrado",
-  agentHookDistroRegistered: "Registrado, sin comprobar",
   agentHookRegisteredBut: "Registrado, menos en {{name}}",
   agentHookWaiting: "Sin registrar aquí",
   agentHookChanged:
     "Cambió desde que lo registraste: este equipo corre la versión que registraste hasta que registres esta",
-  agentHookElsewhere: "De otro equipo",
   agentHookEverywhere: "Todos tus equipos",
-  agentHookNotAgreed: "Su texto espera tu aprobación en su página",
   agentHookAway: "No está aquí",
   agentHookInDistro: "{{name}} · WSL",
   agentHookDistroWaiting: "Sin registrar ahí",
   agentHookSeatHere: "Este equipo",
   agentHookAgentOk: "Registrado, corre este Tisty",
   agentHookAgentMissing: "No está en su archivo",
-  agentHookAgentAstray: "Corre otro Tisty",
-  agentHookAgentApart:
-    "Alguien cambió su entrada a mano. Para volver a la de Tisty, bórrala de ese archivo y presiona Registrar",
-  hooksShadowSettings:
-    "Tu ~/.factory/settings.json tiene hooks tuyos en {{name}}, que los de Tisty dejarían sin efecto: muévelos a ~/.factory/hooks.json o vuelve a crearlos con /hooks en Droid, y vuelve a intentarlo.",
-  hooksShadowLegacy:
-    "Droid lee tus hooks del archivo viejo ~/.factory/hooks/hooks.json, que los de Tisty dejarían sin efecto: muévelo a ~/.factory/hooks.json y vuelve a intentarlo.",
-  hooksShadowEmptied:
-    "Tu ~/.factory/hooks.json deja {{name}} como una lista vacía: quítala y vuelve a intentarlo.",
-  agentHookAgentUnread: "No se pudo leer su archivo",
   agentHookAgentNoMoment: "No tiene ese momento",
-  agentHookAgentNotFound: "No está aquí: Tisty busca su comando {{name}} en el PATH",
-  agentHookAgentNotInstalled: "No está instalado aquí",
-  agentHookAgentPuzzling: "Su archivo está escrito de una forma que Tisty estropearía",
-  agentHookAgentLinked:
-    "Su carpeta llega a sus hooks por un enlace, así que Tisty la deja como está",
-  agentHookDoorShut:
-    "La puerta de los agentes está cerrada, así que el hook deja pasar todo sin correr",
-  agentHookScriptGone: "Su script ya no está aquí: regístralo de nuevo",
+  agentHookPaused: "En pausa, así que no corre. Reanúdalo en Configuración › Complementos",
+  agentHookUnfit: "No puede correr: su documento no dice bien cuándo, o no trae un solo script",
+  agentHookNoTrigger: "Su encabezado no lo dice bien",
+  agentHookMisread:
+    "Su script dice que está en {{name}}, y así Python no lo corre. Cámbialo por utf-8 para registrarlo. Si ya lo tenías registrado, sigue como estaba",
+  agentHookProgramGone:
+    "No corre: ya no está aquí el programa de los scripts .{{name}}. Instálalo y registra el hook de nuevo",
+  agentHookDistroGone: "Esta distro ya no está en este equipo",
+  agentHookAgentNoFolder: "No le has dado su carpeta a Agentes: presiona Registrar para elegirla",
+  agentHooksDenied:
+    "Agentes no tiene permiso para aprobar scripts, así que no sabe dónde corre este hook. Dáselo en Configuración › Complementos.",
+  agentHooksOutDenied:
+    "Agentes no tiene permiso para poner hooks en los archivos de tus asistentes. Los que ya corrían siguen igual, pero aquí no se ven. Dáselo en Configuración › Complementos.",
+  agentHookScriptGone: "No corre: su script ya no es el que aprobaste. Regístralo de nuevo",
+  agentHookElsewhere: "De otro equipo",
+  agentHookUnknown: "No se sabe si corre aquí",
+  agentHooksStoreDenied:
+    "Agentes no tiene permiso para recordar en este equipo lo que apruebas, y sin eso no puede registrar hooks. Dáselo en Configuración › Complementos.",
   agentHookTry: "Probarlo una vez",
   agentHookTriedPass: "Terminó con {{name}}: deja pasar la llamada",
   agentHookTriedBlock: "Terminó con 2: detiene la llamada",
@@ -82,8 +79,6 @@ export const es: Words = {
   agentHookTriedMissingWsl: "Nada en {{other}} corre un script .{{name}}, así que deja pasar todo",
   agentHookShortOnEveryTool:
     "Corre en cada herramienta con menos de {{name}} s: con el equipo ocupado se le puede acabar el tiempo, y la llamada pasa sin revisar.",
-  agentHookNoInterpreter:
-    "Tisty no encuentra aquí con qué correr un script .{{name}}. El agente puede ver otro PATH; si tampoco lo encuentra, cada llamada pasa sin revisar.",
   hookMeterTimedOut_one: "{{count}} cortada por su plazo",
   hookMeterTimedOut_other: "{{count}} cortadas por su plazo",
   hookMeterCutByAgent_one: "{{count}} cortada por el agente",

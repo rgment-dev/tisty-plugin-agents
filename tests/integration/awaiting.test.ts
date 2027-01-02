@@ -16,7 +16,6 @@ import {
   sent,
 } from "../agents.ts";
 import { alerted, no, review } from "../answered.ts";
-import { hook } from "../samples.ts";
 import { outside, type Shown } from "../shown.ts";
 import {
   asksToMake,
@@ -226,14 +225,6 @@ describe("files that changed outside Tisty", () => {
     assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "style" }]);
   });
 
-  it("are beside the hooks that wait, and says nothing of an assistant when those could not be read", async (t) => {
-    const hooks = holding([row("guard", { kind: "hook", name: "guard.ps1" })], [paper("guard", "home")]);
-    const { frame } = await folderPage(t, { ...hooks, "agents.listHooks": { items: [hook("guard", { state: "not-agreed" })], next: null } });
-    assert.deepEqual(await texts(frame, ".waits .files-waiting"), ["To approveguard.ps1"]);
-    const unread = await folderPage(t, { ...hooks, "agents.listHooks": no });
-    assert.deepEqual(await said(unread.frame), ["", "Paused"]);
-  });
-
   it("are read once, however many documents there are", async (t) => {
     const { mine } = await folderPage(t, changedOutside);
     assert.equal(called(mine, "mirror.list").length, 1);
@@ -385,7 +376,7 @@ describe("the page without a permission", () => {
     ["mirror.out", ["Look again", "Stop syncing", "Pause Claude"]],
     ["docs.organize", ["Give it to all"]],
     ["reviews.read", ["Approve", "Discard"]],
-    ["agents.hooks", []],
+    ["processes.keep", []],
     ["files.read", ["Bring another file"]],
   ] as const)
     it(`leaves out what ${permission} is for, and nothing else`, async (t) => {

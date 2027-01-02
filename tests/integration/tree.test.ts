@@ -5,7 +5,6 @@ import {
   becomes,
   called,
   eventually,
-  hook,
   like,
   nap,
   quiet,
@@ -29,8 +28,7 @@ describe("what the sidebar is told", () => {
     const names = Array.from({ length: HOOKS }, (_, at) => `hook-${at}`);
     let running = 0;
     const answers = {
-      ...sidebarAnswers(),
-      "agents.listHooks": { items: names.map((one) => hook(one)), next: null },
+      ...sidebarAnswers(undefined, names),
       "tree.show": null,
     };
     const crowded = Object.fromEntries(
@@ -121,10 +119,11 @@ describe("what the sidebar is told", () => {
     assert.doesNotMatch(said, /"action":"(?:skill-new|skill-new-here|hook-new)"/);
   });
 
-  it("asks for no hooks and offers nothing without the permissions", async (t) => {
-    const without = ["agents.hooks", "docs.add", "ui.commands"];
+  it("asks where no hook runs and offers nothing without the permissions", async (t) => {
+    const without = ["processes.keep", "agents.hooks", "docs.add", "ui.commands"];
     const { mine } = await sidebar(t, { without });
-    assert.deepEqual(called(mine, "agents.listHooks"), []);
+    assert.deepEqual(called(mine, "processes.list"), []);
+    assert.match(JSON.stringify(told(mine)[0]), /\{"kind":"doc","id":"guard"\}/);
     assert.equal(shown(mine), 1);
     assert.ok(!JSON.stringify(told(mine)[0]).includes('"add"'));
   });

@@ -1,166 +1,176 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { FieldsRead } from "tisty-api";
+import { hookAgentNamed } from "../../src/core/assistants.ts";
+import { lineNamed, scriptNamed } from "../../src/core/hook-links.ts";
+import { activity, asked, becomes, called, card, factOf, hookDoc, offered, says, sent, text } from "../agents.ts";
 import {
-  activity,
-  asked,
-  becomes,
-  card,
-  DOC,
-  factOf,
-  hookDoc,
-  hookLook,
-  offered,
-  says,
-  sent,
-  text,
-} from "../agents.ts";
+  changedWorld,
+  DISTRO,
+  GIVEN,
+  headed,
+  hookWorld,
+  type HookWorld,
+  registered,
+  registeredWorld,
+  runnable,
+  WITH_DISTRO,
+} from "../hooked.ts";
 
 const shown = hookDoc();
-const ubuntu = { id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true };
+const NAME = "guard.sh";
+const THERE = scriptNamed(NAME, DISTRO.name);
+const LINES = ["claude-code", "codex"].map((one) => lineNamed(NAME, one, null));
+const LINES_THERE = ["claude-code", "codex"].map((one) => lineNamed(NAME, one, DISTRO.name));
+const LEAVE = "Take it out of the agents";
+
+type Mine = Awaited<ReturnType<typeof card>>["mine"];
+const askedFor = (mine: Mine) => asked(mine).map(({ method }) => method);
+const put = (mine: Mine) => sent(mine, "mirror.set").flatMap((one) => (one as { mirrors: { mirror: string }[] }).mirrors.map(({ mirror }) => mirror));
+const kept = (mine: Mine) => sent(mine, "processes.keep").flatMap((one) => (one as { scripts: { name: string; place?: string }[] }).scripts);
+
+/** One that runs in all but those, whose line is no longer in their file. */
+const missing = (fields: FieldsRead, missed: readonly string[]): HookWorld => {
+  const places = [
+    ...GIVEN.places,
+    runnable("factory"),
+    ...missed.flatMap((one) => (one.includes("@") ? [runnable("copilot-other", { place: one.replace("@", "-"), title: `.copilot-${one.split("@")[1]}` })] : [])),
+  ];
+  return registeredWorld({
+    fields,
+    known: (hook) => {
+      const all = registered(hook, null, { ...GIVEN, places });
+      const gone = new Set(missed.map((one) => lineNamed(hook.name, one, null)));
+      return { ...all, own: new Map([...(all.own ?? [])].map(([key, file]) => [key, gone.has(key) ? { state: "missing", said: "" } : file])) };
+    },
+  });
+};
 
 describe("a hook", () => {
-  it("leaves when it runs to Tisty, and registers it", async (t) => {
+  it("has the person read its script and then say yes to the line that runs it", async (t) => {
     const { mine, frame, press } = await card(t, { shown });
-    assert.equal(
-      await factOf(frame, "Runs"),
-      "Before a tool · Terminal · 10 s at most · Claude Code, CodexChange",
-    );
+    assert.equal(await factOf(frame, "Runs"), "Before a tool · Terminal · 10 s at most · Claude Code, CodexChange");
+    await says(frame, "Not registered here");
+    assert.equal(await offered(frame, LEAVE), false);
     await press("Register");
-    assert.deepEqual(asked(mine), [{ method: "agents.setHook", args: { id: DOC, on: true } }]);
-    assert.equal(await offered(frame, "Take it out of the agents"), false);
+    assert.deepEqual(askedFor(mine), ["processes.keep", "mirror.set"]);
+    assert.deepEqual(kept(mine).map(({ name }) => name), [NAME]);
+    assert.deepEqual(put(mine), LINES);
   });
 
-  it("takes out a registered one", async (t) => {
-    const hooked = hookLook({ state: "registered" });
-    const { mine, press } = await card(t, { shown, hooked });
-    await press("Take it out of the agents");
-    assert.deepEqual(asked(mine), [{ method: "agents.setHook", args: { id: DOC, on: false } }]);
+  it("asks first for the folders of its assistants while none was given", async (t) => {
+    const hooked = hookWorld({ known: { ...GIVEN, places: [] } });
+    const answers = { "places.ask": { answer: "done" as const, items: [runnable("claude"), runnable("codex")] } };
+    const { mine, press } = await card(t, { shown: hookDoc({ given: [] }), hooked }, { answers });
+    await press("Register");
+    assert.deepEqual(askedFor(mine), ["places.ask", "processes.keep", "mirror.set"]);
+    assert.deepEqual(put(mine), LINES);
+  });
+
+  it("puts nothing in any file once its script is turned down", async (t) => {
+    const { mine, press } = await card(t, { shown, answer: "declined" });
+    await press("Register");
+    assert.deepEqual(askedFor(mine), ["processes.keep"]);
+    assert.deepEqual(called(mine, "store.set"), []);
+  });
+
+  it("takes its lines out before what the person approved, and not that while a line stays", async (t) => {
+    const { mine, press } = await card(t, { shown, hooked: registeredWorld() });
+    await press(LEAVE);
+    assert.deepEqual(asked(mine), [
+      ...LINES.map((mirror) => ({ method: "mirror.drop", args: { mirror, remove: true } })),
+      { method: "processes.drop", args: { script: NAME } },
+    ]);
+    const stays = await card(t, { shown, hooked: registeredWorld(), answer: "declined" });
+    await stays.press(LEAVE);
+    assert.deepEqual(askedFor(stays.mine), ["mirror.drop"]);
   });
 
   it("registers and takes out in a distro", async (t) => {
-    const distros = [
-      { id: "{u}", name: "Ubuntu", state: "registered" as const, kept: true },
-      { id: "{d}", name: "Debian", state: "waiting" as const, kept: true },
-    ];
-    const hooked = hookLook({ state: "registered", distros });
-    const { mine, press } = await card(t, { shown, hooked });
-    await press("Take it out of the agents", 1);
-    await press("Register");
-    assert.deepEqual(
-      asked(mine).map((one) => one.args),
-      [
-        { id: DOC, on: false, distro: "{u}" },
-        { id: DOC, on: true, distro: "{d}" },
-      ],
-    );
+    const here = hookWorld({ known: (hook) => registered(hook, null, WITH_DISTRO) });
+    const one = await card(t, { shown, hooked: here });
+    await one.press("Register");
+    assert.deepEqual(kept(one.mine).map(({ name, place }) => [name, place]), [[THERE, "ubuntu-claude"]]);
+    assert.deepEqual(put(one.mine), LINES_THERE);
+
+    const both = hookWorld({ known: (hook) => registered(hook, DISTRO.name, registered(hook, null, WITH_DISTRO)) });
+    const other = await card(t, { shown, hooked: both });
+    await other.press(LEAVE, 1);
+    assert.deepEqual(sent(other.mine, "mirror.drop"), LINES_THERE.map((mirror) => ({ mirror, remove: true })));
+    assert.deepEqual(sent(other.mine, "processes.drop"), [{ script: THERE }]);
   });
 
-  it("registers again in a distro once its check shows an assistant that does not run it", async (t) => {
-    const [seat] = hookLook().places;
-    assert.ok(seat);
-    const places = [{ ...seat, state: "apart" as const }];
-    const distros = [{ ...ubuntu, state: "registered" as const }];
-    const hooked = hookLook({ state: "registered", places, distros });
-    const { mine, frame, press } = await card(t, { shown, hooked });
-    const registers = () => frame.getByRole("button", { name: "Register", exact: true }).count();
-    await becomes(registers, 1);
-    await says(frame, "Registered, not checked");
-    await press("Verify", 1);
-    await becomes(async () => (await text(frame)).includes("Registered, not checked"), false);
-    await becomes(registers, 2);
-    await press("Register", 1);
-    assert.deepEqual(asked(mine), [
-      { method: "agents.setHook", args: { id: DOC, on: true, distro: "{u}" } },
-    ]);
+  it("is the same as registered when Tisty took it over from before", async (t) => {
+    const over = (hook: Parameters<typeof registered>[0]) => ({ ...registered(hook, null, GIVEN), approved: new Map(), own: new Map() });
+    const { frame } = await card(t, { shown, hooked: hookWorld({ known: over }) });
+    await says(frame, "Registered");
+    assert.equal(await offered(frame, "Register"), false);
+    assert.equal(await offered(frame, LEAVE), true);
   });
 
-  it("says a hook changed in a distro even while its earlier check is open", async (t) => {
-    const at = (state: "registered" | "changed") =>
-      hookLook({ state: "registered", distros: [{ ...ubuntu, state }] });
-    let here = at("registered");
-    const { frame, press, tell } = await card(
-      t,
-      { shown, hooked: here },
-      {
-        answers: {
-          "agents.getHook": (args: { distro?: string }) => (args.distro ? at("registered") : here),
-        },
-      },
-    );
-    await press("Verify", 1);
-    await becomes(async () => (await text(frame)).includes("not checked"), false);
-    here = at("changed");
-    await tell();
+  it("says its document changed since, and has the new words approved", async (t) => {
+    const { mine, frame, press } = await card(t, { shown, hooked: changedWorld() });
     await says(frame, "Changed since you registered it");
+    await press("Register");
+    assert.deepEqual(askedFor(mine), ["processes.keep", "mirror.set"]);
   });
 
-  it("verifies here and in a distro, and says when nothing can run it", async (t) => {
-    const hooked = hookLook({ needs: "py", distros: [ubuntu] });
+  it("says one the person paused is off and where they resume it, and offers no other way", async (t) => {
+    const paused = hookWorld({
+      known: (hook) => {
+        const all = registered(hook, null, GIVEN);
+        return { ...all, scripts: new Map([...all.scripts].map(([name, one]) => [name, { ...one, state: "paused" }])) };
+      },
+    });
+    const { frame } = await card(t, { shown, hooked: paused });
+    await says(frame, "Paused, so it does not run");
+    assert.equal(await offered(frame, "Register"), false);
+    assert.equal(await offered(frame, LEAVE), true);
+  });
+
+  it("does not say that it is not registered while it may not be told", async (t) => {
+    const { frame } = await card(t, { shown }, { without: ["mirror.obeyed"] });
+    await says(frame, "It is not known whether it runs here");
+    assert.equal(await offered(frame, "Register"), false);
+  });
+
+  it("has the person choose in a file that says something else", async (t) => {
+    const waits = { review: "clash:hooks", isSure: true };
+    const hooked = hookWorld({
+      known: (hook) => registered(hook, null, GIVEN, { state: "changed-outside", said: "It changed there", waits }),
+    });
     const { mine, frame, press } = await card(t, { shown, hooked });
-    assert.ok(!(await text(frame)).includes("Tisty finds nothing here"));
-    await press("Verify");
-    await says(frame, "Tisty finds nothing here to run a .py script.");
-    await says(frame, "Claude Code · Registered, runs this Tisty");
-    await press("Verify", 1);
-    assert.ok(
-      sent(mine, "agents.getHook").some(
-        (one) => JSON.stringify(one) === JSON.stringify({ id: DOC, distro: "{u}" }),
-      ),
-    );
+    await says(frame, "Claude Code · It changed there");
+    await press("Register");
+    assert.deepEqual(new Set(sent(mine, "reviews.open").map((one) => (one as { review: string }).review)), new Set([waits.review]));
+    assert.deepEqual(called(mine, "processes.keep"), []);
   });
 
-  it("names the command Tisty looked for when an assistant is not here", async (t) => {
-    const [seat] = hookLook().places;
-    assert.ok(seat);
-    const hooked = hookLook({
-      places: [
-        { ...seat, state: "not-installed", sought: "claude" },
-        { ...seat, agent: "cursor", name: "Cursor", state: "not-installed" },
-      ],
-    });
-    const { frame, press } = await card(t, { shown, hooked });
+  it("says which assistant has no folder, and asks for it once its check is open", async (t) => {
+    const hooked = hookWorld({ known: (hook) => registered(hook, null, { ...GIVEN, places: [runnable("claude")] }) });
+    const { mine, frame, press } = await card(t, { shown: hookDoc({ given: ["claude"] }), hooked });
+    assert.equal(await offered(frame, "Register"), false);
     await press("Verify");
-    await says(
-      frame,
-      "Claude Code · Not found here: Tisty looks for its claude command on the PATH",
-    );
-    await says(frame, "Cursor · Not installed here");
+    await says(frame, "Codex · ");
+    await press("Register");
+    assert.deepEqual(askedFor(mine), ["places.ask"]);
   });
 
-  it("says why an assistant does not run it without being asked, and not that it is registered", async (t) => {
-    const [seat] = hookLook().places;
-    assert.ok(seat);
-    const droid = {
-      ...seat,
-      agent: "factory",
-      name: "Factory Droid",
-      path: "{home}/.factory/hooks.json",
-      state: "would-override" as const,
-      wouldOverride: { why: "emptied" as const, event: "PreToolUse" },
-    };
-    const why = "Factory Droid · Your ~/.factory/hooks.json leaves PreToolUse as an empty list";
-    const alone = await card(t, {
-      shown,
-      hooked: hookLook({ state: "registered", places: [droid] }),
+  it("asks for the new words by itself once the person changes when it runs", async (t) => {
+    const before = registeredWorld();
+    const answers = (world: { hooked: HookWorld }) => ({
+      "docs.setFields": () => {
+        const { name, script } = before;
+        world.hooked = { ...before, fields: headed({ "hook-agents": ["claude-code", "codex"], "hook-timeout": "30" }), known: (hook) => registered({ ...hook, name, script, trigger: { ...hook.trigger, timeoutSeconds: 10 } }, null, GIVEN) };
+        return { answer: "done" as const, things: [], print: null, review: null };
+      },
     });
-    await says(alone.frame, "Not registered here");
-    await says(alone.frame, why);
-
-    await alone.press("Register");
-    assert.deepEqual(sent(alone.mine, "agents.setHook"), [{ id: DOC, on: true }]);
-
-    const none = await card(t, { shown, hooked: hookLook({ state: "registered", places: [] }) });
-    await says(none.frame, "Not registered here");
-
-    const both = await card(t, {
-      shown,
-      hooked: hookLook({ state: "registered", places: [seat, droid] }),
-    });
-    await says(both.frame, "Registered, except in Factory Droid");
-    await says(both.frame, why);
-    assert.ok(!(await text(both.frame)).includes("Registered, runs this Tisty"));
-    await both.press("Verify");
-    await becomes(async () => (await text(both.frame)).split(why).length - 1, 1);
+    const { mine, frame, press } = await card(t, { shown, hooked: before }, { answers });
+    await press("Change");
+    await frame.locator(".ask input[type=number]").fill("30");
+    await press("Save");
+    assert.deepEqual(askedFor(mine), ["docs.setFields", "processes.keep", "mirror.set"]);
+    assert.equal((sent(mine, "processes.keep")[0] as { scripts: { seconds: number }[] }).scripts[0]?.seconds, 30);
   });
 
   for (const [language, said] of [
@@ -169,21 +179,12 @@ describe("a hook", () => {
     ["fr", "Enregistré, sauf dans "],
   ] as const)
     it(`names every assistant that does not run it, however long its name, in ${language}`, async (t) => {
-      const [seat] = hookLook().places;
-      assert.ok(seat);
-      const names = ["work", "a-home-with-quite-a-long-name-of-its-own", "third"].map(
-        (home) => `GitHub Copilot CLI · copilot@${home}`,
-      );
-      for (const missed of [["Factory Droid"], names]) {
-        const places = missed.map((name) => ({
-          ...seat,
-          agent: name,
-          name,
-          state: "unread" as const,
-        }));
-        const hooked = hookLook({ state: "registered", places: [seat, ...places] });
-        const { frame } = await card(t, { shown, hooked }, { language });
-        await says(frame, said + missed.join(", "));
+      const homes = ["work", "quite-a-long-name-for-one-folder", "third"].map((home) => `copilot@${home}`);
+      for (const missed of [["factory"], homes]) {
+        const fields = headed({ "hook-agents": ["claude-code", ...missed] });
+        const { frame } = await card(t, { shown, hooked: missing(fields, missed) }, { language });
+  await new Promise((r)=>setTimeout(r,1500)); console.log("SHOWN", await text(frame));
+      await says(frame, said + missed.map(hookAgentNamed).join(", "));
         const spills = () =>
           frame.evaluate(() => {
             const { scrollWidth, clientWidth } = document.documentElement;
@@ -193,36 +194,8 @@ describe("a hook", () => {
       }
     });
 
-  it("says first that the door is closed, and what a Droid hook would override", async (t) => {
-    const [seat] = hookLook().places;
-    assert.ok(seat);
-    const droid = {
-      ...seat,
-      agent: "factory",
-      name: "Factory Droid",
-      path: "{home}/.factory/hooks.json",
-      state: "would-override" as const,
-      wouldOverride: { why: "emptied" as const, event: "PreToolUse" },
-    };
-    const hooked = hookLook({ doorOpen: false, needs: "py", places: [droid], distros: [ubuntu] });
-    const { frame, press } = await card(t, { shown, hooked });
-    const firsts = () => frame.locator(".checked .amber:first-child").allTextContents();
-    const shut = "The agents' door is closed, so the hook lets everything through without running";
-
-    await press("Verify");
-    await becomes(firsts, [shut]);
-    await says(
-      frame,
-      "Factory Droid · Your ~/.factory/hooks.json leaves PreToolUse as an empty list, so take that list out and try again.",
-    );
-    assert.ok(!(await text(frame)).includes("Written your own way"));
-
-    await press("Verify", 1);
-    await becomes(firsts, [shut, shut]);
-  });
-
   it("shows its score and opens the details", async (t) => {
-    const hooked = hookLook({ state: "registered" });
+    const hooked = registeredWorld();
     const { frame, press } = await card(t, { shown, hooked, activity: activity() });
     await says(frame, "4 of 5");
     assert.ok(!(await text(frame)).includes("Reliability"));

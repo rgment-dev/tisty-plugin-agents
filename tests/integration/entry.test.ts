@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { HookLook } from "tisty-api";
+import { registeredWorld } from "../hooked.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
   docOf,
@@ -22,7 +23,7 @@ import {
 const PATH = "{home}/.claude/settings.json";
 type State = HookLook["originals"][number]["state"];
 const from = (state: State) =>
-  hookLook({ state: "registered", originals: [{ agent: "claude-code", path: PATH, state }] });
+  registeredWorld({ look: hookLook({ originals: [{ agent: "claude-code", path: PATH, state }] }) });
 const entry = (what: string) => ({
   method: "agents.setHookEntry",
   args: { id: DOC, agent: "claude-code", path: PATH, do: what },
@@ -58,7 +59,7 @@ describe("the entry a hook came from", () => {
         "activity.get": unlessBusy(() =>
           activityBy(() => world.activity)({ of: [{ doc: DOC }] }),
         ),
-        "agents.getHook": unlessBusy(() => world.hooked),
+        "agents.getHook": unlessBusy(() => world.hooked.look),
       };
     };
     const shown = hookDoc();

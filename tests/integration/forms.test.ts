@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
+import { changedWorld, headed, hookWorld } from "../hooked.ts";
 import {
   becomes,
   button,
@@ -8,7 +9,6 @@ import {
   count,
   DOC,
   hookDoc,
-  hookLook,
   like,
   offered,
   quiet,
@@ -175,7 +175,7 @@ describe("the repair of a header no assistant can read", () => {
     });
 });
 
-const hooked = () => ({ shown: hookDoc(), hooked: hookLook() });
+const hooked = () => ({ shown: hookDoc(), hooked: hookWorld() });
 const kept = (over: object = {}) => ({
   items: [
     {
@@ -229,11 +229,11 @@ describe("the form of when a hook runs", () => {
   it("starts again from how it runs when that changed meanwhile", async (t) => {
     const { mine, world, tell, seconds } = await open(t);
     await seconds.fill("30");
-    world.hooked = { ...world.hooked, state: "changed" };
+    world.hooked = changedWorld();
     await tell();
     await quiet(mine);
     assert.equal(await seconds.inputValue(), "30");
-    world.hooked = { ...world.hooked, timeoutSeconds: 20 };
+    world.hooked = hookWorld({ fields: { ...world.hooked.fields, "hook-timeout": "20" } });
     await tell();
     await quiet(mine);
     assert.equal(await seconds.inputValue(), "20");
@@ -255,7 +255,7 @@ describe("the form of when a hook runs", () => {
   });
 
   it("drops an assistant it does not know once it is taken off", async (t) => {
-    const { frame } = await answered(t, { shown: hookDoc(), hooked: hookLook({ agents: ["codex", "other"] }) });
+    const { frame } = await answered(t, { shown: hookDoc(), hooked: hookWorld({ fields: headed({ "hook-agents": ["codex", "other"] }) }) });
     await change(frame).click();
     const other = frame.locator(".ask fieldset label", { hasText: "other" }).locator("input");
     await other.click();

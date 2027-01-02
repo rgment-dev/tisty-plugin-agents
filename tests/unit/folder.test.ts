@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { Activity, DocListed, HookState } from "tisty-api";
+import type { Activity, DocListed } from "tisty-api";
 import {
   filesChanged,
   type FolderRead,
@@ -14,7 +14,7 @@ import { keptIn, type Told } from "../../src/core/mirrors.ts";
 import type { Row } from "../../src/core/held.ts";
 import type { Stance } from "../../src/core/stance.ts";
 import { isUnused } from "../../src/core/skill-use.ts";
-import { docCard, folder, hook, row, quietActivity, skillActivity, state } from "../samples.ts";
+import { docCard, folder, row, quietActivity, skillActivity, state } from "../samples.ts";
 import { review } from "../answered.ts";
 import { given, mirroredOf } from "../mirrored.ts";
 import { doc, place, SHARED_PATH, type Shown } from "../shown.ts";
@@ -33,7 +33,6 @@ const read = (over: Partial<FolderRead> = {}): FolderRead => ({
   offered: [],
   short: [],
   idle: [],
-  hooks: [],
   kept: null,
   places: [],
   ...over,
@@ -116,12 +115,6 @@ describe("what waits for the person in a document", () => {
     assert.deepEqual(whysOf({ places }, { proposals }), ["outside", "approve"]);
   });
 
-  it("is told of a hook by how it stands", () => {
-    const over = { kind: "hook", name: "guard", of: "this", places: [] } as const;
-    const said = (state: HookState) => whysOf(over, { hooks: [hook("a", { state })] });
-    assert.deepEqual([said("not-agreed"), said("placed-by-agent"), said("waiting")], [["approve"], ["settle"], undefined]);
-  });
-
   it("keeps from being kept up only whom it is for, when it has no file yet", () => {
     const held = (level: string) => {
       const all = waited({ a: { level, places: [] } }, { proposals: [review({ of: { doc: "a" } })] });
@@ -148,7 +141,7 @@ describe("what waits for the person in a document", () => {
 
   it("is not known to be nothing until all is read", () => {
     assert.equal(keptOf(claude, waited({ a: {} })), "kept");
-    for (const over of [{ kept: null }, { hooks: null }, { proposalsFailed: "no" }])
+    for (const over of [{ kept: null }, { proposalsFailed: "no" }])
       assert.equal(keptOf(claude, waited({ a: {} }, over)), "unknown");
   });
 });

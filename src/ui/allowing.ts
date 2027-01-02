@@ -38,11 +38,19 @@ const proposedDenied = ({ read, rights, words }: Now): string[] =>
     ? []
     : [words.t("agentProposedDenied")];
 
+/** What to allow for the card to tell where a hook runs, or to put it there. */
+const hooksDenied = ({ read, rights, words }: Now): string[] => {
+  if (read.doc.kind !== "hook" || rights.unasked.hooks || read.here === "other-computer") return [];
+  if (!rights.hooks) return [words.t("agentHooksDenied")];
+  if (rights.register) return [];
+  return [words.t(rights.mark ? "agentHooksOutDenied" : "agentHooksStoreDenied")];
+};
+
 /** What the card would show too with a permission the person did not give. */
 export function allowing({ act }: With) {
   const see = button("action", () => act.allow("reviews.read"));
   const copies = button("action", () => act.allow("history.read"));
-  const hooks = button("action", () => act.allow("agents.hooks"));
+  const hooks = button("action", () => act.allow("processes.keep"));
   const figures = button("action", () => act.allow("activity.read"));
   const buttons = made("div", { className: "actions" });
   const without = made("div");
@@ -68,6 +76,7 @@ export function allowing({ act }: With) {
     const denied = [
       ...(lacksCopies && !rights.unasked.copies ? [words.t("agentCopiesDenied")] : []),
       ...proposedDenied(now),
+      ...hooksDenied(now),
     ];
     readOnly(
       without,
