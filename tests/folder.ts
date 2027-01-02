@@ -75,7 +75,7 @@ export async function folderPage(
       ...holding([row("style", { label: "Style" })], [paper("style", "all")]),
       "agents.listDrafts": { items: [], next: null },
       "agents.get": null,
-      "docs.create": () => ({ ...made(), print: "", entry: null, review: null }),
+      "docs.create": () => ({ ...made(), print: "", entry: null, review: null, things: [] }),
       "agents.createHook": made,
       "reviews.list": { items: [asksToMake()], next: null },
       "reviews.open": () => ({ ...done(), things: told.answer === "done" ? [{ doc: "made" }] : [] }),
