@@ -1,9 +1,8 @@
-import type { FieldsRead, HookLook, MirrorCard, PlaceCard, ScriptCard, Thing } from "tisty-api";
+import type { FieldsRead, MirrorCard, PlaceCard, ScriptCard, Thing } from "tisty-api";
 import type { Answers } from "../sdk/simulated.mjs";
 import { type Hook, hookIn, isWhole, linkFor, printOf, scriptNamed, scriptOf, type Whole } from "../src/core/hook-links.ts";
 import type { Known } from "../src/core/hook-seats.ts";
 import type { OwnFile } from "../src/core/mirrors.ts";
-import { hookLook } from "./samples.ts";
 
 export const DISTRO = { id: "ubuntu", name: "Ubuntu" };
 
@@ -95,7 +94,6 @@ export interface HookWorld {
   readonly fields: FieldsRead;
   readonly script: string;
   readonly known: Known | ((hook: Whole) => Known);
-  readonly look: HookLook;
 }
 
 export const hookWorld = (over: Partial<HookWorld> = {}): HookWorld => ({
@@ -103,7 +101,6 @@ export const hookWorld = (over: Partial<HookWorld> = {}): HookWorld => ({
   fields: headed({ "hook-agents": ["claude-code", "codex"] }),
   script: "exit 0\n",
   known: GIVEN,
-  look: hookLook(),
   ...over,
 });
 

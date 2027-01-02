@@ -25,8 +25,8 @@ import {
   type World,
   worldOf,
 } from "../agents.ts";
+import { ASIDE, ITEM, looked, readShown, readWorld, telling } from "../entries.ts";
 import { DISTRO, GIVEN, hookWorld, registeredWorld, WITH_DISTRO } from "../hooked.ts";
-import { hookLook } from "../samples.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 const DENIED = "What Tisty says of denied, in the language of the person.";
@@ -78,16 +78,6 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
   ["mirror.drop", ran, ["Take it out of the agents"]],
   ["processes.drop", ran, ["Take it out of the agents"]],
   ["processes.run", ran, ["Verify", "Try it once"]],
-  [
-    "agents.setHookEntry",
-    () => ({
-      shown: hookDoc(),
-      hooked: registeredWorld({
-        look: hookLook({ originals: [{ agent: "claude-code", path: "{home}/s.json", state: "offer" }] }),
-      }),
-    }),
-    ["Take out Claude Code's entry"],
-  ],
 ];
 
 describe("what Tisty refuses on the card", () => {
@@ -95,6 +85,19 @@ describe("what Tisty refuses on the card", () => {
     it(`says why when ${method} is denied`, async (t) => {
       const { mine, frame, press } = await card(t, over(), { answers: { [method]: no } });
       for (const name of presses) await press(name);
+      await refused(mine, method);
+      await alerted(frame);
+    });
+
+  for (const [method, label, said, known] of [
+    ["files.setAside", "Take out Claude Code's entry", { items: [ITEM] }],
+    ["files.putBack", "Put it back", { out: [ASIDE] }],
+    ["files.forgetAside", "No, leave it without this script", { out: [ASIDE] }, looked],
+  ] as const)
+    it(`says why when ${method} is denied`, async (t) => {
+      const world = { shown: hookDoc(), hooked: readWorld(known && { known }) };
+      const { mine, frame, press } = await card(t, world, { answers: () => ({ ...telling(() => said)(), [method]: no }) });
+      await press(label);
       await refused(mine, method);
       await alerted(frame);
     });
@@ -131,9 +134,9 @@ describe("what Tisty refuses on the card", () => {
     assert.match((await factOf(frame, "This computer")) ?? "", /^Not registered here/);
   });
 
-  it("says how a hook runs without its own entry of before when that is denied", async (t) => {
-    const { mine, frame } = await card(t, ran(), { answers: { "agents.getHook": no } });
-    await refused(mine, "agents.getHook");
+  it("says how a hook runs when what was taken out for it may not be told", async (t) => {
+    const { mine, frame } = await card(t, readShown(), { answers: { "files.listAside": no } });
+    await refused(mine, "files.listAside");
     assert.match((await factOf(frame, "This computer")) ?? "", /^Registered/);
   });
 

@@ -2,15 +2,16 @@ import type {
   AgentLine,
   CardChangedArgs,
   FieldsRead,
-  HookLook,
   ReviewCard,
 } from "tisty-api";
+import type { Came } from "./came.ts";
 import type { CardFile } from "./card-files.ts";
 import type { Carried } from "./carried.ts";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto, NotCopied } from "./founded.ts";
 import type { Row } from "./held.ts";
 import type { Here, Rival, Whose } from "./here.ts";
+import type { HookEntry } from "./hook-entries.ts";
 import type { Figures } from "./hook-figures.ts";
 import type { Hook } from "./hook-links.ts";
 import type { Known, Seat } from "./hook-seats.ts";
@@ -24,8 +25,10 @@ export interface Hooked {
   /** Where it is, this computer first. */
   readonly seats: readonly Seat[];
   readonly known: Known;
-  /** What else Tisty tells of it, when the person lets it. */
-  readonly look?: HookLook;
+  /** What the person had for the same script in the files of their assistants. */
+  readonly entries: readonly HookEntry[];
+  /** The proposal what it says came from. */
+  readonly came: Came | null;
   /** Whether nothing on this computer runs its script, as far as that is known. */
   readonly lacksProgram: boolean;
   /** Null when Tisty does not tell how it runs. */
@@ -122,7 +125,7 @@ export interface Rights {
   readonly register: boolean;
   /** Whether it may try a hook. */
   readonly tries: boolean;
-  /** Whether it may settle the entries of before. */
+  /** Whether it may take out the entries of the person's own, and give them back. */
   readonly settles: boolean;
   /** Whether it may keep from when the person wants the calls of a hook counted. */
   readonly mark: boolean;
@@ -171,7 +174,7 @@ export const rightsOf = (
   knows: ["mirror.out", "mirror.obeyed"].every(has),
   register: has("processes.keep") && ["mirror.runnable", "mirror.obeyed"].every(has) && ["mirror.out", "store.own"].every(may),
   tries: may("processes.run"),
-  settles: has("agents.hooks"),
+  settles: has("mirror.runnable"),
   mark: may("store.own"),
   choose: !locked && (has("mirror.out") || has("mirror.in")),
   see: has("reviews.read") && has("mirror.in"),

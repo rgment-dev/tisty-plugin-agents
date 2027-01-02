@@ -34,6 +34,10 @@ each thing they would notice.
   leaves none of your own without effect.
 - The hooks you already have are read only in the folders you let Agents look in. When the script
   of one is anywhere else, you choose its file to bring it.
+- A hook of your own that an assistant runs besides Tisty's is told as it is now, and only in the
+  folders Agents may look in. One that shares its entry with others is yours to take out.
+- Taking a hook out of the assistants offers to put your own entry back, and one that Tisty 1.61
+  took out is given back by Tisty.
 
 ## 0.6.1
 

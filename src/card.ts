@@ -5,13 +5,13 @@ import type {
 } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { figuresOf, setMark } from "./api/activity.ts";
-import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
 import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/founding.ts";
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { settleEntry } from "./api/hook-entries.ts";
 import { approveAgain, registerHook, takeOutHook, tryHook } from "./api/hooks.ts";
 import { leadTo, setHere as goHere, setSync, skillCopies } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
@@ -19,6 +19,7 @@ import { asking } from "./core/asking.ts";
 import { type CardFile, isTouched } from "./core/card-files.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { markAt, type Period } from "./core/hook-figures.ts";
+import { asidesOf } from "./core/hook-entries.ts";
 import { isWhole, type Whole } from "./core/hook-links.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored, Waits } from "./core/mirrors.ts";
@@ -379,14 +380,15 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     takeOutHook: (script) =>
       withRead(
         (card) => card.hook,
-        async ({ seats, known }) => {
+        async ({ seats, known, entries }) => {
           const seat = seats.find((one) => one.script === script);
-          return seat ? takeOutHook(seat, known) : { answer: "declined" };
+          if (!seat) return { answer: "declined" };
+          return allows.using("mirror.out", () => takeOutHook(seat, known, asidesOf(entries), allows.has));
         },
       ),
     countFrom: (period) => void afresh(counts(period)),
     markCalls: (on) => done(allows.using("store.own", () => setMark(id, markAt(on, new Date())))),
-    setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
+    setEntry: (one, what) => done(settleEntry(one, what)),
     tryHook(ended, script) {
       const question = (async () => {
         const { hook, seats, known } = page.read?.card?.hook ?? {};

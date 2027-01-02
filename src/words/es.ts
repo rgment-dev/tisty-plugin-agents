@@ -15,14 +15,14 @@ export const es: Words = {
     "{{name}} todavía tiene este script en {{other}}, así que corre dos veces. Tisty no quita esa entrada: el script le responde al agente con texto, y Tisty no lee ese texto, solo si el script pide detener la acción. Sin la entrada original podría dejar de funcionar. Si lo pruebas y funciona, quítala tú en {{other}}.",
   agentHookOriginalBeside:
     "{{name}} todavía tiene este script en {{other}}, así que corre dos veces. Tisty no quita esa entrada: el script busca archivos junto a él, y Tisty corre una copia guardada en otra carpeta. Si lo pruebas y funciona, quítala tú.",
-  agentHookOriginalChangedSince:
-    "La entrada de {{name}} en {{other}} cambió desde que la trajiste, así que Tisty no la toca. Quítala tú si quieres.",
   agentHookOriginalMany:
     "{{other}} tiene esta entrada más de una vez, así que Tisty no la toca. Quita tú las que sobren.",
   agentHookOriginalOtherMoment:
     "La entrada de {{name}} en {{other}} corre en otro momento o con otras herramientas que este hook, así que Tisty no la toca.",
-  agentHookOriginalLinked:
-    "{{other}} es un enlace, así que Tisty no lo escribe. Quita tú la entrada de {{name}}.",
+  agentHookOriginalUnread:
+    "{{name}} corre además un script con este nombre desde {{other}}. No está en una carpeta que Agentes pueda leer, así que comprueba que sea el mismo antes de quitar esa entrada.",
+  agentHookOriginalShared:
+    "{{name}} todavía tiene este script en {{other}}, así que corre dos veces. Tisty no quita esa entrada porque corre algo más. Quita tú de ella solo este script.",
   agentHookOriginalTaken: "Tisty quitó de {{other}} la entrada propia de {{name}}.",
   agentHookOriginalTakenBack: "Volver a ponerla",
   agentHookOriginalPutBackAsk:
@@ -355,7 +355,7 @@ export const es: Words = {
   whyUnasked:
     "Ya dijiste que no a esto, así que Tisty no te volvió a preguntar. Para que lo haga, elige «Buscar de nuevo» en el menú de la carpeta AGENTS, o cierra Tisty y ábrelo otra vez",
   agentOriginalScript:
-    "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
+    "{{name}} corre además un script con este nombre desde {{other}} y no dice lo mismo que este, así que Tisty no toca esa entrada. Quítala tú si ya no la quieres.",
   agentCopyFirst: "el original, antes de Tisty",
   agentDiffCut: "Solo se comparan las primeras 2.000 líneas.",
   retry: "Reintentar",

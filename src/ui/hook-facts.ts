@@ -1,6 +1,7 @@
-import type { HookEntry, HookLook } from "tisty-api";
 import { each, made, place } from "../../sdk/draw.ts";
+import type { Came } from "../core/came.ts";
 import type { Hooked } from "../core/card.ts";
+import type { HookEntry } from "../core/hook-entries.ts";
 import { type Figures, hasRun } from "../core/hook-figures.ts";
 import type { Distro, Hook } from "../core/hook-links.ts";
 import { asks, keptOutOf, lacksFolder, missedBy, type Seat, type SeatState, type Stand } from "../core/hook-seats.ts";
@@ -123,7 +124,7 @@ function seated(distro: Distro | undefined, tools: With) {
   };
 }
 
-function cameSaid({ via, at }: NonNullable<HookLook["came"]>, words: Speech): string {
+function cameSaid({ via, at }: Came, words: Speech): string {
   const when = stamped(words, at);
   return via
     ? words.fill("agentHookCame", via, when)
@@ -161,7 +162,7 @@ export function hookFacts(tools: With) {
   const came = fact();
   const ran = ranRows(tools);
   const entries = each(
-    ({ agent, path }: HookEntry) => `${agent}:${path}`,
+    ({ agent, path, aside }: HookEntry) => `${agent}:${path}:${aside}`,
     (one) => hookEntry(one, tools),
   );
   return (now: Now): readonly (HTMLElement | null)[] => {
@@ -172,14 +173,14 @@ export function hookFacts(tools: With) {
       const isUnknown = read.here === "applied" && !read.isOff;
       return isUnknown ? [] : [alone({ label: t("agentHookSeatHere"), value: syncsOf(read, words) })];
     }
-    const { look, seats } = hook;
+    const { came: from, entries: own, seats } = hook;
     const [seat, ...others] = seats;
     return [
       ...here(seat, hook, now),
       ...distros(others.filter(isInDistro), hook, now).flat(),
-      look?.came ? came({ label: t("agentHookCameLabel"), value: cameSaid(look.came, words) }) : null,
+      from ? came({ label: t("agentHookCameLabel"), value: cameSaid(from, words) }) : null,
       ran(hook, now),
-      ...entries(look?.originals ?? [], now),
+      ...entries(own, now),
     ];
   };
 }

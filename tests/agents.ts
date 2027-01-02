@@ -19,7 +19,9 @@ const LOOK_AGAIN_MS = 20;
 const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
-  "agents.setHookEntry",
+  "files.forgetAside",
+  "files.putBack",
+  "files.setAside",
   "docs.append",
   "docs.create",
   "docs.setFields",
@@ -177,7 +179,6 @@ export const answersOf = (world: World): Answers => {
     "docs.listFolders": () => ({ items: [...foldersFor(world.shown), ...world.folders], next: null }),
     "reviews.list": () => ({ items: world.proposals, next: null }),
     "activity.get": activityBy(() => world.activity),
-    "agents.getHook": () => world.hooked.look,
     "processes.list": () => hookTold(world).answers["processes.list"],
     "processes.keep": ({ scripts }) => ({ answer: world.answer, items: scripts.map((one) => ({ script: one.name, lines: [] })) }),
     "processes.drop": () => settled(world.answer),
@@ -192,7 +193,6 @@ export const answersOf = (world: World): Answers => {
     "mirror.list": () => ({ items: [...mirroredOf(world.shown), ...hookTold(world).mirrors], next: null }),
     "mirror.pause": () => settled(world.answer),
     "mirror.drop": () => settled(world.answer),
-    "agents.setHookEntry": done,
     "processes.run": () => ({
       answer: world.answer,
       code: 0,

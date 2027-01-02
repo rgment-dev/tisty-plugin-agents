@@ -15,14 +15,14 @@ export const fr: Words = {
     "{{name}} a encore ce script dans {{other}}, il s'exécute donc deux fois. Tisty ne retire pas cette entrée : le script répond à l'agent par du texte, et Tisty ne lit pas ce texte, seulement si le script demande d'arrêter l'action. Sans l'entrée d'origine, il pourrait cesser de fonctionner. Si tu l'essaies et qu'il fonctionne, retire-la toi-même dans {{other}}.",
   agentHookOriginalBeside:
     "{{name}} a encore ce script dans {{other}}, il s'exécute donc deux fois. Tisty ne retire pas cette entrée : le script cherche des fichiers à côté de lui, et Tisty exécute une copie gardée dans un autre dossier. Si tu l'essaies et qu'il fonctionne, retire-la toi-même.",
-  agentHookOriginalChangedSince:
-    "L'entrée de {{name}} dans {{other}} a changé depuis que tu l'as reprise, Tisty n'y touche donc pas. Retire-la toi-même si tu veux.",
   agentHookOriginalMany:
     "{{other}} contient cette entrée plus d'une fois, Tisty n'y touche donc pas. Retire toi-même celles en trop.",
   agentHookOriginalOtherMoment:
     "L'entrée de {{name}} dans {{other}} s'exécute à un autre moment ou pour d'autres outils que ce hook, Tisty n'y touche donc pas.",
-  agentHookOriginalLinked:
-    "{{other}} est un lien, Tisty ne l'écrit donc pas. Retire toi-même l'entrée de {{name}}.",
+  agentHookOriginalUnread:
+    "{{name}} exécute aussi un script de ce nom depuis {{other}}. Il n'est pas dans un dossier qu'Agents peut lire : vérifie que c'est le même avant de retirer cette entrée.",
+  agentHookOriginalShared:
+    "{{name}} a encore ce script dans {{other}}, il s'exécute donc deux fois. Tisty ne retire pas cette entrée parce qu'elle exécute aussi autre chose. Retires-en toi-même seulement ce script.",
   agentHookOriginalTaken: "Tisty a retiré de {{other}} l'entrée propre à {{name}}.",
   agentHookOriginalTakenBack: "La remettre",
   agentHookOriginalPutBackAsk:
@@ -364,7 +364,7 @@ export const fr: Words = {
   whyUnasked:
     "Tu as déjà dit non, donc Tisty ne t'a pas reposé la question. Pour qu'il la repose, choisis « Chercher à nouveau » dans le menu du dossier AGENTS, ou ferme Tisty et rouvre-le",
   agentOriginalScript:
-    "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
+    "{{name}} exécute aussi un script de ce nom depuis {{other}}, et il ne dit pas la même chose que celui-ci : Tisty ne touche donc pas à cette entrée. Retire-la toi-même si tu n'en veux plus.",
   agentCopyFirst: "l'original, avant Tisty",
   agentDiffCut: "Seules les 2 000 premières lignes sont comparées.",
   retry: "Réessayer",

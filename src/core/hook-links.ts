@@ -124,7 +124,8 @@ export interface Link {
   readonly mirror: MirrorAsked;
 }
 
-const stepped = (steps: readonly string[]): string =>
+/** The way to a list of a file, as Tisty takes it. */
+export const stepped = (steps: readonly string[]): string =>
   steps.map((one) => (one.includes(".") ? JSON.stringify(one) : one)).join(".");
 
 const linkOf = (key: string, item: Link["item"], to: NonNullable<MirrorAsked["to"]>[number]): Link => ({

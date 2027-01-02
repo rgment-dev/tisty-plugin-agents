@@ -1,11 +1,11 @@
 import type {
   AgentWhom,
-  HookEntry,
   ReviewLeaning,
   Thing,
 } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
+import type { EntryTurn, HookEntry } from "../core/hook-entries.ts";
 import type { Period } from "../core/hook-figures.ts";
 import type { Tried } from "../core/hook-sample.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
@@ -54,7 +54,7 @@ export interface Actions {
   countFrom(period: Period): void;
   /** Counts them from now on, or all of them again. */
   markCalls(on: boolean): Promise<boolean>;
-  setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
+  setEntry(one: HookEntry, what: EntryTurn): Promise<boolean>;
   /** Runs it once in the place of that script, and tells how it ended. */
   tryHook(ended: (tried: Tried) => void, script: string): void;
   copyOf(copy: Thing): Promise<string | null>;

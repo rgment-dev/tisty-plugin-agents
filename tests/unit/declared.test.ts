@@ -17,7 +17,6 @@ const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
 const GIVEN = [
-  "agents.hooks",
   "agents.read",
   "docs.locked",
   "docs.read",

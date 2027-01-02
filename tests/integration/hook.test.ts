@@ -4,7 +4,7 @@ import type { FieldsRead, FilesReadArgs, PlaceUse } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import { hookAgentNamed } from "../../src/core/assistants.ts";
 import { lineNamed, scriptNamed } from "../../src/core/hook-links.ts";
-import { activity, asked, becomes, called, card, factOf, hookDoc, offered, says, sent, text } from "../agents.ts";
+import { activity, answersOf, asked, becomes, called, card, factOf, hookDoc, offered, says, sent, text } from "../agents.ts";
 import type { Known } from "../../src/core/hook-seats.ts";
 import {
   changedWorld,
@@ -86,6 +86,22 @@ describe("a hook", () => {
     const stays = await card(t, { shown, hooked: registeredWorld(), answer: "declined" });
     await stays.press(LEAVE);
     assert.deepEqual(askedFor(stays.mine), ["mirror.drop"]);
+  });
+
+  it("looks for its lines again before it takes it out, and leaves it all while they cannot be told", async (t) => {
+    const some = { shown, hooked: registeredWorld() };
+    for (const isTold of [true, false]) {
+      let isOpen = false;
+      const { mine, press } = await card(t, some, {
+        answers: (world) => {
+          const told = answersOf(world)["mirror.list"] as () => never;
+          return { "mirror.list": () => (isOpen && isTold ? told() : refuses("busy")()) };
+        },
+      });
+      isOpen = true;
+      await press(LEAVE);
+      assert.deepEqual(askedFor(mine), isTold ? [...LINES.map(() => "mirror.drop"), "processes.drop"] : []);
+    }
   });
 
   it("registers and takes out in a distro", async (t) => {
@@ -220,7 +236,6 @@ describe("a hook", () => {
       for (const missed of [["factory"], homes]) {
         const fields = headed({ "hook-agents": ["claude-code", ...missed] });
         const { frame } = await card(t, { shown, hooked: missing(fields, missed) }, { language });
-  await new Promise((r)=>setTimeout(r,1500)); console.log("SHOWN", await text(frame));
       await says(frame, said + missed.map(hookAgentNamed).join(", "));
         const spills = () =>
           frame.evaluate(() => {
