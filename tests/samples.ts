@@ -15,6 +15,7 @@ import type {
   Thing,
   TistyMethods,
 } from "tisty-api";
+import type { CardFile } from "../src/core/card-files.ts";
 import type { AgentHook } from "../src/core/tree.ts";
 
 export const DOC = "2026-01-01-card.md";
@@ -349,5 +350,28 @@ export const fileCard = (place: string, file: string, over: Partial<FileCard> = 
   media: "text/markdown",
   mediaSaid: "",
   sizeSaid: "",
+  ...over,
+});
+
+/** A file of the document of the card, as the plugin makes it out. */
+export const cardFile = (over: Partial<CardFile> = {}): CardFile => ({
+  mirror: "all-rules",
+  doc: DOC,
+  place: "claude",
+  file: "rules/style.md",
+  state: "in-step",
+  said: "",
+  changedAt: null,
+  isComing: false,
+  isTheirs: false,
+  agent: "claude",
+  name: "Claude",
+  readers: ["Claude"],
+  path: "{home}/.claude/rules/style.md",
+  folder: "{home}/.claude/rules/style.md",
+  unit: "{home}/.claude/rules/style.md",
+  bytes: 1500,
+  isLeft: false,
+  isStopped: false,
   ...over,
 });

@@ -46,6 +46,18 @@ export function madeBy({ title, fields }: ReviewCard): { readonly kind: Made | n
 /** Whether it is of the assistants, as far as its header tells. */
 export const isOfAssistants = ({ fields }: ReviewCard): boolean => fields === null || addressIn(fields).length > 0;
 
+/** The folder that says whose computer is what is in that one, or null when none does. */
+export function whoseIn(folder: string | null, folders: readonly FolderCard[]): FolderCard | null {
+  const all = new Map(folders.map((one) => [one.id, one]));
+  const seen = new Set<string>();
+  for (let at = folder; at !== null && !seen.has(at); at = all.get(at)?.parent ?? null) {
+    seen.add(at);
+    const one = all.get(at);
+    if (one?.computer) return one;
+  }
+  return null;
+}
+
 /** What its `agent` field says when it is for the computer its folder is of, or null when that is not for this one to say. */
 export function byFolder(
   fields: Fields,
@@ -54,12 +66,7 @@ export function byFolder(
 ): readonly string[] | null {
   const said = addressIn(fields).filter((one) => !one.startsWith(ON));
   if (said.length === 0) return null;
-  const all = new Map(folders.map((one) => [one.id, one]));
-  const seen = new Set<string>();
-  for (let at = folder; at !== null && !seen.has(at); at = all.get(at)?.parent ?? null) {
-    seen.add(at);
-    const whose = all.get(at)?.computer;
-    if (whose) return whose === "other" ? null : [...said, ...(whose === "this" ? [HERE] : [])];
-  }
-  return null;
+  const whose = whoseIn(folder, folders)?.computer;
+  if (!whose || whose === "other") return null;
+  return [...said, ...(whose === "this" ? [HERE] : [])];
 }

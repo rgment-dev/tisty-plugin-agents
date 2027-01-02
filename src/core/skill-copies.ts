@@ -6,7 +6,6 @@ import { SYNCED_PLACES } from "./suggested.ts";
 
 /** A folder a skill is copied to, and what happens to that copy. */
 export interface SkillCopy {
-  /** The folder, named as path in AgentPlace. */
   readonly folder: string;
   readonly readers: readonly string[];
   readonly change: "add" | "keep" | "leave";
@@ -24,20 +23,23 @@ const READ_SHARED = ["codex", "copilot", "gemini", "cursor", "dsh"];
 const READER: Readonly<Record<string, string>> = {
   kiro: "Kiro",
   cline: "Cline",
+  antigravity: "Antigravity",
   "antigravity-skills": "Antigravity",
   "antigravity-own": "Antigravity",
 };
 
-const written = (places: readonly PlaceCard[]): ReadonlyMap<string, PlaceCard> =>
+/** The folders Tisty may write in on this computer. */
+export const written = (places: readonly PlaceCard[]): ReadonlyMap<string, PlaceCard> =>
   new Map(places.filter(({ state, uses }) => state === "ready" && uses.includes("out")).map((one) => [one.place, one]));
 
-const readersIn = (place: string, here: ReadonlyMap<string, PlaceCard>): readonly string[] =>
+/** Who reads what is there, of those on this computer. */
+export const readersIn = (place: string, here: ReadonlyMap<string, PlaceCard>): readonly string[] =>
   place === SHARED
     ? READ_SHARED.filter((one) => here.has(one)).map(assistantNamed)
     : [READER[place] ?? assistantNamed(place)];
 
 /** Where the folder is by default. Of one the person keeps elsewhere, Tisty only tells its name. */
-const folderOf = ({ place, title }: PlaceCard): string => {
+export const folderOf = ({ place, title }: PlaceCard): string => {
   const at = SYNCED_PLACES.find((one) => one.place === place)?.at ?? title;
   const usual = at.replace(/^\{env:\w+\|(\{home\}[^}]*)\}/, "$1");
   return usual.endsWith(`/${title}`) ? usual : title;

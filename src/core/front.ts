@@ -7,7 +7,8 @@ const unquoted = (said: string): string => {
   return flat;
 };
 
-const linesOf = (body: string): string[] | null => {
+/** The lines of the header words begin with, its marks included, or null with none. */
+export const linesOf = (body: string): string[] | null => {
   const lines = unmarked(body).split("\n");
   if (lines[0].trimEnd() !== "---" || !lines[1]?.trim()) return null;
   const shut = lines.findIndex((one, at) => at > 1 && /^(---|\.\.\.)$/.test(one.trimEnd()));
