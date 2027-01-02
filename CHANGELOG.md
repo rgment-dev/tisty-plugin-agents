@@ -26,6 +26,8 @@ each thing they would notice.
   each assistant's file. The hooks you had registered go on as they were.
 - When you approve new words for a hook that runs here, or change when it runs, the page asks at
   once for your yes to its script. Until you give it, the one before goes on running.
+- Trying a hook once shows its whole script and asks for a permission of its own, and a hook says
+  before you register it when the program that runs it is not on this computer.
 - A hook you paused in Settings › Plugins says so, and where to resume it.
 - Your hooks run only while Agents is on and may register them.
 - In Factory Droid, a hook is registered once Agents can look in its folder, to check that it

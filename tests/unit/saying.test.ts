@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { HookTried } from "tisty-api";
 import { hookAgentNamed } from "../../src/core/assistants.ts";
+import type { Tried } from "../../src/core/hook-sample.ts";
 import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
 import { faultsOf, skillOf } from "../../src/core/skill-head.ts";
@@ -147,7 +147,7 @@ describe("what is said of a file", () => {
 });
 
 describe("how a try ended", () => {
-  const tried = (over: Partial<HookTried> = {}): HookTried => ({
+  const tried = (over: Partial<Tried> = {}): Tried => ({
     answer: "done",
     code: 1,
     error: null,
@@ -158,8 +158,8 @@ describe("how a try ended", () => {
   });
 
   it("says what the exit code does at each moment", () => {
-    const said = (event: Parameters<typeof triedSaid>[1], over?: Partial<HookTried>) =>
-      triedSaid(tried(over), event, undefined, words);
+    const said = (event: Parameters<typeof triedSaid>[1], over?: Partial<Tried>) =>
+      triedSaid(tried(over), event, null, words);
     assert.equal(said("before-tool"), "It ended with 1: it lets the call through");
     assert.equal(said("stop"), "It ended with 1: the turn ends");
     assert.equal(said("stop", { code: 2 }), "It ended with 2: it hands the turn back once");

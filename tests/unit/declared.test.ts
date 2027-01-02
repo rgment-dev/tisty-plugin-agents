@@ -57,8 +57,8 @@ interface Asked {
   readonly required?: boolean;
 }
 
-// It does without this, so Tisty leaves it off and it is asked for once used.
-const NEW = ["settings.state"];
+// It does without these, so Tisty leaves them off and they are asked for once used.
+const NEW = ["device.programs", "processes.run", "settings.state"];
 
 const askedAnew = (all: readonly Asked[]): Asked[] =>
   all.filter(({ id, root }) =>

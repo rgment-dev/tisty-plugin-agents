@@ -1,17 +1,19 @@
-import type { HookEvent, HookTried } from "tisty-api";
+import type { HookEvent } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
-import type { Distro } from "../core/hook-links.ts";
+import type { Tried } from "../core/hook-sample.ts";
+import type { Seat } from "../core/hook-seats.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 import { triedSaid } from "./saying/hooks.ts";
 
-export function hookTry(distro: Distro | undefined, { act, redraw }: With) {
-  let tried: HookTried | null = null;
-  const heard = (ended: HookTried) => {
+export function hookTry({ act, redraw }: With) {
+  let script = "";
+  let tried: Tried | null = null;
+  const heard = (ended: Tried) => {
     tried = ended;
     redraw();
   };
-  const run = button("action", () => act.tryHook(heard, distro));
+  const run = button("action", () => act.tryHook(heard, script));
   const ended = made("p", { className: "about" });
   const error = made("pre", { className: "scroller" });
   const cut = made("p");
@@ -19,12 +21,13 @@ export function hookTry(distro: Distro | undefined, { act, redraw }: With) {
   const told = made("div", { role: "status" });
   const one = made("div", { className: "try" });
 
-  return (event: HookEvent, { busy, words }: Now): HTMLElement => {
+  return (seat: Seat, event: HookEvent, { busy, words }: Now): HTMLElement => {
+    ({ script } = seat);
     const { t, fill } = words;
     if (tried) {
       const { tookMs } = tried;
       const took = tookMs === null ? "" : ` · ${fill("agentHookTriedTook", String(tookMs))}`;
-      say(ended, triedSaid(tried, event, distro, words) + took);
+      say(ended, triedSaid(tried, event, seat.distro, words) + took);
       say(error, tried.error?.text ?? "");
       say(cut, t("agentHookTriedCut"));
       say(path, t("agentHookTriedPath"));

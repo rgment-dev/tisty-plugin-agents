@@ -17,7 +17,7 @@ import { copiesOf } from "./copies.ts";
 import { hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
 import { copiesInto, rowsHere } from "./founding.ts";
-import { hooksKnown } from "./hooks.ts";
+import { hooksKnown, lacksProgram } from "./hooks.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { placesGiven } from "./places.ts";
 import { differenceOf, proposedTo } from "./reviews.ts";
@@ -60,13 +60,14 @@ const hookedOf = async (
   period: Period,
   has: Has,
 ): Promise<Pick<CardRead, "hook" | "figuresDenied">> => {
-  const [known, look, ran] = await Promise.all([
+  const hook = hookIn(id, doc, said);
+  const [known, look, lacks, ran] = await Promise.all([
     hooksKnown(has, kept, places),
     has("agents.hooks") ? hookOf(id).catch(() => undefined) : undefined,
+    lacksProgram(hook.name, has).catch(() => false),
     counted(has, async () => ({ figures: await figuresOf(id, period, has) })),
   ]);
-  const hook = hookIn(id, doc, said);
-  const hooked = { hook, seats: seatsOf(hook, known, said.changedAt), known, look };
+  const hooked = { hook, seats: seatsOf(hook, known, said.changedAt), known, look, lacksProgram: lacks };
   if (!("figures" in ran)) return { hook: { ...hooked, figures: null }, ...ran };
   return { hook: { ...hooked, ...ran } };
 };

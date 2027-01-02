@@ -65,6 +65,8 @@ export const en = {
     "Its script says it is in {{name}}, and Python does not run it that way. Change it to utf-8 to register it. If you had registered it before, it stays as it was",
   agentHookProgramGone:
     "It does not run: the program for .{{name}} scripts is no longer here. Install it and register the hook again",
+  agentHookProgramLacking:
+    "This computer has no program for .{{name}} scripts. Install it before you register the hook",
   agentHookDistroGone: "This distro is no longer on this computer",
   agentHookAgentNoFolder: "You have not given Agents its folder: press Register to choose it",
   agentHooksDenied:

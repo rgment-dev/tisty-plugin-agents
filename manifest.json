@@ -91,9 +91,20 @@
       "why": "Put the line that runs each hook you approve in your assistants' files, and take it out."
     },
     {
+      "id": "processes.run",
+      "required": false,
+      "why": "Run a hook once when you press \"Try it once\", with the script in front of you."
+    },
+    {
+      "id": "device.programs",
+      "required": false,
+      "programs": ["node", "powershell", "pwsh", "py", "python", "python3"],
+      "why": "Tell you, before you register a hook, that this computer has no program to run its script."
+    },
+    {
       "id": "agents.hooks",
       "required": false,
-      "why": "Bring the hooks you already have, run one when you try it, and delete or restore its own entry."
+      "why": "Bring the hooks you already have, and delete or restore its own entry."
     },
     {
       "id": "settings.state",

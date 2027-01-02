@@ -115,6 +115,6 @@ test("a hook is registered, verified, tried once and taken out", async (t) => {
   assert.ok(!(await text(frame)).includes("Take it out of the agents"));
   assert.deepEqual(
     asked(mine).map(({ method }) => method),
-    ["processes.keep", "mirror.set", "agents.runHook", "mirror.drop", "mirror.drop", "processes.drop"],
+    ["processes.keep", "mirror.set", "processes.run", "mirror.drop", "mirror.drop", "processes.drop"],
   );
 });

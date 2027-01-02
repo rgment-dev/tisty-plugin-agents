@@ -15,6 +15,7 @@ import {
   scriptOf,
   type Whole,
 } from "../core/hook-links.ts";
+import { DECLINED as NOT_TRIED, nothingRuns, programsFor, sampleOf, type Tried } from "../core/hook-sample.ts";
 import { type Approved, type Known, linksOf, runs, type Seat, seatsOf } from "../core/hook-seats.ts";
 import type { Mirrored, Waits } from "../core/mirrors.ts";
 import { ended } from "../core/settling.ts";
@@ -136,9 +137,13 @@ async function settleEach(waiting: readonly Waits[]): Ended {
   return DONE;
 }
 
-/** The script as it is asked for: in a distro, by any folder of it, which only says which one it is. */
+/** Any folder of a distro, which only says which one it is. */
+const placeIn = (distro: string, places: readonly PlaceCard[]): string | undefined =>
+  places.find((one) => one.distro === distro)?.place;
+
+/** The script as it is asked for. */
 function askedFor(hook: Whole, distro: string | null, places: readonly PlaceCard[], used: string): ScriptAsked {
-  const place = distro === null ? undefined : places.find((one) => one.distro === distro)?.place;
+  const place = distro === null ? undefined : placeIn(distro, places);
   return { ...scriptOf(hook, distro), used, ...(place !== undefined && { place }) };
 }
 
@@ -179,6 +184,34 @@ export async function registerHook(hook: Whole, seat: Seat, known: Known, { has,
   }
   const { answer } = await putIn(links);
   return answer === "done" ? takeOut(seat.left) : DECLINED;
+}
+
+/** Whether nothing on this computer runs a script of that name, as far as the person lets it be told. */
+export async function lacksProgram(name: string, has: Has): Promise<boolean> {
+  const names = programsFor(name);
+  if (!has("device.programs") || names.length === 0) return false;
+  const { items } = await call("device.findPrograms", { names });
+  return items.every(({ found }) => !found);
+}
+
+/** Runs it once, here or in a distro, with what its first assistant would tell it. */
+export async function tryHook(hook: Whole, seat: Seat, { places, isWindows }: Known): Promise<Tried> {
+  const distro = nameOf(seat);
+  const { name, script, trigger } = hook;
+  let place = distro === null ? undefined : placeIn(distro, places);
+  if (distro !== null && place === undefined) {
+    const { answer, items } = await call("places.ask", { ...foldersAsked(trigger.agents, isWindows), distros: true });
+    place = placeIn(distro, items);
+    if (answer !== "done" || place === undefined) return NOT_TRIED;
+  }
+  const asked = { name, script, ...sampleOf(trigger), timeoutMs: trigger.timeoutSeconds * 1000 };
+  try {
+    const ended = await call("processes.run", { ...asked, ...(place !== undefined && { place }) });
+    return { ...ended, needs: null };
+  } catch (why) {
+    if (why instanceof Refused && why.why === "missing") return nothingRuns(name);
+    throw why;
+  }
 }
 
 /** Takes the line that runs it out of each file, and then what the person approved: a line never stays with nothing to run. */

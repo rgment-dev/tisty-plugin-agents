@@ -88,6 +88,7 @@ describe("what may be pressed on a change", () => {
     knows: true,
     register: true,
     tries: true,
+    settles: true,
     choose: true,
     see: true,
     review: true,

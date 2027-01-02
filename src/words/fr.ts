@@ -67,6 +67,8 @@ export const fr: Words = {
     "Son script dit être en {{name}}, et Python ne l'exécute pas ainsi. Remplace-le par utf-8 pour l'enregistrer. Si tu l'avais déjà enregistré, il reste comme il était",
   agentHookProgramGone:
     "Il ne s'exécute pas : le programme des scripts .{{name}} n'est plus là. Installe-le et enregistre de nouveau le hook",
+  agentHookProgramLacking:
+    "Cet ordinateur n'a pas le programme des scripts .{{name}}. Installe-le avant d'enregistrer le hook",
   agentHookDistroGone: "Cette distro n'est plus sur cet ordinateur",
   agentHookAgentNoFolder:
     "Tu n'as pas donné son dossier à Agents : appuie sur Enregistrer pour le choisir",

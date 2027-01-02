@@ -26,6 +26,8 @@ export interface Hooked {
   readonly known: Known;
   /** What else Tisty tells of it, when the person lets it. */
   readonly look?: HookLook;
+  /** Whether nothing on this computer runs its script, as far as that is known. */
+  readonly lacksProgram: boolean;
   /** Null when Tisty does not tell how it runs. */
   readonly figures: Figures | null;
 }
@@ -118,8 +120,10 @@ export interface Rights {
   readonly knows: boolean;
   /** Whether it may put a hook in the files of its assistants. */
   readonly register: boolean;
-  /** Whether it may try a hook, and settle the entries of before. */
+  /** Whether it may try a hook. */
   readonly tries: boolean;
+  /** Whether it may settle the entries of before. */
+  readonly settles: boolean;
   /** Whether it may keep from when the person wants the calls of a hook counted. */
   readonly mark: boolean;
   /** Whether it may open where the person decides on a file that changed outside. */
@@ -166,7 +170,8 @@ export const rightsOf = (
   hooks: has("processes.keep"),
   knows: ["mirror.out", "mirror.obeyed"].every(has),
   register: has("processes.keep") && ["mirror.runnable", "mirror.obeyed"].every(has) && ["mirror.out", "store.own"].every(may),
-  tries: has("agents.hooks"),
+  tries: may("processes.run"),
+  settles: has("agents.hooks"),
   mark: may("store.own"),
   choose: !locked && (has("mirror.out") || has("mirror.in")),
   see: has("reviews.read") && has("mirror.in"),

@@ -77,7 +77,7 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
   ["places.ask", () => ({ shown: hookDoc(), hooked: hookWorld({ known: NOTHING_GIVEN }) }), ["Register"]],
   ["mirror.drop", ran, ["Take it out of the agents"]],
   ["processes.drop", ran, ["Take it out of the agents"]],
-  ["agents.runHook", ran, ["Verify", "Try it once"]],
+  ["processes.run", ran, ["Verify", "Try it once"]],
   [
     "agents.setHookEntry",
     () => ({
@@ -122,6 +122,13 @@ describe("what Tisty refuses on the card", () => {
     assert.equal(await count(frame, "[role=alert]"), 0);
     assert.equal(await factOf(frame, "This computer"), null);
     assert.equal(await offered(frame, "Verify"), false);
+  });
+
+  it("says how a hook runs when it cannot be told whether its program is here", async (t) => {
+    const shown = { shown: hookDoc({ name: "guard.py" }), hooked: hookWorld({ name: "guard.py" }) };
+    const { mine, frame } = await card(t, shown, { answers: { "device.findPrograms": no } });
+    await refused(mine, "device.findPrograms");
+    assert.match((await factOf(frame, "This computer")) ?? "", /^Not registered here/);
   });
 
   it("says how a hook runs without its own entry of before when that is denied", async (t) => {
