@@ -1,5 +1,6 @@
-import { headed, HERE } from "./founded.ts";
+import { headed, HERE, hookTop } from "./founded.ts";
 import type { ToBring } from "./spots.ts";
+import type { Trigger } from "./trigger.ts";
 
 /** Why a file did not become a document, when that can be told before Tisty is asked. */
 export class NotBrought extends Error {
@@ -19,7 +20,8 @@ const UNFIT = /[\u0000-\u001f\u007f-\u009f\\:,[\]"'#]/;
 const nameFits = (name: string): boolean =>
   name.trim() === name && !UNFIT.test(name) && name.split("/").every((one) => one !== "" && one !== "." && one !== "..");
 
-const textOf = (bytes: Uint8Array): string => {
+/** The words of a file, when it is made of them. */
+export const textOf = (bytes: Uint8Array): string => {
   try {
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
@@ -43,10 +45,8 @@ const fenced = (text: string, name: string): string => {
   return `${fence}${/^[a-z0-9]+$/.test(ending) ? ending : "text"}\n${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${fence}\n`;
 };
 
-/** The document of this computer that a file becomes, with what it takes to write that very file again. */
-export function broughtText({ level, kind, name }: ToBring, bytes: Uint8Array): string {
-  if (!nameFits(name)) throw new NotBrought("name");
-  const whole = textOf(bytes);
+/** What a file says without the mark it may start with, and what it takes to write that very file again on this computer. */
+function marked(whole: string): { readonly text: string; readonly marks: readonly string[] } {
   const text = whole.startsWith(BOM) ? whole.slice(BOM.length) : whole;
   const marks = [
     ...endingsOf(text),
@@ -54,6 +54,19 @@ export function broughtText({ level, kind, name }: ToBring, bytes: Uint8Array): 
     ...(text === "" || text.endsWith("\n") ? [] : ["open-end"]),
     HERE,
   ];
+  return { text, marks };
+}
+
+/** The document of this computer that a file becomes. */
+export function broughtText({ level, kind, name }: ToBring, bytes: Uint8Array): string {
+  if (!nameFits(name)) throw new NotBrought("name");
+  const { text, marks } = marked(textOf(bytes));
   const top = headed([`${level}/${kind}/${name}`, ...marks], `${level} · ${name}`);
   return `${top}${MARKDOWN.test(name) ? text : fenced(text, name)}`;
+}
+
+/** The document of this computer that a script the person already had becomes. */
+export function broughtHook(name: string, script: string, trigger: Trigger): string {
+  const { text, marks } = marked(script);
+  return `${hookTop(name, trigger, marks)}${fenced(text, name)}`;
 }

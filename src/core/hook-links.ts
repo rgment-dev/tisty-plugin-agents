@@ -72,7 +72,7 @@ export const mirrorsOf = (script: string, names: Iterable<string>): readonly str
   );
 
 /** The file each program reads its hooks from, in its folder. */
-const FILES: Readonly<Record<string, string>> = {
+export const HOOK_FILES: Readonly<Record<string, string>> = {
   "claude-code": "settings.json",
   codex: "hooks.json",
   cursor: "hooks.json",
@@ -107,12 +107,15 @@ export function folderFor(agent: string, distro: string | null, places: readonly
   );
 }
 
-/** What to have the person give for those assistants. */
-export function foldersAsked(agents: readonly string[], isWindows: boolean) {
+/** The folders of those assistants, as they are suggested. */
+export function suggestedTo(agents: readonly string[], isWindows: boolean): readonly Suggest[] {
   const names = agents.flatMap(suggestedFor);
-  const suggest: readonly Suggest[] = [...SYNCED_PLACES, ...hookPlaces(isWindows)].filter(({ place }) => names.includes(place));
-  return { kind: "folder", uses: USES, suggest } as const;
+  return [...SYNCED_PLACES, ...hookPlaces(isWindows)].filter(({ place }) => names.includes(place));
 }
+
+/** What to have the person give for those assistants. */
+export const foldersAsked = (agents: readonly string[], isWindows: boolean) =>
+  ({ kind: "folder", uses: USES, suggest: suggestedTo(agents, isWindows) }) as const;
 
 /** What the plugin keeps of its own, and the mirror that puts it in a file. */
 export interface Link {
@@ -144,7 +147,7 @@ export function linkFor(
   const put = hookPut(agent, { name, ...trigger }, { script, isWindows: isWindows && distro === null });
   if (!card || !put) return [];
   const { place } = card;
-  const path = FILES[agentOf(agent)];
+  const path = HOOK_FILES[agentOf(agent)];
   const line = linkOf(mirrorNamed(agent, script), put.item, {
     place,
     path,
