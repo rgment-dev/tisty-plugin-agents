@@ -82,7 +82,7 @@ describe("the lines Gemini reads its files through", () => {
 
   it("are told as lost only when Tisty put them there and they are gone", () => {
     const lost = (state?: MirrorState, name = "style.md", level = "global") =>
-      unledIn({ kind: "rule", level, name }, new Map(state ? [[`gemini-line-shared-${name}`, state]] : []));
+      unledIn({ kind: "rule", level, name }, new Map(state ? [[`gemini-line-shared-${name}`, { state, said: "" }]] : []));
     assert.deepEqual([lost("missing"), lost("changed-outside")], ["shared-style.md", "shared-style.md"]);
     assert.deepEqual([lost(), lost("in-step"), lost("paused"), lost("missing", "style.md", "claude")], [null, null, null, null]);
   });

@@ -47,12 +47,12 @@ const isSkillFile = (kind: Kind, name: string): boolean =>
 
 const isStep = (one: string): boolean => one !== "" && one !== "." && one !== "..";
 
-const listed = (said: FieldsRead[string] | undefined): readonly string[] => {
+export const listed = (said: FieldsRead[string] | undefined): readonly string[] => {
   if (said === undefined) return [];
   return Array.isArray(said) ? said.map(String) : [String(said)];
 };
 
-const fieldOf = (fields: FieldsRead, name: string): FieldsRead[string] | undefined =>
+export const fieldOf = (fields: FieldsRead, name: string): FieldsRead[string] | undefined =>
   Object.entries(fields).find(([key]) => key.toLowerCase() === name)?.[1];
 
 const plainly = (said: string): string =>

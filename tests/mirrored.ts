@@ -119,7 +119,7 @@ export const given = (name: string): PlaceCard => {
     uses: ["out", "obeyed", "in"],
     distro: null,
     once: false,
-    suggested: root,
+    suggested: name,
   };
 };
 

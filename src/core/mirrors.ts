@@ -44,6 +44,13 @@ export interface MirroredFile {
   readonly rivals?: readonly string[];
 }
 
+/** What the plugin keeps of its own in a file, and how it stands there. */
+export interface OwnFile {
+  readonly state: MirrorState;
+  readonly said: string;
+  readonly waits?: Waits;
+}
+
 /** What the mirrors of the plugin keep. */
 export interface Mirrored {
   /** Whether they are what keeps the files of the assistants: until Tisty goes over to them there is none. */
@@ -54,7 +61,7 @@ export interface Mirrored {
   readonly unplaced: readonly Omit<Pause, "doc">[];
   readonly files: readonly MirroredFile[];
   /** What the plugin keeps of its own, by the mirror that puts it there. */
-  readonly own: ReadonlyMap<string, MirrorState>;
+  readonly own: ReadonlyMap<string, OwnFile>;
   readonly mirrors: readonly string[];
 }
 
@@ -95,9 +102,16 @@ export function keptIn(cards: readonly Told[]): Mirrored {
       return [{ ...kept, ...waitsIn(card, end), ...(rivals.length > 0 && { rivals }) }];
     });
   });
-  const own = new Map(cards.flatMap(({ mirror, of, state }) => (of?.own ? [[mirror, state] as const] : [])));
-  const mirrors = [...new Set(cards.map(({ mirror }) => mirror))];
-  const kept = { isKept: true, unplaced, files, own, mirrors };
+  const own = new Map(
+    cards.flatMap((card) => {
+      const { mirror, of, state, said, ends } = card;
+      const [end] = ends;
+      return of?.own ? [[mirror, { state, said: end?.said ?? said, ...(end && waitsIn(card, end)) }] as const] : [];
+    }),
+  );
+  const carrying = cards.filter(({ of }) => !of?.own);
+  const mirrors = [...new Set(carrying.map(({ mirror }) => mirror))];
+  const kept = { isKept: carrying.length > 0, unplaced, files, own, mirrors };
   if (cards.some((one) => one.paused === undefined)) return { ...kept, pauses: null };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {
