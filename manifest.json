@@ -43,7 +43,7 @@
     {
       "id": "agents.read",
       "required": true,
-      "why": "Show how your rules, skills, hooks and memory stand on this computer, and how much your skills and hooks are used."
+      "why": "Show how your rules, skills, hooks and memory stand on this computer."
     },
     {
       "id": "agents.resolve",
@@ -93,7 +93,18 @@
     {
       "id": "agents.hooks",
       "required": false,
-      "why": "Bring hooks, change when they run, register them in your assistants' files, take them out and choose from when to count their calls. Runs one here when you try it, and deletes or restores your entry."
+      "why": "Bring hooks, change when they run, register them in your assistants' files, and take them out. Runs one here when you try it, and deletes or restores your entry."
+    },
+    {
+      "id": "activity.read",
+      "required": false,
+      "root": "agents",
+      "why": "Show how much your skills and hooks are used, how long your hooks take and how well they run."
+    },
+    {
+      "id": "store.own",
+      "required": false,
+      "why": "Remember from when you want the calls of each hook counted."
     },
     {
       "id": "agents.import",

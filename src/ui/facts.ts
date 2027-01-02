@@ -7,6 +7,7 @@ import { settled, type Trigger } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
 import { mayEdit, type Now, type With } from "./actions.ts";
+import { figuresDenied } from "./allowing.ts";
 import { asked } from "./fields.ts";
 import { headerAsk } from "./header-ask.ts";
 import { hookFacts } from "./hook-facts.ts";
@@ -198,10 +199,13 @@ function skillFoot({ act }: With) {
   const [here, use, cost] = [fact(), fact(), fact()];
   const leave = button("link", () => void act.takeOutHere());
   const unseen = made("span", { className: "unread" });
-  return ({ read, rights, busy, words }: Now): readonly (HTMLElement | null)[] => {
-    const { doc, body, meter } = read;
-    const used = skillOf(doc, body) && doc.here !== "other-computer" ? meter : undefined;
+  return (now: Now): readonly (HTMLElement | null)[] => {
+    const { read, rights, busy, words } = now;
+    const { doc, body, use: told } = read;
+    const skill = doc.here === "other-computer" ? null : skillOf(doc, body);
+    const used = skill ? told : undefined;
     const without = used && unseenSaid(used, words);
+    const denied = skill ? figuresDenied(now) : null;
     say(unseen, without ?? "");
     return [
       doc.here === "applied" && rights.write
@@ -215,8 +219,10 @@ function skillFoot({ act }: With) {
             { label: words.t("skillUseLabel"), value: usesSaid(used, words) },
             without ? unseen : null,
           )
-        : null,
-      used ? cost({ label: words.t("skillCostLabel"), value: costSaid(used, words) }) : null,
+        : denied
+          ? use({ label: words.t("skillUseLabel"), value: denied })
+          : null,
+      skill ? cost({ label: words.t("skillCostLabel"), value: costSaid(skill, words) }) : null,
     ];
   };
 }

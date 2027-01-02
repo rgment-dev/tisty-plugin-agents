@@ -7,11 +7,13 @@ import {
   type FolderRead,
   type FoundHook,
   inTurn,
+  ownSkills,
   stillShort,
   writtenHere,
 } from "../core/folder.ts";
 import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
-import { agentDoc, agentRows, agentsState, draftsHeld, meters } from "./agents.ts";
+import { unusedOf } from "./activity.ts";
+import { agentDoc, agentRows, agentsState, draftsHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { reviewsNew } from "./reviews.ts";
@@ -20,7 +22,7 @@ const orElse = <T>(reading: Promise<T>, without: T): Promise<T> => reading.catch
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only the drafts are told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
-  const [told, rows, folders, drafts, reviews, waiting, readers, all, kept] = await Promise.all([
+  const [told, rows, folders, drafts, reviews, waiting, readers, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
@@ -31,16 +33,16 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     has("reviews.read") ? orElse(reviewsNew(), []) : [],
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
-    orElse(meters(), null),
     orElse(keptByMirrors(has), null),
   ]);
   const state = pausedIn(told, kept ?? NOT_KEPT);
-  const docs = state.folder ? await docsIn(state.folder) : [];
+  const held = state.folder ? await docsIn(state.folder) : [];
+  const docs = held.filter((one) => !one.archived && !one.pageOf);
   return {
     state,
     rows,
     folders,
-    docs: docs.filter((one) => !one.archived && !one.pageOf),
+    docs,
     ...drafts,
     reviews,
     filesWaiting: waiting.files?.length ?? 0,
@@ -48,7 +50,7 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     memoriesWaiting: waiting.memories,
     short: stillShort(readers.short),
     unasked: readers.readers.filter((one) => one.said === "unasked"),
-    meters: all,
+    idle: await unusedOf(ownSkills({ state, rows, docs, folders }), has),
     hookAgents: state.hookAgents,
     kept,
   };

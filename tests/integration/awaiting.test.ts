@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { AgentDraft } from "tisty-api";
+import type { AgentDraft, TistyMethods } from "tisty-api";
 import {
   called,
   count,
@@ -14,7 +14,7 @@ import {
   sent,
 } from "../agents.ts";
 import { alerted, no, proposed } from "../answered.ts";
-import { doc, place } from "../samples.ts";
+import { activityBy, doc, place } from "../samples.ts";
 import {
   asksToMake,
   CHECKED,
@@ -255,9 +255,10 @@ describe("files that changed outside Tisty", () => {
   it("are looked for once the page had the time to show, which Tisty gives it when it stops reading", async (t) => {
     const at = { read: 0, looked: 0 };
     await folderPage(t, {
-      "agents.getMeters": () => {
+      ...holding([skillRow("tidy", { everyone: false })], [paper("tidy", "home")]),
+      "activity.get": ({ of }: TistyMethods["activity.get"]["args"]) => {
         at.read = Date.now();
-        return { hooks: [], skills: [], countsSkills: false };
+        return activityBy(() => null)({ of });
       },
       "agents.get": () => {
         at.looked ||= Date.now();

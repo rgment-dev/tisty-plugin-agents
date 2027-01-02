@@ -1,27 +1,36 @@
+import type { ActivityNote } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
-import { calendar, hasSpark } from "../core/hook-meter.ts";
+import {
+  calendar,
+  callsIn,
+  hasSpark,
+  isMarked,
+  isMonth,
+  notesOf,
+  toolsOf,
+  unexplained,
+  warnedOf,
+  weakestOf,
+} from "../core/hook-figures.ts";
 import type { Speech } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { hookPeriod } from "./hook-period.ts";
 import { button, line, readOnly } from "./parts.ts";
 import {
-  adviceSaid,
-  countsSaid,
+  endsSaid,
   factsSaid,
-  gradeOf,
   type Measured,
-  partNamed,
-  partSaid,
+  placeSaid,
+  ratedSince,
   restSaid,
-  signalSaid,
   sinceSaid,
   slowSaid,
   toolSaid,
-  waitSaid,
+  unratedSaid,
+  versionSaid,
   warningsSaid,
-  weakestSaid,
-} from "./saying/meter.ts";
+} from "./saying/figures.ts";
 import { sparkline } from "./sparkline.ts";
 
 const GRADES = [1, 2, 3, 4, 5] as const;
@@ -29,6 +38,9 @@ const LOW = 2;
 
 const warns = (said: string): HTMLElement =>
   made("span", { role: "note", className: "amber" }, said);
+
+const noted = ({ said, tone }: ActivityNote): HTMLElement =>
+  tone === "warning" ? warns(said) : made("span", {}, said);
 
 const dots = (grade: number): HTMLElement => {
   const all = made(
@@ -42,11 +54,11 @@ const dots = (grade: number): HTMLElement => {
 const section = (label: string, lines: readonly HTMLElement[]): HTMLElement[] =>
   lines.length > 0 ? [made("section", { ariaLabel: label }, made("h4", {}, label), ...lines)] : [];
 
-export function hookNotes({ look, meter }: Hooked, words: Speech): HTMLElement[] {
-  if (!meter) return [];
-  const warned = warningsSaid(meter, words);
-  const isOlder =
-    look.state === "changed" && meter.version !== null && meter.version !== look.version;
+function amiss({ look, figures }: Hooked, words: Speech): HTMLElement[] {
+  if (!figures) return [];
+  const warned = warningsSaid(warnedOf(figures.counted, look.timeoutSeconds), words);
+  // What is registered is what runs, and the document says something newer.
+  const isOlder = look.state === "changed" && callsIn(figures.month) > 0;
   return [
     ...(isOlder ? [warns(words.t("hookMeterRunsOlder"))] : []),
     ...warned.map(warns),
@@ -56,94 +68,71 @@ export function hookNotes({ look, meter }: Hooked, words: Speech): HTMLElement[]
   ];
 }
 
-const placeNamed = (name: string | null, { t, fill }: Speech): string =>
-  name === null ? t("agentHookSeatHere") : fill("agentHookInDistro", name);
-
-function partsOf(of: Measured): HTMLElement[] {
-  const rows = (of.meter.score?.parts ?? []).flatMap((part) => {
-    const said = partSaid(part, of, true);
-    if (part.grade === null && said === null) return [];
-    const advice = adviceSaid(part, of.words);
-    return [
-      made("span", {}, partNamed(part.kind, of.words)),
-      made("span", {}, String(part.grade ?? "–")),
-      made("span", {}, said ?? "", ...(advice ? [made("small", {}, "→ ", advice)] : [])),
-    ];
-  });
-  return of.meter.score?.parts.length ? [made("div", { className: "parts" }, ...rows)] : [];
+function partsOf({ figures: { month } }: Measured): HTMLElement[] {
+  const rows = month.parts.flatMap(({ name, score, said, advice }) => [
+    made("span", {}, name),
+    made("span", {}, String(score ?? "–")),
+    made("span", {}, said, ...(advice ? [made("small", {}, "→ ", advice)] : [])),
+  ]);
+  return rows.length > 0 ? [made("div", { className: "parts" }, ...rows)] : [];
 }
 
-function signalsOf({ meter, words }: Measured): HTMLElement[] {
-  const signals = meter.score?.signals;
-  if (!signals) return [];
-  const said = signals.map((one) =>
-    line(signalSaid(one, words), one.level === "medium" ? "" : "amber"),
-  );
-  return section(
-    words.t("hookSignalsLabel"),
-    said.length > 0 ? said : [line(words.t("hookSignalsNone"))],
-  );
-}
-
-function versionsOf({ meter, words }: Measured, current: string | null): HTMLElement[] {
-  const { t, fill, perCount } = words;
-  const named = (name: string | null) =>
-    name !== null && name === current
-      ? t("hookMeterThisVersion")
-      : fill("hookMeterOlderVersion", name ?? "");
-  return meter.versions.map(({ name, calls }) => {
-    const grade = gradeOf(meter, name, words);
-    return made(
-      "p",
-      {},
-      named(name),
-      ...(grade ? [made("span", { className: "figures" }, " · ", grade)] : []),
-      " · ",
-      perCount("hookFactRan", calls),
-    );
+function versionsOf({ figures, words }: Measured): HTMLElement[] {
+  const [latest] = figures.month.versions;
+  return figures.counted.versions.map((one) => {
+    const [named, grade, ran] = versionSaid(one, one.version === latest?.version, words);
+    return made("p", {}, named, made("span", { className: "figures" }, " · ", grade), " · ", ran);
   });
 }
 
-function details(of: Measured, current: string | null): HTMLElement[] {
-  const { meter, words } = of;
-  const { t, perCount } = words;
-  const unchecked = meter.unchecked > 0 ? countsSaid(meter.counts, words) : [];
-  const rest = meter.toolsRest;
-  const places = meter.seats.map(({ name, calls }) =>
-    made("p", {}, placeNamed(name, words), " · ", perCount("hookFactRan", calls)),
-  );
-  const tools = meter.tools.map((one) => line(toolSaid(one, of)));
+function details(of: Measured): HTMLElement[] {
+  const { figures, words } = of;
+  const { month, counted } = figures;
+  const { t } = words;
+  const isUnchecked = counted.days.some((one) => (one.failed ?? 0) > 0);
+  const unchecked = isUnchecked ? endsSaid(counted, words) : [];
+  const { most, rest } = toolsOf(counted);
+  const told = unexplained(month);
+  const versions = versionsOf(of);
   return [
     ...partsOf(of),
-    ...signalsOf(of),
+    ...section(
+      t("hookNotesLabel"),
+      notesOf(month)
+        .filter((one) => !told.includes(one))
+        .map(({ said, tone }) => line(said, tone === "warning" ? "amber" : "")),
+    ),
     ...section(t("hookMoreTools"), [
-      ...tools,
-      ...(tools.length > 0 && rest ? [line(restSaid(rest, words))] : []),
+      ...most.map((one) => line(toolSaid(one, of))),
+      ...(rest ? [line(restSaid(rest, words))] : []),
     ]),
     ...section(
       t("hookMoreSlowest"),
-      meter.slowest.map((one) => line(slowSaid(one, of), "figures")),
+      counted.slowest.map((one) => line(slowSaid(one, of), "figures")),
     ),
     ...section(t("hookMoreUnchecked"), unchecked.length > 0 ? [line(unchecked.join(" · "))] : []),
-    ...section(t("hookMeterBySeat"), places.length > 1 ? places : []),
-    ...section(t("hookMeterByVersion"), meter.versions.length > 1 ? versionsOf(of, current) : []),
+    ...section(
+      t("hookMeterBySeat"),
+      counted.places.length > 1 ? counted.places.map((one) => line(placeSaid(one, words))) : [],
+    ),
+    ...section(t("hookMeterByVersion"), versions.length > 1 ? versions : []),
   ];
 }
 
 function gradeSaid(of: Measured): HTMLElement[] {
-  const { meter, words } = of;
-  const grade = meter.score?.grade ?? null;
-  const before = meter.score?.before ?? null;
+  const { figures, words } = of;
+  const { score, versions } = figures.month;
+  if (score === null) return [made("span", {}, unratedSaid(of))];
+  const before = versions[1]?.score ?? null;
+  const since = ratedSince(of);
+  const beside = [
+    ...(before === null ? [] : [words.fill("hookScoreBefore", String(before))]),
+    ...(since === null ? [] : [since]),
+  ];
   return [
-    ...(grade === null
-      ? [made("span", {}, waitSaid(of))]
-      : [
-          dots(grade),
-          made("span", { className: "name" }, words.fill("hookScoreOf", String(grade))),
-        ]),
-    ...(before === null
-      ? []
-      : [made("small", {}, "· ", words.fill("hookScoreBefore", String(before)))]),
+    dots(score),
+    made("span", { className: "name" }, words.fill("hookScoreOf", String(score))),
+    ...beside.map((said) => made("small", {}, "· ", said)),
   ];
 }
 
@@ -152,10 +141,11 @@ export function hookScore(tools: With) {
   const fold = tools.fold<true>(more.one);
   const label = made("dt");
   const [grade, weakest, notes, bars] = [made("span"), made("span"), made("span"), made("span")];
-  const [secret, ran, facts] = [made("span"), made("span"), made("span")];
+  const [remarks, ran, facts] = [made("span"), made("span"), made("span")];
   const period = hookPeriod(tools);
   grade.className = "grade";
   notes.className = "notes";
+  remarks.className = "notes";
   bars.className = "bars";
   ran.className = "ran";
   const open = made("span", { className: "open" });
@@ -164,51 +154,51 @@ export function hookScore(tools: With) {
   const one = made("div", { className: "score" });
 
   return (hook: Hooked, of: Measured, { rights, busy }: Now): HTMLElement => {
-    const { meter, words, isMonth } = of;
-    const { score } = meter;
-    const said = score?.grade == null ? null : weakestSaid(of);
-    const hides =
-      score?.cap === "secret" ? undefined : score?.signals?.find((each) => each.kind === "secret");
+    const { figures, words } = of;
+    const { month } = figures;
+    const said = month.score === null ? null : (weakestOf(month.parts)?.said ?? null);
+    const told = unexplained(month);
     const isOpen = fold.open !== null;
+    const sparks = hasSpark(figures);
     say(label, words.t("hookScoreLabel"));
     readOnly(grade, gradeSaid(of));
     say(weakest, said ?? "");
-    readOnly(secret, hides ? [warns(signalSaid(hides, words))] : []);
-    const since = sinceSaid(meter, words);
-    // A Tisty that counts no period tells no mark either.
-    const counts = "markedAt" in meter;
-    say(facts, [...factsSaid(of), counts ? "" : since].join(" · "));
+    readOnly(remarks, told.map(noted));
+    say(facts, `${factsSaid(of).join(" · ")} · `);
     place(ran, [
       facts,
-      counts
-        ? period(
-            {
-              since,
-              period: hook.period,
-              isMarked: meter.markedAt !== null,
-              mayMark: rights.hooks,
-              busy,
-            },
-            words,
-          )
-        : null,
+      period(
+        {
+          since: sinceSaid(of),
+          period: figures.period,
+          isMarked: isMarked(figures),
+          mayMark: rights.mark,
+          busy,
+        },
+        words,
+      ),
     ]);
-    readOnly(bars, hasSpark(meter) ? [sparkline(calendar(meter), words.t(isMonth ? "hookSparkSaid" : "hookSparkDays"))] : []);
+    readOnly(
+      bars,
+      sparks
+        ? [sparkline(calendar(figures), words.t(isMonth(figures) ? "hookSparkSaid" : "hookSparkDays"))]
+        : [],
+    );
     place(open, [
-      hasSpark(meter) ? bars : null,
+      sparks ? bars : null,
       more.draw({ label: words.t(isOpen ? "hookScoreLess" : "hookScoreMore"), expanded: isOpen }),
     ]);
-    const noted = hookNotes(hook, words);
-    readOnly(notes, noted);
+    const warned = amiss(hook, words);
+    readOnly(notes, warned);
     place(value, [
       grade,
       said ? weakest : null,
-      hides ? secret : null,
+      told.length > 0 ? remarks : null,
       ran,
       open,
-      noted.length > 0 ? notes : null,
+      warned.length > 0 ? notes : null,
     ]);
-    if (isOpen) readOnly(all, details(of, hook.look.version));
+    if (isOpen) readOnly(all, details(of));
     place(one, [label, value, isOpen ? all : null]);
     return one;
   };

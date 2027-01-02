@@ -19,6 +19,7 @@ import {
   place,
   quiet,
   says,
+  skillBody,
   skillDoc,
   text,
   type World,
@@ -115,15 +116,41 @@ describe("what Tisty refuses on the card", () => {
     assert.equal(await offered(frame, "Verify"), false);
   });
 
-  it("shows a skill without its use when the figures are denied", async (t) => {
+  const TO_ALLOW = "Agents has no permission to see how much this is used";
+
+  it("shows a skill without its use, and what to allow, when the figures are denied", async (t) => {
     const { mine, frame } = await card(
       t,
-      { shown: skillDoc() },
-      { answers: { "agents.getMeters": no } },
+      { shown: skillDoc(), body: skillBody() },
+      { answers: { "activity.get": no } },
     );
-    await refused(mine, "agents.getMeters");
-    assert.equal(await factOf(frame, "Use"), null);
+    await refused(mine, "activity.get");
+    assert.match((await factOf(frame, "Use")) ?? "", new RegExp(TO_ALLOW));
     assert.ok(await factOf(frame, "For whom"));
+    assert.equal(await count(frame, "[role=alert]"), 0);
+  });
+
+  it("shows a hook without its figures, and what to allow, when they are denied", async (t) => {
+    const { mine, frame } = await card(t, ran(), { answers: { "activity.get": no } });
+    await refused(mine, "activity.get");
+    await says(frame, TO_ALLOW);
+    assert.equal(await count(frame, ".score .grade"), 0);
+    assert.equal(await offered(frame, "Verify"), true);
+  });
+
+  it("says what to allow for the figures without activity.read, and asks for none", async (t) => {
+    const without = ["activity.read"];
+    for (const over of [ran(), { shown: skillDoc(), body: skillBody() }]) {
+      const { mine, frame } = await card(t, over, { without });
+      assert.deepEqual(called(mine, "activity.get"), []);
+      await says(frame, TO_ALLOW);
+    }
+  });
+
+  it("says nothing to allow when it only could not count them", async (t) => {
+    const { frame } = await card(t, ran(), { answers: { "activity.get": refuses("busy") } });
+    assert.equal(await offered(frame, "Verify"), true);
+    assert.ok(!(await text(frame)).includes(TO_ALLOW));
   });
 
   it("says why there is nothing to compare when the difference is denied", async (t) => {

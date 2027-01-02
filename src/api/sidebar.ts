@@ -1,23 +1,31 @@
-import type { AgentsMeters, DocCard } from "tisty-api";
+import type { Activity, DocCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import { idleSkills, stillShort } from "../core/folder.ts";
+import { ownSkills, stillShort } from "../core/folder.ts";
 import { NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import type { AgentHook, Seen, SeenHook } from "../core/tree.ts";
 import { treeOf } from "../core/tree.ts";
-import { agentRows, agentsState, hookOf, hooksHeld, metersOf } from "./agents.ts";
+import { type Has, sinceChangeOf, unusedOf } from "./activity.ts";
+import { agentRows, agentsState, hookOf, hooksHeld } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
 import { keptByMirrors } from "./mirrors.ts";
 
 const TREE = "agents";
 
-const seen = (hooks: readonly AgentHook[], all: AgentsMeters | null): Promise<SeenHook[]> =>
-  Promise.all(
+const seen = async (
+  hooks: readonly AgentHook[],
+  has: Has,
+): Promise<SeenHook[]> => {
+  const counted = sinceChangeOf(hooks.map((one) => one.id), has).catch(
+    (): ReadonlyMap<string, Activity> => new Map(),
+  );
+  return Promise.all(
     hooks.map(async (hook) => ({
       hook,
       look: await hookOf(hook.id).catch(() => null),
-      meter: all?.hooks.find((one) => one.doc === hook.id),
+      counted: (await counted).get(hook.id),
     })),
   );
+};
 
 const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => {
   const docs = folder ? await docsIn(folder) : [];
@@ -27,20 +35,20 @@ const docsUnder = async (folder: string | null): Promise<readonly DocCard[]> => 
 /** All the sidebar says; the hooks only when the person lets it read them. */
 export async function readSidebar(
   readsHooks: boolean,
-  has: (permission: string) => boolean,
+  has: Has,
 ): Promise<Omit<Seen, "makes" | "opens" | "brings" | "forAll" | "idleFirst">> {
-  const [told, rows, held, folders, all, waiting, readers, kept] = await Promise.all([
+  const [told, rows, held, folders, waiting, readers, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     readsHooks ? hooksHeld() : [],
     foldersHeld(),
-    metersOf("change").catch(() => null),
     call("agents.getWaiting", {}).catch(() => null),
     call("agents.getReaders", {}).catch(() => null),
     keptByMirrors(has).catch(() => NOT_KEPT),
   ]);
   const state = pausedIn(told, kept);
-  const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, all)]);
+  const [docs, hooks] = await Promise.all([docsUnder(state.folder), seen(held, has)]);
+  const idle = await unusedOf(ownSkills({ state, rows, docs, folders }), has);
   return {
     state,
     rows,
@@ -49,7 +57,7 @@ export async function readSidebar(
     docs,
     home: state.home,
     short: stillShort(readers?.short ?? []).length,
-    idle: idleSkills({ state, rows, docs, folders, meters: all }),
+    idle,
     memories: waiting?.memories ?? [],
   };
 }

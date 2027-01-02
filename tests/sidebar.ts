@@ -2,9 +2,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TreeRow } from "tisty-api";
 import { type Answers, lookIn, type Mine, tisty } from "../sdk/simulated.mjs";
-import { called, docCard, folder, hook, hookLook, lacking, meter, opens, quiet, row, state } from "./agents.ts";
-
-const WARNING = { slow: true, unchecked: 0, most: null, lastAt: null };
+import { activityBy, called, docCard, folder, hook, hookLook, lacking, opens, quiet, row, slowActivity, state } from "./agents.ts";
 
 /** What the simulated Tisty holds for the sidebar; a test changes it between two tellings. */
 export interface Held {
@@ -16,11 +14,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
   return {
     "agents.check": () => state({ home: "mine" }),
     "agents.list": { items: [row("a")], next: null },
-    "agents.getMeters": {
-      hooks: [meter({ doc: "guard", warning: WARNING })],
-      skills: [],
-      countsSkills: true,
-    },
+    "activity.get": activityBy((doc) => (doc === "guard" ? slowActivity() : null)),
     "agents.listHooks": { items: [hook("guard")], next: null },
     "agents.getHook": hookLook({ state: "registered" }),
     "docs.listFolders": {

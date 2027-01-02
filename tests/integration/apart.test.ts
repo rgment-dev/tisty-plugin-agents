@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import type { Mine } from "../../sdk/simulated.mjs";
 import { wordsIn } from "../../src/words/index.ts";
 import {
+  activityBy,
   called,
   card,
   doc,
@@ -13,7 +14,7 @@ import {
   row,
   sent,
   skillDoc,
-  skillMeter,
+  skillActivity,
   text,
 } from "../agents.ts";
 import { folderPage, holding, paper, skillRow } from "../folder.ts";
@@ -79,11 +80,7 @@ describe("each permission the person may take away", () => {
         ],
         [paper("style", "all"), paper("tidy", "home")],
       ),
-      "agents.getMeters": {
-        hooks: [],
-        skills: [skillMeter({ name: "tidy", uses: 0 })],
-        countsSkills: true,
-      },
+      "activity.get": activityBy(() => skillActivity(0)),
       "agents.getReaders": {
         readers: [
           { id: "cline", name: "Cline", said: "unasked" as const, folder: "{home}/.cline", clashes: [] },

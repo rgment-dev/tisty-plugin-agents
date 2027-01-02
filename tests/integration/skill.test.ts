@@ -10,24 +10,23 @@ import {
   factOf,
   offered,
   onScreen,
+  quietActivity,
   radio,
   says,
   sent,
+  share,
   skillBody,
   skillDoc,
-  skillMeter,
+  skillActivity,
   text,
 } from "../agents.ts";
-
-const DAY_MS = 86_400_000;
-const yesterday = () => new Date(Date.now() - DAY_MS).toISOString();
 
 describe("a skill", () => {
   it("shows each folder with its state, and its use and cost", async (t) => {
     const { frame } = await card(t, {
       shown: skillDoc(),
       body: skillBody(),
-      meters: { hooks: [], skills: [skillMeter({ lastAt: yesterday() })], countsSkills: true },
+      activity: skillActivity(),
     });
     const folders = await frame
       .locator("code[title$='SKILL.md']")
@@ -46,7 +45,7 @@ describe("a skill", () => {
     );
     assert.equal(
       await factOf(frame, "In context"),
-      "about 120 tokens always · about 900 more when used",
+      "about 3 tokens always · about 5 more when used",
     );
   });
 
@@ -54,7 +53,7 @@ describe("a skill", () => {
     const { frame } = await card(t, {
       shown: skillDoc(),
       body: skillBody("other", "d".repeat(1025), 501),
-      meters: { hooks: [], skills: [skillMeter({ byAgent: 0, byPerson: 3 })], countsSkills: true },
+      activity: skillActivity(3, { who: [share(null, 3, { kind: "person" })] }),
     });
     await says(frame, "Your agents find this skill by its folder, tidy: keep the same name.");
     await says(frame, "Its description is 1,025 characters long; the limit is 1,024.");
@@ -66,11 +65,11 @@ describe("a skill", () => {
     const { frame } = await card(t, {
       shown: skillDoc(),
       body: skillBody(),
-      meters: { hooks: [], skills: [skillMeter({ byAgent: 0 })], countsSkills: false },
+      activity: quietActivity(),
     });
     assert.ok((await factOf(frame, "For whom"))?.includes("All your agents"));
     assert.equal(await factOf(frame, "Use"), null);
-    assert.equal(await factOf(frame, "In context"), null);
+    assert.ok(await factOf(frame, "In context"));
     assert.ok(!(await text(frame)).includes("never chosen"));
   });
 

@@ -4,9 +4,9 @@ import type {
   Answer,
   CardChangedArgs,
   HookTried,
-  MeterPeriod,
 } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
+import { figuresOf, setMark } from "./api/activity.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
 import { goBackTo, copyText as wordsOfCopy } from "./api/copies.ts";
@@ -17,6 +17,7 @@ import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { differenceOf, openProposal, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardRead, type Compared, isReviewed, type Plan, rightsOf } from "./core/card.ts";
+import { markAt, type Period } from "./core/hook-figures.ts";
 import { latest } from "./core/latest.ts";
 import { fileAt, type Mirrored, type Waits } from "./core/mirrors.ts";
 import { touched, whomOf } from "./core/places.ts";
@@ -30,7 +31,7 @@ import { wordsIn } from "./words/index.ts";
 
 const TALLEST = 2400;
 const PLAN = "plan";
-const PERIOD: MeterPeriod = "change";
+const PERIOD: Period = "change";
 
 interface Page {
   told: CardChangedArgs | undefined;
@@ -43,7 +44,7 @@ interface Page {
   /** Whom they are thinking of giving the skill to. */
   to: AgentWhom | null;
   /** Which calls of a hook its figures count. */
-  period: MeterPeriod;
+  period: Period;
   /** How many times what that would change has been asked again after it could not be known. */
   tries: number;
 }
@@ -296,8 +297,8 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     afresh(doing).catch((why: unknown) => refuse(why));
   };
   const counts = latest(
-    async (period: MeterPeriod) => {
-      await agents.metersOf(period);
+    async (period: Period) => {
+      await figuresOf(id, period, allows.has);
       return period;
     },
     (period) => {
@@ -365,7 +366,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     copyLink: () => tell(allows.using("ui.copy", () => copyLink(id))),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     countFrom: (period) => void afresh(counts(period)),
-    markMeter: (on) => done(agents.setMeterMark(id, on)),
+    markCalls: (on) => done(allows.using("store.own", () => setMark(id, markAt(on, new Date())))),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
     tryHook(ended, distro) {
       const question = tried(id, page.read?.card?.hook?.look.needs ?? null, distro?.id);

@@ -6,22 +6,19 @@ import type {
   CardChangedArgs,
   HookAgent,
   HookLook,
-  HookMeter,
-  MeterPeriod,
   ReviewCard,
   SkillFolder,
-  SkillMeter,
 } from "tisty-api";
 import type { FileCopies } from "./copies.ts";
 import type { CopyInto } from "./founded.ts";
+import type { Figures } from "./hook-figures.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
+import type { SkillUse } from "./skill-use.ts";
 
 export interface Hooked {
   readonly look: HookLook;
-  readonly meter?: HookMeter;
-  readonly measured: boolean;
-  /** Which of its calls the meter counts. */
-  readonly period: MeterPeriod;
+  /** Null when Tisty does not tell how it runs. */
+  readonly figures: Figures | null;
 }
 
 /** Whether what is proposed there is told and settled as any other change that waits. A yes to a hook also registers it, which only the calls of its own do. */
@@ -32,7 +29,9 @@ export interface CardRead {
   /** Null when it could not be read, and why in `bodyFailed`: the rest of the card stands without it. */
   readonly body: string | null;
   readonly bodyFailed?: unknown;
-  readonly meter?: SkillMeter;
+  readonly use?: SkillUse;
+  /** Whether how much it is used is missing because the person does not allow it. */
+  readonly figuresDenied?: boolean;
   readonly hook?: Hooked;
   readonly hookFailed?: unknown;
   /** The words that wait for the person, or null when none do or they could not be read. */
@@ -81,6 +80,8 @@ export interface Rights {
   /** Whether it may write in other documents and files on its account. */
   readonly spread: boolean;
   readonly hooks: boolean;
+  /** Whether it may keep from when the person wants the calls of a hook counted. */
+  readonly mark: boolean;
   /** Whether it may open where the person decides on a file that changed outside. */
   readonly choose: boolean;
   /** Whether it may tell how such a file differs. */
@@ -103,6 +104,7 @@ export interface Rights {
     readonly review: boolean;
     readonly settle: boolean;
     readonly hooks: boolean;
+    readonly figures: boolean;
   };
 }
 
@@ -121,6 +123,7 @@ export const rightsOf = (
   write: !locked && may("agents.write"),
   spread: may("agents.write"),
   hooks: has("agents.hooks"),
+  mark: may("store.own"),
   choose: !locked && (has("mirror.out") || has("mirror.in")),
   see: has("reviews.read") && has("mirror.in"),
   copies: has("history.read"),
@@ -137,5 +140,6 @@ export const rightsOf = (
     review: asks("reviews.read"),
     settle: asks("agents.resolve"),
     hooks: asks("agents.hooks"),
+    figures: asks("activity.read"),
   },
 });

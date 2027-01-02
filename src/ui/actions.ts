@@ -5,11 +5,11 @@ import type {
   HookEntry,
   HookLook,
   HookTried,
-  MeterPeriod,
   Thing,
 } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
+import type { Period } from "../core/hook-figures.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
@@ -48,9 +48,9 @@ export interface Actions {
   copyLink(): void;
   setHook(on: boolean, distro?: Distro): Promise<boolean>;
   /** Counts its calls from then on in the card, or tells why it could not. */
-  countFrom(period: MeterPeriod): void;
-  /** Counts them from now on this computer, or all of them again. */
-  markMeter(on: boolean): Promise<boolean>;
+  countFrom(period: Period): void;
+  /** Counts them from now on, or all of them again. */
+  markCalls(on: boolean): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
   tryHook(ended: (tried: HookTried) => void, distro?: Distro): void;
   copyOf(copy: Thing): Promise<string | null>;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
 import { fitting, hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
-import { docCard, folder, hook, hookLook, like, meter, row, state } from "../samples.ts";
+import { activity, docCard, folder, hook, hookLook, like, row, slowActivity, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
 const ALL = { rules: true, skills: true, hooks: true };
@@ -264,21 +264,19 @@ describe("the hooks of the sidebar", () => {
   it("says it does not run while the agents' door is closed, whatever else it says", () => {
     const doorOpen = false;
     const lost = [{ id: "{u}", name: "U", state: "changed" as const, kept: false }];
-    const warning = { slow: true, unchecked: 0, most: null, lastAt: null };
     for (const one of [
       seenHook({ doorOpen }),
       seenHook({ doorOpen, state: "waiting" }),
       seenHook({ doorOpen, kept: false }),
       seenHook({ doorOpen, distros: lost }),
-      { ...seenHook({ doorOpen }), meter: meter({ warning }) },
+      { ...seenHook({ doorOpen }), counted: slowActivity() },
     ])
       assert.equal(hookState(one), "hook-off");
   });
 
   it("says it warns or is on once registered everywhere", () => {
-    const warning = { slow: true, unchecked: 0, most: null, lastAt: null };
-    assert.equal(hookState({ ...seenHook(), meter: meter({ warning }) }), "hook-warns");
-    assert.equal(hookState({ ...seenHook(), meter: meter() }), "hook-on");
+    assert.equal(hookState({ ...seenHook(), counted: slowActivity() }), "hook-warns");
+    assert.equal(hookState({ ...seenHook(), counted: activity() }), "hook-on");
     assert.equal(hookState(seenHook()), "hook-on");
   });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import {
+  activityBy,
   becomes,
   button,
   called,
@@ -11,7 +12,7 @@ import {
   row,
   says,
   sent,
-  skillMeter,
+  skillActivity,
   state,
   text,
 } from "../agents.ts";
@@ -191,11 +192,7 @@ const used = {
     [skillRow("idle", { everyone: false }), skillRow("busy", { everyone: false }), skillRow("shared")],
     [paper("idle", "claude"), paper("busy", "claude"), paper("shared", "all")],
   ),
-  "agents.getMeters": {
-    hooks: [],
-    skills: [skillMeter({ name: "idle", uses: 0 }), skillMeter({ name: "busy", uses: 4 }), skillMeter({ name: "shared", uses: 0 })],
-    countsSkills: true,
-  },
+  "activity.get": activityBy((doc) => skillActivity(doc === "busy" ? 4 : 0)),
 };
 
 describe("skills nobody used", () => {
@@ -228,8 +225,8 @@ describe("skills nobody used", () => {
   });
 
   it("are not listed when the figures are denied", async (t) => {
-    const { mine, frame } = await folderPage(t, { ...used, "agents.getMeters": no });
-    assert.equal(called(mine, "agents.getMeters")[0]?.refused, "denied");
+    const { mine, frame } = await folderPage(t, { ...used, "activity.get": no });
+    assert.equal(called(mine, "activity.get")[0]?.refused, "denied");
     assert.equal(await count(frame, ".idle"), 0);
   });
 });

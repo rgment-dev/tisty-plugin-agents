@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import type { AgentsState, TreeRow } from "tisty-api";
 import { ASKS, IDLE } from "../../src/core/folder.ts";
 import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, treeOf } from "../../src/core/tree.ts";
-import { docCard, folder, hook, hookLook, meter, row, state } from "../samples.ts";
+import { docCard, folder, hook, hookLook, row, slowActivity, state } from "../samples.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -115,10 +115,9 @@ describe("what the manifest declares", () => {
     assert.deepStrictEqual([...new Set(actions)].sort(), ids(tree.actions).sort());
     assert.deepStrictEqual([...new Set(notes)].sort(), ids(tree.notes).sort());
     const seen = { hook: hook("h"), look: hookLook({ state: "registered" }) };
-    const warning = { slow: true, unchecked: 0, most: null, lastAt: null };
     const states = [
       hookState(seen),
-      hookState({ ...seen, meter: meter({ warning }) }),
+      hookState({ ...seen, counted: slowActivity() }),
       hookState({ ...seen, look: null }),
       hookState({ ...seen, look: hookLook({ state: "waiting" }) }),
       hookState({ ...seen, hook: hook("h", { state: "away" }) }),

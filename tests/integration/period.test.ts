@@ -1,39 +1,59 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import type { HookMeter, TistyMethods } from "tisty-api";
+import type { TistyMethods } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
+  activity,
+  activityBy,
   becomes,
   called,
   card,
   count,
+  dayKey,
+  dayOf,
+  daysAgo,
   DOC,
+  fullActivity,
   type How,
   hookDoc,
   hookLook,
-  meter,
   quiet,
+  quietActivity,
   says,
   sent,
-  text,
+  slowActivity,
 } from "../agents.ts";
-import { fullMeter } from "../samples.ts";
-import { sidebar } from "../sidebar.ts";
+import { sidebar, told } from "../sidebar.ts";
 
-type Asked = TistyMethods["agents.getMeters"]["args"];
+type Asked = TistyMethods["activity.get"]["args"];
 type Card = Awaited<ReturnType<typeof card>>;
 
 const RAN = { change: 12, week: 25, month: 300 } as const;
 const OPENER = ".since";
 const MENU = "[role=menu]";
-const figures = (hook: HookMeter) => ({ hooks: [hook], skills: [], countsSkills: true });
-const byPeriod = ({ period = "month" }: Asked) => figures(meter({ ran: RAN[period] }));
+const MARK = { key: "count-from", of: { doc: DOC } };
+const CHANGED = daysAgo(3);
+CHANGED.setHours(9, 5, 0, 0);
+const from = {
+  change: `${dayKey(CHANGED)}T09:05`,
+  week: `${dayKey(daysAgo(6))}T00:00`,
+  month: undefined,
+};
+const ran = (runs: number) =>
+  activity({
+    days: [dayOf(dayKey(daysAgo(2)), { runs, stopped: 0, failed: 0, tookMs: 0 })],
+    versions: [{ version: "v2", since: CHANGED.toISOString(), runs, score: 4 }],
+  });
+const periodOf = (asked: Asked) =>
+  asked.from === from.change ? "change" : asked.from === from.week ? "week" : "month";
+const byPeriod = (asked: Asked) => activityBy(() => ran(RAN[periodOf(asked)]))(asked);
+const lastAsked = (mine: Card["mine"]) => sent(mine, "activity.get").at(-1) as Asked;
 
 const hooked = (t: Parameters<typeof card>[0], how: How = {}) =>
   card(t, { shown: hookDoc(), hooked: hookLook({ state: "registered" }) }, {
     ...how,
-    answers: { "agents.getMeters": byPeriod, ...(how.answers as object) },
+    answers: { "activity.get": byPeriod, ...(how.answers as object) },
   });
 const opened = async (t: Parameters<typeof card>[0], how: How = {}) => {
   const shown = await hooked(t, how);
@@ -43,6 +63,7 @@ const opened = async (t: Parameters<typeof card>[0], how: How = {}) => {
 const options = (frame: Frame) => frame.locator(`${MENU} button`).allTextContents();
 const checked = (frame: Frame) => frame.locator("[aria-checked=true]").allTextContents();
 const holds = (frame: Frame) => frame.evaluate(() => document.activeElement?.textContent ?? "");
+const grade = (frame: Frame) => frame.locator(".grade").textContent();
 const heightOf = (frame: Frame) =>
   frame.evaluate(() => document.getElementById("root")?.getBoundingClientRect().height);
 const pick = async ({ mine, frame }: Card, name: string) => {
@@ -53,7 +74,10 @@ const pick = async ({ mine, frame }: Card, name: string) => {
 describe("from when the figures of a hook count", () => {
   it("starts at the last change, and offers the rest under the end of the line", async (t) => {
     const { mine, frame } = await opened(t);
-    assert.deepEqual(sent(mine, "agents.getMeters")[0], { period: "change" });
+    assert.deepEqual(sent(mine, "activity.get"), [
+      { of: [{ doc: DOC }] },
+      { of: [{ doc: DOC }], from: from.change },
+    ]);
     await says(frame, "12 calls");
     assert.deepEqual(await options(frame), [
       "Since the last change",
@@ -78,37 +102,32 @@ describe("from when the figures of a hook count", () => {
       assert.equal(await count(frame, MENU), 0);
       assert.equal(await heightOf(frame), before);
       await tell();
-      assert.deepEqual(sent(mine, "agents.getMeters").at(-1), { period });
+      assert.equal(lastAsked(mine).from, from[period]);
       await frame.locator(OPENER).click();
       assert.deepEqual(await checked(frame), [name]);
     });
 
   it("says from when the grade counts only beside the figures of other days", async (t) => {
-    const { score } = fullMeter();
-    const shown = await opened(t, {
-      answers: { "agents.getMeters": () => figures(meter({ ran: 12, score })) },
-    });
+    const shown = await opened(t, { answers: { "activity.get": activityBy(() => fullActivity()) } });
     await says(shown.frame, "calls went through unchecked");
-    assert.doesNotMatch(await text(shown.frame), /calls since the last change/);
+    assert.equal(await grade(shown.frame), "2 of 5· before: 4");
     await pick(shown, "7 days");
-    await says(shown.frame, "calls since the last change went through unchecked");
+    assert.equal(await grade(shown.frame), "2 of 5· before: 4· since the last change");
   });
 
   it("goes back to the last change in another document", async (t) => {
     const shown = await opened(t);
     await pick(shown, "30 days");
     await shown.tell({ doc: "another" });
-    assert.deepEqual(sent(shown.mine, "agents.getMeters").at(-1), { period: "change" });
+    assert.equal(lastAsked(shown.mine).from, from.change);
   });
 
   it("counts from now, tells the sidebar, and offers to count it all again", async (t) => {
-    let markedAt: string | null = null;
     const shown = await opened(t, {
       answers: {
-        "agents.getMeters": () => figures(meter({ ran: markedAt ? 0 : 12, markedAt })),
-        "agents.setMeterMark": ({ on }: TistyMethods["agents.setMeterMark"]["args"]) => {
-          markedAt = on ? "2026-06-10T10:00:00Z" : null;
-          return { answer: "done" };
+        "activity.get": (asked: Asked) => {
+          const isNow = asked.countFrom !== undefined && asked.countFrom > `${dayKey(daysAgo(1))}T`;
+          return activityBy(() => (isNow ? quietActivity() : ran(12)))(asked);
         },
       },
     });
@@ -119,11 +138,14 @@ describe("from when the figures of a hook count", () => {
     assert.equal((await options(frame)).at(-1), "Count it all again");
     await pick(shown, "Count it all again");
     await says(frame, "12 calls");
-    assert.deepEqual(sent(mine, "agents.setMeterMark"), [
-      { id: DOC, on: true },
-      { id: DOC, on: false },
-    ]);
-    assert.equal(called(mine, "agents.setMeterMark").every((one) => one.refused === null), true);
+    const [now, all] = called(mine, "store.set").map(({ args, refused }) => {
+      const { value, ...rest } = args as { value: string };
+      assert.deepEqual(rest, MARK);
+      assert.equal(refused, null);
+      return Date.now() - new Date(value).getTime();
+    });
+    assert.ok(now !== undefined && Math.abs(now) <= 120_000, `${now} ms`);
+    assert.equal(Math.round((all ?? 0) / 86_400_000), 30);
   });
 
   it("goes by the keys, and shuts with Escape back on its button", async (t) => {
@@ -186,23 +208,11 @@ describe("from when the figures of a hook count", () => {
       assert.ok(top >= 0 && bottom <= height, `from ${top} to ${bottom} of ${height}`);
     });
 
-  it("draws no menu in a Tisty that counts no period, and tells its month", async (t) => {
-    const { markedAt: _, ...older } = meter({ ran: 3 });
-    const answers = {
-      "agents.getMeters": ({ period }: Asked) =>
-        period ? refuses("invalid")() : figures(older as HookMeter),
-    };
-    const { mine, frame } = await hooked(t, { answers });
-    assert.deepEqual(sent(mine, "agents.getMeters"), [{ period: "change" }, {}]);
-    assert.equal(await count(frame, OPENER), 0);
-    assert.match(await text(frame), /3 calls · .*since Jun 1/);
-  });
-
   it("says why it could not count another period, and leaves the one of before", async (t) => {
     const shown = await opened(t, {
       answers: {
-        "agents.getMeters": (asked: Asked) =>
-          asked.period === "week" ? refuses("busy")() : byPeriod(asked),
+        "activity.get": (asked: Asked) =>
+          periodOf(asked) === "week" ? refuses("busy")() : byPeriod(asked),
       },
     });
     await pick(shown, "7 days");
@@ -210,16 +220,45 @@ describe("from when the figures of a hook count", () => {
     await says(shown.frame, "12 calls");
   });
 
-  it("says why when agents.setMeterMark is denied, and still counts them", async (t) => {
-    const shown = await opened(t, { answers: { "agents.setMeterMark": refuses("denied") } });
+  it("says why when store.set is denied, and still counts them", async (t) => {
+    const shown = await opened(t, { answers: { "store.set": refuses("denied") } });
     await pick(shown, "Count from now");
-    assert.equal(called(shown.mine, "agents.setMeterMark")[0]?.refused, "denied");
+    assert.equal(called(shown.mine, "store.set")[0]?.refused, "denied");
     assert.equal(await count(shown.frame, "[role=alert]"), 1);
     await says(shown.frame, "12 calls");
   });
 
-  it("is what the sidebar asks too", async (t) => {
-    const { mine } = await sidebar(t);
-    assert.deepEqual(sent(mine, "agents.getMeters")[0], { period: "change" });
+  it("is counted whole when what was kept of it cannot be read", async (t) => {
+    const { mine, frame } = await hooked(t, { answers: { "store.get": refuses("denied") } });
+    assert.equal(called(mine, "store.get")[0]?.refused, "denied");
+    await says(frame, "12 calls");
+  });
+
+  it("is what the sidebar counts from too", async (t) => {
+    const mark = { key: "count-from", of: { doc: "guard" }, value: CHANGED.toISOString(), synced: false };
+    const answers = { "store.getAll": { items: [mark], next: null } };
+    const { mine } = await sidebar(t, { answers });
+    assert.deepEqual(sent(mine, "activity.get"), [
+      { of: [{ doc: "guard" }], countFrom: from.change },
+    ]);
+  });
+
+  it("keeps what an earlier version did out of what the sidebar warns of", async (t) => {
+    const versions = [{ version: "v2", since: CHANGED.toISOString(), runs: 12, score: null }];
+    const answers = {
+      "activity.get": (asked: Asked) =>
+        activityBy(() => (asked.from === from.change ? activity() : { ...slowActivity(), versions }))(
+          asked,
+        ),
+    };
+    const { mine } = await sidebar(t, { answers });
+    const rows = JSON.stringify(told(mine).at(-1));
+    assert.ok(rows.includes("hook-on") && !rows.includes("hook-warns"), rows);
+  });
+
+  it("does not keep the sidebar from counting when store.getAll is denied", async (t) => {
+    const { mine } = await sidebar(t, { answers: { "store.getAll": refuses("denied") } });
+    assert.equal(called(mine, "store.getAll")[0]?.refused, "denied");
+    assert.deepEqual(sent(mine, "activity.get"), [{ of: [{ doc: "guard" }] }]);
   });
 });

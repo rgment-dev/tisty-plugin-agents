@@ -10,9 +10,7 @@ import type {
   FolderCard,
   HookLook,
   Look,
-  HookMeter as Meter,
   AgentPlace as Place,
-  SkillMeter,
   Thing,
   TistyMethods,
 } from "tisty-api";
@@ -75,19 +73,6 @@ export const doc = (over: Partial<AgentDoc> = {}): AgentDoc => ({
   ...over,
 });
 
-export const skillMeter = (over: Partial<SkillMeter> = {}): SkillMeter => ({
-  name: "tidy",
-  uses: 3,
-  byAgent: 2,
-  byPerson: 1,
-  lastAt: "2026-06-09T10:00:00Z",
-  usedDays: 2,
-  unseenIn: [],
-  alwaysTokens: 120,
-  onUseTokens: 900,
-  ...over,
-});
-
 export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
   id: DOC,
   name: "guard",
@@ -115,56 +100,6 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
   ],
   distros: [],
   originals: [],
-  ...over,
-});
-
-export const meter = (over: Partial<Meter> = {}): Meter => ({
-  name: "guard",
-  doc: DOC,
-  calls: 40,
-  timed: 40,
-  typicalMs: 200,
-  slowMs: 900,
-  slowShare: 0.1,
-  timeoutSeconds: 10,
-  unchecked: 0,
-  counts: {
-    timedOut: 0,
-    cutByAgent: 0,
-    failed: 0,
-    changed: 0,
-    noInterpreter: 0,
-    notStarted: 0,
-    unregistered: 0,
-    distroUnread: 0,
-    notAllowed: 0,
-    turnedOff: 0,
-    published: 0,
-  },
-  ran: 40,
-  totalMs: 8000,
-  acted: 2,
-  firstAt: "2026-06-01T10:00:00Z",
-  days: [],
-  slowest: [],
-  tools: [],
-  toolsRest: null,
-  seats: [],
-  versions: [],
-  version: null,
-  lastAt: "2026-06-09T10:00:00Z",
-  markedAt: null,
-  warning: null,
-  score: {
-    grade: 4,
-    wait: null,
-    before: null,
-    cap: null,
-    sinceAt: null,
-    parts: [{ kind: "reliable", grade: 4, why: "all", advice: null }],
-    signals: [],
-    versions: [],
-  },
   ...over,
 });
 
@@ -264,71 +199,6 @@ const DAY_MS = 86_400_000;
 export const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
 export const dayKey = (at: Date) =>
   `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
-
-const FIGURES = { typicalMs: 200, slowMs: 2000, slowShare: 0.6 };
-const tallied = (calls: number, over: { ran?: number; unchecked?: number } = {}) => ({
-  calls,
-  ran: calls,
-  timeoutSeconds: 3,
-  acted: 0,
-  timed: calls,
-  unchecked: 0,
-  ...FIGURES,
-  ...over,
-});
-
-export const fullMeter = (over: Partial<Meter> = {}): Meter => {
-  const base = meter();
-  assert.ok(base.score);
-  return meter({
-    typicalMs: FIGURES.typicalMs,
-    slowMs: FIGURES.slowMs,
-    timeoutSeconds: 3,
-    unchecked: 3,
-    counts: { ...base.counts, timedOut: 2, failed: 1 },
-    ran: 328,
-    totalMs: 3_725_000,
-    acted: 2,
-    days: [3, 2, 1].map((back) => ({
-      day: dayKey(daysAgo(back)),
-      calls: back,
-      acted: back === 1 ? 1 : 0,
-      unchecked: back === 2 ? 1 : 0,
-    })),
-    slowest: [{ at: "2026-06-08T10:00:00Z", tookMs: 12_000, acted: true, tool: null }],
-    tools: [{ name: "Bash", totalMs: 65_000, ...tallied(200), acted: 20 }],
-    toolsRest: { tools: 3, calls: 40, totalMs: 9_000 },
-    seats: [
-      { name: null, ...tallied(300) },
-      { name: "Ubuntu", ...tallied(40) },
-    ],
-    versions: [
-      { name: "v2", ...tallied(140) },
-      { name: "v1", ...tallied(200) },
-    ],
-    version: "v2",
-    warning: { slow: true, unchecked: 3, most: "timed-out", lastAt: null },
-    score: {
-      ...base.score,
-      grade: 2,
-      before: 4,
-      sinceAt: daysAgo(1).toISOString(),
-      parts: [
-        { kind: "reliable", grade: 2, why: "some", advice: "verify", count: 3, of: 340 },
-        { kind: "fits", grade: null, why: "narrow", advice: "narrow", name: "any", to: "shell" },
-      ],
-      signals: [
-        { kind: "network", level: "medium" },
-        { kind: "secret", level: "high" },
-      ],
-      versions: [
-        { version: "v2", grade: 2 },
-        { version: "v1", grade: null },
-      ],
-    },
-    ...over,
-  });
-};
 
 /** What happened to something nobody used yet. */
 export const quietActivity = (over: Partial<Activity> = {}): Activity => ({
