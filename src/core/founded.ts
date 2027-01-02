@@ -29,11 +29,14 @@ export const HERE = "on-{computer}";
 const SHARED_LEVEL = "codex";
 const SKILL_FILE = "SKILL.md";
 
-const levelOf = (to: AgentWhom): string => (to === "shared" ? SHARED_LEVEL : to);
+export const levelOf = (to: string): string => (to === "shared" ? SHARED_LEVEL : to);
 const lower = (said: string): string => said.toLowerCase();
 
+/** The header that makes a document one of an assistant: its address, and what it says of it. */
+export const headed = (agent: readonly string[], title: string, more = ""): string =>
+  `---\nagent: ${agent.length > 1 ? `[${agent.join(", ")}]` : agent.join("")}\ntitle: ${title}\n${more}---\n`;
 const topped = (address: string, title: string, everyone: boolean, more = ""): string =>
-  `---\nagent: ${everyone ? address : `[${address}, ${HERE}]`}\ntitle: ${title}\n${more}---\n`;
+  headed(everyone ? [address] : [address, HERE], title, more);
 
 /** The name a new rule for all the computers takes, or null when that assistant has no room for one more. */
 export function ruleNamed(level: string, rows: readonly AgentRow[]): string | null {
