@@ -2,11 +2,11 @@ import type {
   HookEntry,
   HookEvent,
   HookTools,
-  HookTried,
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
 import type { Override } from "../../core/droid-hooks.ts";
 import type { Distro, Hook } from "../../core/hook-links.ts";
+import { endingOf, type Tried } from "../../core/hook-sample.ts";
 import { isShort, onTools, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
 import type { Seat, SeatState, Stand } from "../../core/hook-seats.ts";
 import type { Trigger } from "../../core/trigger.ts";
@@ -57,15 +57,14 @@ const SEAT_WORD: Record<Exclude<SeatState, "waiting" | "registered" | "no-progra
   "distro-missing": "agentHookDistroGone",
 };
 
-const endingOf = (name: string): string => name.slice(name.lastIndexOf(".") + 1);
-
 /** How it stands there, never as registered where no assistant runs it. */
 export function seatSaid(
   { state, distro, stands }: Seat,
   { name, misread }: Hook,
-  missed: readonly Stand[],
+  { missed, lacksProgram }: { readonly missed: readonly Stand[]; readonly lacksProgram: boolean },
   { t, fill }: Speech,
 ): string {
+  if (state === "waiting" && !distro && lacksProgram) return fill("agentHookProgramLacking", endingOf(name));
   const waiting = t(distro ? "agentHookDistroWaiting" : "agentHookWaiting");
   if (state === "no-program") return fill("agentHookProgramGone", endingOf(name));
   if (state === "misread") return fill("agentHookMisread", misread ?? "");
@@ -109,9 +108,9 @@ function endedSaid(code: number | null, event: HookEvent, { t, fill }: Speech): 
 }
 
 export function triedSaid(
-  { needs, timedOut, code }: HookTried,
+  { needs, timedOut, code }: Tried,
   event: HookEvent,
-  distro: Distro | undefined,
+  distro: Distro | null,
   words: Speech,
 ): string {
   if (needs && distro) return words.fill("agentHookTriedMissingWsl", needs, distro.name);

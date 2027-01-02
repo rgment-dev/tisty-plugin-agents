@@ -2,9 +2,8 @@ import type {
   AgentWhom,
   Answer,
   CardChangedArgs,
-  HookTried,
 } from "tisty-api";
-import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
+import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { figuresOf, setMark } from "./api/activity.ts";
 import * as agents from "./api/agents.ts";
 import { copyLink, copyPath, copyText, openMenu, readCard, resize, setEditing } from "./api/card.ts";
@@ -13,7 +12,7 @@ import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/f
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
-import { approveAgain, registerHook, takeOutHook } from "./api/hooks.ts";
+import { approveAgain, registerHook, takeOutHook, tryHook } from "./api/hooks.ts";
 import { leadTo, setHere as goHere, setSync, skillCopies } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
@@ -73,16 +72,6 @@ const usedSaid = ({ trigger }: Whole): string => triggerSaid(trigger, words());
 /** Where a hook is and how, for its rows to be drawn again once that changes. */
 const standing = (card: CardRead | null | undefined): string | undefined =>
   card?.hook && JSON.stringify(card.hook.seats.map(({ state }) => state));
-
-/** Tisty asks nothing of a script that nothing here runs. That ends as any other try: saying which kind it is. */
-async function tried(id: string, needs: string | null, distro?: string): Promise<HookTried> {
-  try {
-    return await agents.runHook(id, distro);
-  } catch (why) {
-    if (!needs || distro || !(why instanceof Refused) || why.why !== "missing") throw why;
-    return { answer: "done", code: null, error: null, needs, timedOut: false, tookMs: null };
-  }
-}
 
 async function compare(id: string, waits: Waits): Promise<Compared> {
   const nothing = { lines: [], cut: false, endings: false, veiled: 0 };
@@ -398,8 +387,13 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     countFrom: (period) => void afresh(counts(period)),
     markCalls: (on) => done(allows.using("store.own", () => setMark(id, markAt(on, new Date())))),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
-    tryHook(ended, distro) {
-      const question = tried(id, page.read?.card?.hook?.look?.needs ?? null, distro?.id);
+    tryHook(ended, script) {
+      const question = (async () => {
+        const { hook, seats, known } = page.read?.card?.hook ?? {};
+        const seat = seats?.find((one) => one.script === script);
+        if (!hook || !known || !seat || !isWhole(hook)) throw new Error("it is no longer as it was");
+        return allows.using("processes.run", () => tryHook(hook, seat, known));
+      })();
       question.then((one) => one.answer === "done" && ended(one)).catch(() => undefined);
       void ask(question);
     },

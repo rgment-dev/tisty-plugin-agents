@@ -52,15 +52,15 @@ function missedPlaces() {
 
 const TRIED: readonly SeatState[] = ["registered", "waiting", "changed"];
 
-function checked(distro: Distro | undefined, tools: With) {
+function checked(tools: With) {
   const label = made("dt", { className: "unseen" });
   const warnings = made("div");
   const places = made("ul");
   const says = made("dd");
   const one = made("div", { className: "checked" }, label, says);
-  const tries = sometimes<[Trigger, Now], HTMLElement>(() => {
-    const draw = hookTry(distro, tools);
-    return ([{ event }, now]) => draw(event, now);
+  const tries = sometimes<[Seat, Trigger, Now], HTMLElement>(() => {
+    const draw = hookTry(tools);
+    return ([seat, { event }, now]) => draw(seat, event, now);
   });
   return (seat: Seat, hook: Hook, now: Now): HTMLElement => {
     const { rights, words } = now;
@@ -74,7 +74,7 @@ function checked(distro: Distro | undefined, tools: With) {
       places,
       seat.stands.map((at) => placed(at, words)),
     );
-    place(says, [warnings, places, tries(trigger && rights.tries && TRIED.includes(seat.state) ? [trigger, now] : null)]);
+    place(says, [warnings, places, tries(trigger && rights.tries && TRIED.includes(seat.state) ? [seat, trigger, now] : null)]);
     return one;
   };
 }
@@ -89,11 +89,11 @@ function seated(distro: Distro | undefined, tools: With) {
   const leave = button("link", () => void act.takeOutHook(script));
   const row = fact();
   const check = sometimes<[Seat, Hook, Now], HTMLElement>(() => {
-    const draw = checked(distro, tools);
+    const draw = checked(tools);
     return ([seat, hook, now]) => draw(seat, hook, now);
   });
   const misses = missedPlaces();
-  return (seat: Seat, hook: Hook, now: Now): readonly (HTMLElement | null)[] => {
+  return (seat: Seat, { hook, lacksProgram }: Hooked, now: Now): readonly (HTMLElement | null)[] => {
     const { rights, busy, words } = now;
     ({ script } = seat);
     const missed = missedBy(seat);
@@ -106,7 +106,7 @@ function seated(distro: Distro | undefined, tools: With) {
           value:
             seat.state === "waiting" && !rights.knows
               ? words.t("agentHookUnknown")
-              : seatSaid(seat, hook, missed, words),
+              : seatSaid(seat, hook, { missed, lacksProgram }, words),
           opened: isOpen || told.length > 0,
         },
         rights.register && (asks(seat) || (isOpen && lacksFolder(seat)))
@@ -155,7 +155,7 @@ export function hookFacts(tools: With) {
     ({ distro }: InDistro) => distro.id,
     ({ distro }) => {
       const draw = seated(distro, tools);
-      return (seat: InDistro, hook: Hook, now: Now) => draw(seat, hook, now);
+      return (seat: InDistro, hooked: Hooked, now: Now) => draw(seat, hooked, now);
     },
   );
   const came = fact();
@@ -175,8 +175,8 @@ export function hookFacts(tools: With) {
     const { look, seats } = hook;
     const [seat, ...others] = seats;
     return [
-      ...here(seat, hook.hook, now),
-      ...distros(others.filter(isInDistro), hook.hook, now).flat(),
+      ...here(seat, hook, now),
+      ...distros(others.filter(isInDistro), hook, now).flat(),
       look?.came ? came({ label: t("agentHookCameLabel"), value: cameSaid(look.came, words) }) : null,
       ran(hook, now),
       ...entries(look?.originals ?? [], now),

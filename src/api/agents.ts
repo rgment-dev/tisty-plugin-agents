@@ -9,7 +9,5 @@ export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 export const hookOf = (id: string) => call("agents.getHook", { id });
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const runHook = (id: string, distro?: string) =>
-  call("agents.runHook", distro ? { id, distro } : { id });
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>
   call("agents.setHookEntry", { id, agent, path, do: what });

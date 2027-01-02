@@ -66,6 +66,8 @@ export const es: Words = {
     "Su script dice que está en {{name}}, y así Python no lo corre. Cámbialo por utf-8 para registrarlo. Si ya lo tenías registrado, sigue como estaba",
   agentHookProgramGone:
     "No corre: ya no está aquí el programa de los scripts .{{name}}. Instálalo y registra el hook de nuevo",
+  agentHookProgramLacking:
+    "Este equipo no tiene el programa de los scripts .{{name}}. Instálalo antes de registrar el hook",
   agentHookDistroGone: "Esta distro ya no está en este equipo",
   agentHookAgentNoFolder: "No le has dado su carpeta a Agentes: presiona Registrar para elegirla",
   agentHooksDenied:

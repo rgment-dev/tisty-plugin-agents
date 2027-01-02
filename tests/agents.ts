@@ -19,7 +19,6 @@ const LOOK_AGAIN_MS = 20;
 const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
-  "agents.runHook",
   "agents.setHookEntry",
   "docs.append",
   "docs.create",
@@ -31,10 +30,11 @@ const WRITES: ReadonlySet<string> = new Set([
   "places.ask",
   "processes.drop",
   "processes.keep",
+  "processes.run",
   "reviews.open",
 ]);
 
-type Tried = TistyMethods["agents.runHook"]["value"];
+type Ended = TistyMethods["processes.run"]["value"];
 
 /** What the simulated Tisty knows; a test changes it and tells the card again. */
 export interface World {
@@ -45,7 +45,7 @@ export interface World {
   hooked: HookWorld;
   activity: Activity | null;
   answer: "done" | "declined";
-  ran: Partial<Tried>;
+  ran: Partial<Ended>;
   /** What waits for the person over the document. */
   proposals: readonly ReviewCard[];
   /** What its header says, the folder it is in, and when it was last written. */
@@ -191,13 +191,14 @@ export const answersOf = (world: World): Answers => {
     "mirror.pause": () => settled(world.answer),
     "mirror.drop": () => settled(world.answer),
     "agents.setHookEntry": done,
-    "agents.runHook": () => ({
+    "processes.run": () => ({
       answer: world.answer,
       code: 0,
       error: { text: "", cut: false },
       timedOut: false,
       tookMs: 1,
-      needs: null,
+      output: null,
+      veiled: 0,
       ...world.ran,
     }),
   };
