@@ -19,7 +19,7 @@ const TREE = "agents";
 
 const ofHook = ({ kind }: Row): boolean => kind === "hook";
 
-async function seen(hooks: readonly Row[], has: Has, kept: Mirrored, places: readonly PlaceCard[]): Promise<SeenHook[]> {
+async function seen(hooks: readonly Row[], has: Has, kept: Mirrored | null, places: readonly PlaceCard[]): Promise<SeenHook[]> {
   const [counted, known] = await Promise.all([
     sinceChangeOf(hooks.map(({ id }) => id), has).catch((): ReadonlyMap<string, Activity> => new Map()),
     hooks.length > 0 && has("processes.keep") ? hooksKnown(has, kept, places).catch(() => null) : undefined,
@@ -50,7 +50,7 @@ export async function readSidebar(
     agentsHeld(),
     agentsState(has).catch(() => null),
     leftShort(has),
-    keptByMirrors(has).catch(() => NOT_KEPT),
+    keptByMirrors(has).catch(() => null),
     placesGiven().catch(() => []),
   ]);
   const { rows, docs, folders, home } = held;
@@ -58,7 +58,7 @@ export async function readSidebar(
   const [hooks, idle, offered] = await Promise.all([
     seen(reachingHere(held).filter(ofHook), has, kept, places),
     unusedOf(ownSkills(read), has),
-    files.offered({ places, rows, kept }, has, ["memory"]).catch(() => []),
+    files.offered({ places, rows, kept: kept ?? NOT_KEPT }, has, ["memory"]).catch(() => []),
   ]);
   return {
     ...read,

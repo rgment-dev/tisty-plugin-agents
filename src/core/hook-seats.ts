@@ -134,7 +134,8 @@ function standOf(hook: Whole, agent: string, distro: string | null, known: Known
   if (override && file?.state !== "in-step") return { ...about, path, state: "override", override };
   if (!file) return { ...about, path, state: card ? "missing" : "no-folder" };
   const { state, said, waits } = file;
-  if (state === "in-step") return { ...about, path, state: "there" };
+  // It cannot be told without reading that file, which registering one does not ask for.
+  if (state === "in-step" || state === "unknown") return { ...about, path, state: "there" };
   if (MISSING.includes(state) && !waits) return { ...about, path, state: "missing" };
   return { ...about, path, said, state: "told", ...(waits && { waits }) };
 }

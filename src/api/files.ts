@@ -26,20 +26,22 @@ export interface Files {
 // What is drawn is read at each change of a document, and a folder may hold thousands of files.
 const KNOWN_FOR_MS = 60_000;
 
-const listed = async ({ place, at, endings }: Spot): Promise<readonly FileCard[]> => {
+type Under = Pick<Parameters<typeof call<"files.list">>[1], "of" | "endings" | "deep">;
+
+/** All there is there: a page of it may come with none and still not be the last. */
+export async function filesUnder(where: Under): Promise<readonly FileCard[]> {
   const found: FileCard[] = [];
   let after: string | null = null;
   do {
     const read: Awaited<ReturnType<typeof call<"files.list">>> = await call("files.list", {
-      of: { place, file: at },
-      ...(endings && { endings }),
+      ...where,
       ...(after !== null && { after }),
     });
     found.push(...read.items);
     after = read.next;
   } while (after !== null);
   return found;
-};
+}
 
 const holdsNothing = ({ place, at }: Spot): Promise<boolean> =>
   call("files.read", { of: { place, file: at }, form: "text" }).then(
@@ -49,7 +51,8 @@ const holdsNothing = ({ place, at }: Spot): Promise<boolean> =>
 
 const filesAt = async (spot: Spot): Promise<readonly FileCard[]> => {
   try {
-    const files = await listed(spot);
+    const { place, at, endings } = spot;
+    const files = await filesUnder({ of: { place, file: at }, ...(endings && { endings }) });
     return spot.led && files.length > 0 && (await holdsNothing(spot)) ? [] : files;
   } catch (why) {
     if (why instanceof Refused && why.why === "missing") return [];

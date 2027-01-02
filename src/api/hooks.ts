@@ -76,7 +76,7 @@ export const onWindows = (): boolean => navigator.userAgent.includes("Windows");
 /** What is known of the hooks of this computer: one look for all of them. */
 export async function hooksKnown(
   has: Has,
-  kept: Mirrored,
+  kept: Mirrored | null,
   places: readonly PlaceCard[],
 ): Promise<Known> {
   const [scripts, approved, distros, droid] = await Promise.all([
@@ -88,7 +88,7 @@ export async function hooksKnown(
   return {
     scripts: new Map(scripts.map((one) => [one.script, one])),
     approved,
-    own: has("mirror.out") ? kept.own : null,
+    own: has("mirror.out") && kept ? kept.own : null,
     places,
     distros,
     droid,

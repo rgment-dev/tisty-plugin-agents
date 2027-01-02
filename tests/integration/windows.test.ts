@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
+import type { FilesListArgs, ListOfFileCard } from "tisty-api";
 import type { Answers } from "../../sdk/simulated.mjs";
 import { becomes, called, count, filesIn, gave, offered, onScreen, places, quiet, radio, readable, says, sent, UNASKED } from "../agents.ts";
 import { alerted, no } from "../answered.ts";
@@ -340,6 +341,20 @@ describe("the window that brings a hook", () => {
     await says(frame, "It runs a command, not a script file.");
     assert.equal(await frame.locator("dialog li button").count(), 1);
     assert.deepEqual(sent(mine, "places.ask"), []);
+  });
+
+  it("lists those of every file of Copilot, when Tisty tells the files in parts", async (t) => {
+    const hooks = (command: string) => JSON.stringify({ hooks: { preToolUse: [{ bash: command }] } });
+    const files = filesIn({ "copilot/hooks/a.json": hooks("echo one"), "copilot/hooks/b.json": hooks("echo two") });
+    const list = files["files.list"] as (asked: FilesListArgs) => ListOfFileCard;
+    const parted = (asked: FilesListArgs): ListOfFileCard => {
+      const [first, ...others] = list(asked).items;
+      return asked.after === undefined ? { items: first ? [first] : [], next: others.length > 0 ? "2" : null } : { items: others, next: null };
+    };
+    const page = await hookWindow(t, { ...files, "files.list": parted });
+    await page.inside(BRING).click();
+    await quiet(page.mine);
+    assert.deepEqual(await page.frame.locator("dialog li code").allTextContents(), ["echo one", "echo two"]);
   });
 
   it("brings the one they press, closes and opens it", async (t) => {

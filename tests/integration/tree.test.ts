@@ -52,6 +52,11 @@ describe("what the sidebar is told", () => {
     assert.ok(!said.includes("hook-failed"));
   });
 
+  it("says of no hook that it stopped while Tisty cannot tell what is kept", async (t) => {
+    const { mine } = await sidebar(t, { answers: { "mirror.list": refuses("busy") } });
+    assert.match(JSON.stringify(told(mine)[0]), /"id":"guard","state":"hook-warns"/);
+  });
+
   it("offers no new rule for an assistant once it is paused, and offers it again once it is back", async (t) => {
     let on = true;
     const kept = () => synced(on ? { on: ["claude", "codex"], off: [] } : {});
