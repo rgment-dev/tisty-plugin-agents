@@ -26,3 +26,9 @@ const COPILOT_HOME = /^copilot@[a-z0-9-]+$/;
 
 export const hookAgentNamed = (id: string): string =>
   HOOK_AGENTS[id] ?? (COPILOT_HOME.test(id) ? `${HOOK_AGENTS.copilot} · ${id}` : id);
+
+/** The program a hook runs in, whichever of its folders it names. */
+export const agentOf = (id: string): string => id.split("@")[0];
+
+/** The assistants that run hooks. */
+export const hookAgents: readonly string[] = Object.keys(HOOK_AGENTS);
