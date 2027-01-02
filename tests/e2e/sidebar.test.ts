@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AgentRow, TreeRow } from "tisty-api";
-import { becomes, doc, factOf, opens, quiet, readOf, roomy, row, sent } from "../agents.ts";
+import { becomes, doc, factOf, founded, opens, quiet, readOf, roomy, row, sent } from "../agents.ts";
 import { sidebar, told } from "../sidebar.ts";
 
 const MADE = "2026-01-01-card.md";
@@ -19,9 +19,9 @@ test("a new rule made from the sidebar opens, shows in the rows and has its card
   const { mine, run } = await sidebar(t, {
     answers: {
       "agents.list": () => ({ items: [...rows], next: null }),
-      "agents.createRule": ({ to }) => {
-        rows.push(row(MADE, { level: to }));
-        return { answer: "done", id: MADE };
+      "docs.create": () => {
+        rows.push(row(MADE, { level: "codex" }));
+        return founded("done", MADE);
       },
       "agents.get": () => doc({ level: "codex", name: MADE }),
       "docs.get": readOf("Use tabs"),

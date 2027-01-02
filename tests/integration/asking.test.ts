@@ -290,7 +290,7 @@ describe("a permission nobody asked for yet", () => {
   });
 
   for (const [command, asks, does] of [
-    ["rule-new", ["agents.setHere"], "agents.createRule"],
+    ["rule-new", ["docs.create"], "docs.create"],
     ["skill-new", ["docs.create", "ui.open"], "ui.open"],
     ["hook-new", ["docs.create", "ui.open"], "ui.open"],
     ["sync-all", ["agents.setHere"], "agents.setSync"],

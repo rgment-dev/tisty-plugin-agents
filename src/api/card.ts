@@ -7,9 +7,9 @@ import type { Period } from "../core/hook-figures.ts";
 import { skillUseOf } from "../core/skill-use.ts";
 import { activitiesOf, figuresOf, type Has } from "./activity.ts";
 import { copiesOf } from "./copies.ts";
-import { agentDoc, agentRows, agentsState, hookOf } from "./agents.ts";
+import { agentDoc, agentsState, hookOf } from "./agents.ts";
 import { foldersHeld, wordsIn } from "./docs.ts";
-import { copiesInto } from "./founding.ts";
+import { copiesInto, rowsHere } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { differenceOf, proposedTo } from "./reviews.ts";
 
@@ -105,12 +105,10 @@ const byFolderOf = async (
 const reachingOf = async (
   { kind, level, copyTo }: AgentDoc,
   reading: Promise<Pick<CardRead, "body">>,
-  has: Has,
 ): Promise<Pick<CardRead, "rows" | "copiesInto">> => {
-  const isMoved = kind === "skill" && has("docs.organize");
-  const isCopied = kind === "rule" && level === "global" && copyTo.length > 0 && has("docs.add");
-  if (!isMoved && !isCopied) return {};
-  const rows = await agentRows().catch(() => undefined);
+  const isCopied = kind === "rule" && level === "global" && copyTo.length > 0;
+  if (kind !== "skill" && !isCopied) return {};
+  const rows = await rowsHere().catch(() => undefined);
   if (!rows || !isCopied) return { rows };
   const { body } = await reading;
   return { rows, ...(body !== null && { copiesInto: await copiesInto(body, copyTo, rows) }) };
@@ -147,7 +145,7 @@ export async function readCard(
     proposedOf(doc, id, has),
     unagreedOf(doc, id, kept, has),
     byFolderOf(doc, words),
-    reachingOf(doc, words, has),
+    reachingOf(doc, words),
   ]);
   return { doc, kept, copies, waits, ...read, ...more, ...proposed, ...unagreed, ...apart, ...reaching };
 }

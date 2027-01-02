@@ -162,7 +162,7 @@ describe("what else the card says", () => {
 
   for (const [how, shown, how2] of [
     ["another computer's skill", skillDoc({ here: "other-computer" }), {}],
-    ["a skill without agents.write", skillDoc(), { without: ["agents.write"] }],
+    ["a skill without docs.organize", skillDoc(), { without: ["docs.organize"] }],
   ] as const)
     it(`offers no change of the header of ${how}`, async (t) => {
       const { frame } = await card(t, { shown, body: skillBody() }, how2);

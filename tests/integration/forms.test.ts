@@ -27,7 +27,9 @@ const about = (frame: Frame) => frame.locator(".ask textarea");
 const forms = (frame: Frame) => count(frame, ".ask");
 const change = (frame: Frame) => button(frame, "Change").first();
 const header = () => ({ shown: skillDoc(), body: skillBody() });
-const set = (over: object) => ({ id: DOC, print: "p1", name: "tidy", about: "Tidies up", ...over });
+const set = (over: object) => ({
+  items: [{ id: DOC, print: "p1", header: "words", fields: { name: "tidy", description: "Tidies up", ...over } }],
+});
 
 describe("the form of a skill's header", () => {
   const open = async (t: Parameters<typeof answered>[0], answers = {}) => {
@@ -66,12 +68,12 @@ describe("the form of a skill's header", () => {
     const { mine, frame, world } = await open(t);
     await name(frame).press("Enter");
     await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.setHeader"), []);
+    assert.deepEqual(sent(mine, "docs.setFields"), []);
     world.answer = "declined";
     await name(frame).fill("sweep");
     await name(frame).press("Enter");
     await quiet(mine);
-    assert.deepEqual(sent(mine, "agents.setHeader"), [set({ name: "sweep" })]);
+    assert.deepEqual(sent(mine, "docs.setFields"), [set({ name: "sweep" })]);
     assert.equal(await forms(frame), 1);
     assert.equal(await name(frame).inputValue(), "sweep");
     world.answer = "done";
@@ -99,14 +101,14 @@ describe("the form of a skill's header", () => {
     await change(frame).click();
     await press("Cancel");
     assert.equal(await forms(frame), 0);
-    assert.deepEqual(sent(mine, "agents.setHeader"), []);
+    assert.deepEqual(sent(mine, "docs.setFields"), []);
   });
 
   it("says why it was not saved, and stays open", async (t) => {
-    const { mine, frame, press } = await open(t, { "agents.setHeader": no });
+    const { mine, frame, press } = await open(t, { "docs.setFields": no });
     await about(frame).fill("Sweeps");
     await press(KEEP);
-    assert.equal(called(mine, "agents.setHeader")[0]?.refused, "denied");
+    assert.equal(called(mine, "docs.setFields")[0]?.refused, "denied");
     await alerted(frame);
     assert.equal(await forms(frame), 1);
     assert.equal(await about(frame).inputValue(), "Sweeps");
@@ -140,7 +142,7 @@ describe("the repair of a header no assistant can read", () => {
     assert.equal(await button(frame, KEEP).isDisabled(), true);
     await about(frame).fill("Tidies up");
     await press(KEEP);
-    assert.deepEqual(sent(mine, "agents.setHeader"), [set({})]);
+    assert.deepEqual(sent(mine, "docs.setFields"), [set({})]);
     await becomes(() => forms(frame), 0);
   });
 
@@ -149,22 +151,22 @@ describe("the repair of a header no assistant can read", () => {
     const { mine, press } = await answered(t, { shown: skillDoc(), body: twice });
     await press("Repair header");
     await press(KEEP);
-    assert.deepEqual(sent(mine, "agents.setHeader"), [set({})]);
+    assert.deepEqual(sent(mine, "docs.setFields"), [set({})]);
   });
 
   it("stays open when declined, and says why when denied", async (t) => {
-    const { mine, frame, press } = await answered(t, { shown: skillDoc(), body }, { "agents.setHeader": no });
+    const { mine, frame, press } = await answered(t, { shown: skillDoc(), body }, { "docs.setFields": no });
     await press("Repair header");
     await about(frame).fill("Tidies up");
     await press(KEEP);
-    assert.equal(called(mine, "agents.setHeader")[0]?.refused, "denied");
+    assert.equal(called(mine, "docs.setFields")[0]?.refused, "denied");
     await alerted(frame);
     assert.equal(await forms(frame), 1);
   });
 
   for (const [how, shown, more] of [
     ["on a locked document", skillDoc(), { locked: true }],
-    ["without agents.write", skillDoc(), { without: ["agents.write"] }],
+    ["without docs.organize", skillDoc(), { without: ["docs.organize"] }],
     ["on another computer's skill", skillDoc({ here: "other-computer" }), {}],
   ] as const)
     it(`is told and not offered ${how}`, async (t) => {
@@ -177,13 +179,19 @@ describe("the repair of a header no assistant can read", () => {
 const known = { "agents.check": { ...state(), hookAgents: HOOK_AGENTS } };
 const hooked = () => ({ shown: hookDoc(), hooked: hookLook() });
 const kept = (over: object = {}) => ({
-  id: DOC,
-  print: "p1",
-  event: "before-tool",
-  tools: "shell",
-  timeoutSeconds: 10,
-  agents: ["claude-code", "codex"],
-  ...over,
+  items: [
+    {
+      id: DOC,
+      print: "p1",
+      fields: {
+        "hook-event": "before-tool",
+        "hook-tools": "shell",
+        "hook-timeout": 10,
+        "hook-agents": ["claude-code", "codex"],
+        ...over,
+      },
+    },
+  ],
 });
 
 describe("the form of when a hook runs", () => {
@@ -253,7 +261,7 @@ describe("the form of when a hook runs", () => {
     await seconds.fill("30");
     await save.click();
     await quiet(mine);
-    assert.deepStrictEqual(sent(mine, "agents.setHeader"), [kept({ timeoutSeconds: 30 })]);
+    assert.deepStrictEqual(sent(mine, "docs.setFields"), [kept({ "hook-timeout": 30 })]);
   });
 
   it("asks for no tools at a moment around none, and sends any", async (t) => {
@@ -262,7 +270,7 @@ describe("the form of when a hook runs", () => {
     assert.equal(await lists.count(), 1);
     await save.click();
     await quiet(mine);
-    like(sent(mine, "agents.setHeader"), [kept({ event: "stop", tools: "any" })]);
+    like(sent(mine, "docs.setFields"), [kept({ "hook-event": "stop", "hook-tools": "any" })]);
     await becomes(() => forms(frame), 0);
     assert.equal(await seconds.count(), 0);
   });
@@ -273,7 +281,7 @@ describe("the form of when a hook runs", () => {
     await seconds.fill("30");
     await seconds.press("Enter");
     await quiet(mine);
-    like(sent(mine, "agents.setHeader"), [kept({ timeoutSeconds: 30 })]);
+    like(sent(mine, "docs.setFields"), [kept({ "hook-timeout": 30 })]);
     assert.equal(await forms(frame), 1);
     assert.equal(await seconds.inputValue(), "30");
     world.answer = "done";
@@ -292,15 +300,15 @@ describe("the form of when a hook runs", () => {
     const { mine, frame, seconds } = await open(t);
     await seconds.press("Escape");
     assert.equal(await forms(frame), 0);
-    assert.deepEqual(sent(mine, "agents.setHeader"), []);
+    assert.deepEqual(sent(mine, "docs.setFields"), []);
   });
 
   it("says why it was not saved, and stays open", async (t) => {
-    const { mine, frame, save, seconds } = await open(t, { "agents.setHeader": no });
+    const { mine, frame, save, seconds } = await open(t, { "docs.setFields": no });
     await seconds.fill("30");
     await save.click();
     await quiet(mine);
-    assert.equal(called(mine, "agents.setHeader")[0]?.refused, "denied");
+    assert.equal(called(mine, "docs.setFields")[0]?.refused, "denied");
     await alerted(frame);
     assert.equal(await forms(frame), 1);
   });
@@ -316,7 +324,7 @@ describe("the form of when a hook runs", () => {
 
   for (const [how, more] of [
     ["on a locked document", { locked: true }],
-    ["without agents.write", { without: ["agents.write"] }],
+    ["without docs.organize", { without: ["docs.organize"] }],
   ] as const)
     it(`is not offered ${how}`, async (t) => {
       const { frame } = await answered(t, hooked(), known, more);

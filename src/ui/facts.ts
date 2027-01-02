@@ -163,7 +163,7 @@ function skillRows(tools: With) {
     const { read, rights, busy, words } = now;
     const { doc } = read;
     from = whomOf(doc.level);
-    const isMovable = rights.write && doc.here !== "other-computer";
+    const isMovable = rights.organize && doc.here !== "other-computer";
     const picked = isMovable ? fold.open : null;
     const listed = (
       draw: typeof missed,

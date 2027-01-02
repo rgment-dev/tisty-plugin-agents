@@ -32,7 +32,7 @@ async function show(): Promise<void> {
     ...read,
     opens: runs && opens,
     brings: runs && allows.may("agents.import"),
-    makes: { rules: runs && allows.may("agents.write"), skills: adds, hooks: adds || (makes && allows.may("agents.hooks")) },
+    makes: { rules: runs && allows.may("docs.add"), skills: adds, hooks: adds || (makes && allows.may("agents.hooks")) },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });
 }

@@ -16,6 +16,7 @@ import { docPausedIn, NOT_KEPT, pausedIn } from "../core/mirrors.ts";
 import { unusedOf } from "./activity.ts";
 import { agentDoc, agentRows, agentsState } from "./agents.ts";
 import { docsIn, foldersHeld } from "./docs.ts";
+import { leftShort } from "./founding.ts";
 import { keptByMirrors } from "./mirrors.ts";
 import { proposalsHeld } from "./reviews.ts";
 
@@ -33,13 +34,14 @@ const proposedIn = async (
 
 /** All the page of the folder says. The state and the documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean): Promise<FolderRead> {
-  const [told, rows, folders, proposed, waiting, readers, kept] = await Promise.all([
+  const [told, rows, folders, proposed, waiting, readers, left, kept] = await Promise.all([
     agentsState(),
     agentRows(),
     foldersHeld(),
     proposedIn(has),
     orElse(call("agents.getWaiting", {}), { files: null, fresh: 0, memories: [] }),
     orElse(call("agents.getReaders", {}), { readers: [], short: [] }),
+    leftShort(has),
     orElse(keptByMirrors(has), null),
   ]);
   const state = pausedIn(told, kept ?? NOT_KEPT);
@@ -54,7 +56,7 @@ export async function readFolder(has: (permission: string) => boolean): Promise<
     filesWaiting: waiting.files?.length ?? 0,
     filesNew: waiting.fresh,
     memoriesWaiting: waiting.memories,
-    short: stillShort(readers.short),
+    short: stillShort(readers.short, left),
     unasked: readers.readers.filter((one) => one.said === "unasked"),
     idle: await unusedOf(ownSkills({ state, rows, docs, folders }), has),
     hookAgents: state.hookAgents,

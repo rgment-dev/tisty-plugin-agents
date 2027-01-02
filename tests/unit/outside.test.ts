@@ -97,6 +97,7 @@ describe("what may be pressed on a change", () => {
   const rights: Rights = {
     write: true,
     spread: true,
+    add: true,
     hooks: true,
     choose: true,
     see: true,

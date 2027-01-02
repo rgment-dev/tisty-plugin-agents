@@ -1,4 +1,4 @@
-import type { AgentRow, AgentWhom, Answer, Outcome } from "tisty-api";
+import type { AgentRow, AgentWhom, Answer, FieldsRead, Outcome } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import type { NewHook, NewSkill } from "../core/folder.ts";
 import {
@@ -8,20 +8,15 @@ import {
   newHookText,
   newRuleText,
   newSkillText,
+  NotCopied,
   skillsMoved,
   Taken,
 } from "../core/founded.ts";
-import type { HeadTrouble, SkillHeader } from "../core/skill-head.ts";
-import * as agents from "./agents.ts";
-import { wordsIn } from "./docs.ts";
-
-type Has = (permission: string) => boolean;
-
-/** What the page read before the click: Tisty takes what asks the person only within a second of it. */
-export interface Known {
-  readonly has: Has;
-  readonly rows?: readonly AgentRow[];
-}
+import type { SkillHeader } from "../core/skill-head.ts";
+import type { Trigger } from "../core/trigger.ts";
+import { agentRows } from "./agents.ts";
+import { docsIn, foldersHeld, wordsIn } from "./docs.ts";
+import { keep, keptUnder } from "./store.ts";
 
 export interface Founded {
   readonly answer: Answer;
@@ -35,19 +30,24 @@ async function create(text: string): Promise<Founded> {
   return { answer: ended(answer), id: id || null };
 }
 
-/** The call of before makes some that this one cannot, and says why when it makes none either. */
-const createOr = (text: string, before: () => Promise<Founded>): Promise<Founded> =>
-  create(text).catch((why: unknown) => {
-    if (why instanceof Refused && why.why === "unfit") return before();
-    throw why;
-  });
+const isUnfit = (why: unknown): boolean => why instanceof Refused && why.why === "unfit";
+
+/** The rules, skills and hooks that reach this computer: the ones for all and its own. */
+export async function rowsHere(): Promise<readonly AgentRow[]> {
+  const [rows, folders] = await Promise.all([agentRows(), foldersHeld()]);
+  const mine = folders.filter((one) => one.computer === "this").map((one) => one.id);
+  const tops = mine.filter((id) => !mine.includes(folders.find((one) => one.id === id)?.parent ?? ""));
+  const own = new Set((await Promise.all(tops.map(docsIn))).flat().map((one) => one.id));
+  return rows.filter((one) => one.everyone || own.has(one.id));
+}
 
 /** Only a command makes one, and Tisty takes its questions for as long as it runs. */
-export async function createRule(to: string, has: Has): Promise<Founded> {
-  const rows = has("docs.add") ? await agents.agentRows().catch(() => null) : null;
-  const text = rows && newRuleText(to, rows);
-  const before = () => agents.createRule(to);
-  return text === null ? before() : createOr(text, before);
+export async function createRule(to: string): Promise<Founded> {
+  const text = newRuleText(to, await agentRows());
+  if (text === null) throw new Taken("rule", to);
+  // A file that assistant has already stays as it is, and waits for them to choose.
+  const { answer, id } = await call("docs.create", { text, leaveTaken: true });
+  return { answer: ended(answer), id: id || null };
 }
 
 export async function makeSkill(
@@ -66,76 +66,95 @@ export async function makeHook(asked: NewHook, rows: readonly AgentRow[]): Promi
   return create(text);
 }
 
-/** Where each copy of a rule would go. One that is not here is left to the call of before, which says why it cannot. */
+const intoOf = async (body: string, to: string, rows: readonly AgentRow[]) => {
+  const doc = copiedTo(to, rows);
+  return copyOf(body, to, rows, doc === null ? null : { doc, body: (await wordsIn(doc)).body });
+};
+
+/** Where each copy of a rule would go, or why it would not be made. One that could not be read is left out. */
 export async function copiesInto(
   body: string,
   to: readonly string[],
   rows: readonly AgentRow[],
-): Promise<ReadonlyMap<string, CopyInto>> {
-  const read = async (one: string): Promise<readonly [string, CopyInto | null]> => {
-    const doc = copiedTo(one, rows);
-    if (doc === undefined) return [one, null];
-    try {
-      const into = doc === null ? null : { doc, body: (await wordsIn(doc)).body };
-      return [one, copyOf(body, one, rows, into)];
-    } catch {
-      return [one, null];
-    }
-  };
-  const all = await Promise.all(to.map(read));
+): Promise<ReadonlyMap<string, CopyInto | NotCopied>> {
+  const all = await Promise.all(
+    to.map(async (one) => [one, await intoOf(body, one, rows).catch(() => null)] as const),
+  );
   return new Map(all.flatMap(([one, into]) => (into ? [[one, into] as const] : [])));
 }
 
-export async function copyRule(id: string, to: string, into: CopyInto | undefined): Promise<Founded> {
-  const before = () => agents.copyRule(id, to);
-  if (!into) return before();
-  if (into.doc === null) return createOr(into.text, before);
+/** What keeps it from being made is that file when its words alone could be made a document. */
+const isOutside = (text: string): Promise<boolean> =>
+  call("docs.create", { text, try: true }).then(
+    () => true,
+    () => false,
+  );
+
+async function copyIn(text: string, to: string): Promise<Founded> {
+  try {
+    return await create(text);
+  } catch (why) {
+    throw isUnfit(why) && (await isOutside(text)) ? new NotCopied("outside", to) : why;
+  }
+}
+
+/** What was read before the click goes in `known`, since Tisty takes what asks the person only within a second of it. */
+export async function copyRule(id: string, to: string, known?: CopyInto | NotCopied): Promise<Founded> {
+  const into = known ?? (await intoOf((await wordsIn(id)).body, to, await rowsHere()));
+  if (!into) throw new Error("that assistant has no room for it");
+  if (into instanceof NotCopied) throw into;
+  if (into.doc === null) return copyIn(into.text, to);
   const { answer } = await call("docs.append", { id: into.doc, text: into.text });
   return { answer: ended(answer) };
 }
 
-const readdressed = async (items: NonNullable<ReturnType<typeof skillsMoved>>): Promise<Founded> => {
+export async function moveSkills(
+  ids: readonly string[],
+  to: AgentWhom,
+  known?: readonly AgentRow[],
+): Promise<Founded> {
+  const rows = known ?? (await rowsHere());
+  if (!rows.some((one) => ids.includes(one.id))) throw new Error("none of those skills is there");
+  const moved = skillsMoved(ids, to, rows);
+  if (moved.length === 0) return { answer: "done" };
   const { answer } = await call("docs.setFields", {
-    items: items.map(({ id, address }) => ({ id, fields: { agent: address } })),
+    items: moved.map(({ id, address }) => ({ id, fields: { agent: address } })),
   });
+  return { answer: ended(answer) };
+}
+
+const LEFT_SHORT = "left-short";
+
+/** The skills the person left as they are, though some assistant does not get them. */
+export const leftShort = async (has: (permission: string) => boolean): Promise<ReadonlySet<string>> =>
+  new Set(has("store.own") ? (await keptUnder(LEFT_SHORT).catch(() => new Map<string, unknown>())).keys() : []);
+
+export async function leaveShort(ids: readonly string[]): Promise<Founded> {
+  for (const id of ids) await keep(LEFT_SHORT, id, true);
+  return { answer: "done" };
+}
+
+const headed = async (
+  id: string,
+  print: string,
+  fields: FieldsRead,
+  header?: "words",
+): Promise<Founded> => {
+  const { answer } = await call("docs.setFields", { items: [{ id, print, fields, ...(header && { header }) }] });
   return { answer: ended(answer) };
 };
 
-const moving = (ids: readonly string[], to: AgentWhom, { has, rows }: Known) =>
-  rows && has("docs.organize") ? skillsMoved(ids, to, rows) : null;
-
-export function moveSkill(id: string, to: AgentWhom, known: Known): Promise<Founded> {
-  const all = moving([id], to, known);
-  return all ? readdressed(all) : agents.moveSkill(id, to);
-}
-
-export function giveShort(ids: readonly string[], known: Known): Promise<Founded> {
-  const all = moving(ids, "global", known);
-  return all ? readdressed(all) : agents.resolveShort(ids, "give");
-}
-
 /** Has it say it is for the computer its folder is of. */
-export async function goByFolder(id: string, print: string, agent: readonly string[]): Promise<Founded> {
-  const { answer } = await call("docs.setFields", { items: [{ id, print, fields: { agent } }] });
-  return { answer: ended(answer) };
-}
+export const goByFolder = (id: string, print: string, agent: readonly string[]) => headed(id, print, { agent });
 
-const LONGEST_FIELD = 1000;
-const isLine = (said: string): boolean => [...said].length <= LONGEST_FIELD && !/\p{Cc}/u.test(said);
+/** A field is on one line, so what is written on several is joined. */
+export const setHeader = (id: string, print: string, { name, description }: SkillHeader) =>
+  headed(id, print, { name, description: description.trim().split(/\s+/).join(" ") }, "words");
 
-/** One that closes no header has nowhere to say it, and the call of before puts one above its words. It takes a longer one too. */
-export async function setHeader(
-  id: string,
-  print: string,
-  header: SkillHeader,
-  trouble: HeadTrouble | null,
-  has: Has,
-): Promise<Founded> {
-  const { name, description } = header;
-  const isRead = trouble === null || trouble === "lacks";
-  if (!isRead || !isLine(description) || !has("docs.organize")) return agents.setHeader(id, print, header);
-  const { answer } = await call("docs.setFields", {
-    items: [{ id, print, header: "words", fields: { name, description } }],
+export const setTrigger = (id: string, print: string, { event, tools, timeoutSeconds, agents }: Trigger) =>
+  headed(id, print, {
+    "hook-event": event,
+    "hook-tools": tools,
+    "hook-timeout": timeoutSeconds,
+    "hook-agents": agents,
   });
-  return { answer: ended(answer) };
-}

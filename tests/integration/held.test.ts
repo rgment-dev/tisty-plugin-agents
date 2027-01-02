@@ -113,23 +113,23 @@ describe("what keeps this computer from writing a document", () => {
   ] as const)
     it(`has it say the computer of its folder, which is for ${computer}`, async (t) => {
       const answers = { "docs.setFields": { answer: "done" as const, items: [], things: [], print: null, review: null } };
-      const { mine: page, press } = await card(t, inFolder(computer), { founds: true, answers });
+      const { mine: page, press } = await card(t, inFolder(computer), { answers });
       await press(SETTLE);
       assert.deepEqual(sent(page, "docs.setFields"), [{ items: [{ id: DOC, print: "p-doc", fields: { agent } }] }]);
     });
 
   it("leaves it as it is in the folder of another, locked or without docs.organize", async (t) => {
     for (const [computer, how] of [
-      ["other", { founds: true }],
-      ["this", { founds: true, locked: true }],
-      ["this", {}],
+      ["other", {}],
+      ["this", { locked: true }],
+      ["this", { without: ["docs.organize"] }],
     ] as const)
       assert.deepEqual(await hereDoes((await card(t, inFolder(computer), how)).frame), []);
   });
 
   it("says why it could not go by its folder", async (t) => {
     const answers = { "docs.setFields": refuses("denied") };
-    const { frame, press } = await card(t, inFolder("this"), { founds: true, answers });
+    const { frame, press } = await card(t, inFolder("this"), { answers });
     await press(SETTLE);
     await says(frame, DENIED);
     assert.deepEqual(await hereDoes(frame), [SETTLE]);

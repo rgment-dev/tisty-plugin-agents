@@ -3,6 +3,7 @@ import { agentRows } from "../api/agents.ts";
 import { openDoc, openPage } from "../api/docs.ts";
 import { createRule } from "../api/founding.ts";
 import { unlessNot } from "../api/permissions.ts";
+import { Taken } from "../core/founded.ts";
 import type { Used } from "../core/used.ts";
 import { allows, showTree } from "./show-tree.ts";
 
@@ -18,7 +19,7 @@ const asked = (what: string, needs: Used): Promise<void> =>
 
 /** An assistant with one rules file has one rule for all computers at most: once it is there, a new one opens it. */
 async function openThere(level: string, why: unknown): Promise<void> {
-  if (!(why instanceof Refused) || why.why !== "unfit") throw why;
+  if (!(why instanceof Taken) && !(why instanceof Refused && why.why === "unfit")) throw why;
   const rows = await agentRows();
   const there = rows.find((one) => one.kind === "rule" && one.everyone && one.level === level);
   if (!there) throw why;
@@ -28,7 +29,7 @@ async function openThere(level: string, why: unknown): Promise<void> {
 /** What each + of the sidebar makes. A rule is Tisty's to ask for, and what they accept opens. */
 export const newRule = ({ choice }: { readonly choice?: string | null }) => {
   const level = choice ?? "global";
-  const made = allows.using("agents.write", () => createRule(level, allows.has));
+  const made = allows.using("docs.add", () => createRule(level));
   return unlessNot(opened(made).catch((why: unknown) => openThere(level, why)));
 };
 /** A skill or a hook needs words first: the page of the folder asks for them. */

@@ -4,7 +4,7 @@ import { oneAtATime } from "../sdk/line.ts";
 import * as agents from "./api/agents.ts";
 import { openAgentsSettings, openDoc } from "./api/docs.ts";
 import { bringHook, hooksFound, planFor, readAwaited, readFolder } from "./api/folder.ts";
-import { giveShort, type Known, makeHook, makeSkill, moveSkill } from "./api/founding.ts";
+import { leaveShort, makeHook, makeSkill, moveSkills } from "./api/founding.ts";
 import { keptByMirrors, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
 import { openProposed } from "./api/reviews.ts";
@@ -21,12 +21,12 @@ import {
 } from "./core/folder.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored } from "./core/mirrors.ts";
-import { Taken } from "./core/founded.ts";
 import { heard, Unasked } from "./core/unasked.ts";
 import type { Used } from "./core/used.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { FolderActions, FolderRights } from "./ui/folder/actions.ts";
 import { openFolder } from "./ui/folder/page.ts";
+import { foundingSaid } from "./ui/saying/founding.ts";
 import { wordsIn } from "./words/index.ts";
 
 const PLAN = "plan";
@@ -60,11 +60,7 @@ const words = () => wordsIn(document.documentElement.lang);
 const said = (why: unknown): string => {
   if (why instanceof Unasked) return words().t("whyUnasked");
   if (why instanceof PausedByThem) return words().t("whyPausedByThem");
-  if (why instanceof Taken)
-    return why.kind === "hook"
-      ? words().t("agentHookFoundNameTaken")
-      : words().fill("agentSkillTaken", why.message);
-  return saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
+  return foundingSaid(why, words()) ?? saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 };
 
 const rightsOf = ({ has, asks, may }: Allowed): FolderRights => ({
@@ -72,6 +68,8 @@ const rightsOf = ({ has, asks, may }: Allowed): FolderRights => ({
   decide: has("reviews.read"),
   asksToDecide: asks("reviews.read"),
   write: may("agents.write"),
+  organize: may("docs.organize"),
+  remember: may("store.own"),
   hooks: may("agents.hooks"),
   open: may("ui.open"),
   bring: may("agents.import"),
@@ -173,7 +171,8 @@ export async function start(into: HTMLElement): Promise<void> {
   const withKept = async <T>(doing: (kept: Mirrored) => Promise<T>) =>
     doing(page.read?.kept ?? (await keptByMirrors(allows.has)));
   const syncs = () => withKept(agents.runSync);
-  const known = (): Known => ({ has: allows.has, rows: page.read?.rows });
+  const give = (ids: readonly string[]) =>
+    allows.using("docs.organize", () => moveSkills(ids, "global", page.read?.rows));
   // One place goes after another, so what was done before one failed is told too.
   const turned = async (on: boolean, agent?: string) => {
     try {
@@ -216,9 +215,9 @@ export async function start(into: HTMLElement): Promise<void> {
     makeHook: (asked) => ask(allows.using("docs.add", () => makeHook(asked, page.read?.rows ?? []))),
     bringHook: (key) => ask(allows.using("agents.hooks", () => bringHook(key))),
     runSync: () => void ask(allows.using("agents.write", syncs)),
-    resolveShort: (ids, answer) => void ask(allows.using("agents.write", () => answer === "give" ? giveShort(ids, known()) : agents.resolveShort(ids, answer))),
+    giveShort: (ids) => void ask(give(ids)),
+    leaveShort: (ids) => void ask(allows.using("store.own", () => leaveShort(ids))),
     setSync: (on, agent) => void ask(allows.using("agents.write", () => turned(on, agent))),
-    giveAll: (id) => void ask(allows.using("agents.write", () => moveSkill(id, "global", known()))),
     settleDraft: (draft, leaning) => void ask(openProposed(draft, leaning)),
     seeProposed: () => void ask(allows.using("reviews.read", async () => ({ answer: "done" }))),
     choose(name, to) {

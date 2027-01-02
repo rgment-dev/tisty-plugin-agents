@@ -54,10 +54,10 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
     () => ({ shown: doc({ places: [place({ state: { kind: "unled" } })] }) }),
     ["Put the line back"],
   ],
-  ["agents.copyRule", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
+  ["docs.create", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
   ["reviews.open", editedOutside, ["Discard"]],
   [
-    "agents.moveSkill",
+    "docs.setFields",
     () => ({ shown: skillDoc({ level: "shared" }) }),
     ["Give it to all", "Save"],
   ],
@@ -340,16 +340,16 @@ describe("what Tisty refuses behind the sidebar", () => {
       assert.equal(shown(mine), 0);
     });
 
-  it("tells Tisty rule-new was not done without agents.write", async (t) => {
-    const { mine, run } = await sidebar(t, { without: ["agents.write"] });
+  it("tells Tisty rule-new was not done without docs.add", async (t) => {
+    const { mine, run } = await sidebar(t, { without: ["docs.add"] });
     assert.equal((await run("rule-new")).ok, false);
-    await refused(mine, "agents.createRule");
+    await refused(mine, "docs.create");
     await becomes(() => called(mine, "ui.open").filter((one) => one.refused === null), []);
   });
 
   for (const command of ["skill-new", "skill-new-here", "hook-new"])
     it(`tells Tisty ${command} was not done without ui.open`, async (t) => {
-      const { mine, run } = await sidebar(t, { founds: true, without: OPENS });
+      const { mine, run } = await sidebar(t, { without: OPENS });
       assert.equal((await run(command)).ok, false);
       await refused(mine, "ui.open");
     });

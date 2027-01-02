@@ -5,7 +5,7 @@ import type { Frame } from "playwright-core";
 import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, ReviewCard, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, DOC, doc, hookLook, quietActivity } from "./samples.ts";
+import { activityBy, DOC, doc, hookLook, quietActivity, row } from "./samples.ts";
 
 export * from "./samples.ts";
 export { clashOf };
@@ -17,12 +17,13 @@ const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
   "agents.addLead",
-  "agents.copyRule",
-  "agents.moveSkill",
   "agents.runHook",
   "agents.setHere",
   "agents.setHook",
   "agents.setHookEntry",
+  "docs.append",
+  "docs.create",
+  "docs.setFields",
   "history.restore",
   "reviews.open",
 ]);
@@ -82,10 +83,31 @@ export const readOf = (text: string): DocRead => ({
   wordsFields: null,
 });
 
+/** What Tisty says of a document it was asked to make, and of what it was asked to change. */
+export const founded = (answer: World["answer"] = "done", id = "made") => ({
+  answer,
+  id: answer === "done" ? id : "",
+  print: "",
+  entry: null,
+  review: null,
+  things: [],
+});
+export const settled = (answer: World["answer"] = "done") => ({ answer, things: [], print: null, review: null });
+
+/** The row the document of the card has in the folder. */
+const rowsOf = ({ shown }: World) =>
+  shown
+    ? [row(DOC, { kind: shown.kind, level: shown.level, name: shown.name, skill: shown.kind === "skill" ? shown.name.split("/")[0] : null })]
+    : [];
+
 export const answersOf = (world: World): Answers => {
   const done = () => ({ answer: world.answer });
   return {
     "agents.get": () => world.shown,
+    "agents.list": () => ({ items: rowsOf(world), next: null }),
+    "docs.create": () => founded(world.answer),
+    "docs.append": () => founded(world.answer),
+    "docs.setFields": () => settled(world.answer),
     "docs.get": () => ({ ...readOf(world.body), ...world.held }),
     "docs.listFolders": () => ({ items: world.folders, next: null }),
     "reviews.list": () => ({ items: world.proposals, next: null }),
@@ -103,10 +125,8 @@ export const answersOf = (world: World): Answers => {
     "agents.addLead": done,
     "agents.setHere": done,
     "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
-    "agents.moveSkill": done,
     "agents.setHook": done,
     "agents.setHookEntry": done,
-    "agents.copyRule": () => ({ answer: world.answer, id: "made" }),
     "agents.runHook": () => ({
       answer: world.answer,
       code: 0,
@@ -219,14 +239,7 @@ export const saying = (frame: Frame, said: string | null) =>
     };
   }, said);
 
-const FOUNDS = ["docs.add", "docs.organize"];
-/** What is not given: the general calls that make and move documents go with these two, and without them it asks as before. */
-export const lacking = (without: readonly string[] = [], founds = false): readonly string[] =>
-  founds ? without : [...without, ...FOUNDS];
-
 export interface How {
-  /** Whether it may make and move documents with the calls any plugin has. */
-  readonly founds?: boolean;
   readonly answers?: Answers | ((world: World) => Answers);
   readonly without?: readonly string[];
   readonly language?: string;
@@ -236,10 +249,10 @@ export interface How {
 
 export async function card(t: TestContext, over: Partial<World> = {}, how: How = {}) {
   const world = worldOf(over);
-  const { language, without, founds, locked = false, rowsAbove = false } = how;
+  const { language, without, locked = false, rowsAbove = false } = how;
   const mine = await tisty(t, {
     language,
-    without: lacking(without, founds),
+    without,
     answers: {
       ...answersOf(world),
       ...(typeof how.answers === "function" ? how.answers(world) : how.answers),
