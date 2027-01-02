@@ -34,7 +34,8 @@ export const openMenu = ({ place, file }: FileAt, x: number, y: number) =>
 interface Told {
   readonly doc: Carried;
   readonly said: Awaited<ReturnType<typeof wordsIn>>;
-  readonly kept: Mirrored;
+  /** Null when Tisty could not tell. */
+  readonly kept: Mirrored | null;
   readonly places: readonly PlaceCard[];
 }
 
@@ -155,7 +156,7 @@ export async function readCard(
   const [copies, rivals, ...parts] = await Promise.all([
     copiesOf(files, has("history.read")),
     Promise.all(rivalsOf(id, kept.files).map((one) => rivalIn(one, folders).catch(() => []))),
-    moreOf({ doc, said, kept, places }, id, here, period, has),
+    moreOf({ doc, said, kept: told.kept, places }, id, here, period, has),
     proposedOf(doc, id, has),
     here === "not-agreed" ? unagreedOf(id, kept, has) : {},
     reachingOf(doc, body, reach),
