@@ -2,6 +2,7 @@ import type { AgentWhom } from "tisty-api";
 import type { NewHook, NewSkill } from "./folder.ts";
 import { unfronted } from "./front.ts";
 import type { Row } from "./held.ts";
+import type { Trigger } from "./trigger.ts";
 
 const ALL = "global";
 
@@ -115,19 +116,29 @@ const STARTS: ReadonlyMap<string, string> = new Map([
   ["ps1", "exit 0\n"],
 ]);
 
+/** The header of a hook, with what else tells how its file is written. */
+export const hookTop = (name: string, { event, tools, timeoutSeconds, agents }: Trigger, marks: readonly string[]): string =>
+  headed(
+    [`${ALL}/hook/${name}`, ...marks],
+    name,
+    [
+      `hook-event: ${event}`,
+      `hook-tools: ${tools}`,
+      `hook-timeout: ${timeoutSeconds}`,
+      `hook-agents: [${agents.join(", ")}]`,
+      "",
+    ].join("\n"),
+  );
+
+export const isHookNamed = (name: string, rows: readonly Row[]): boolean =>
+  rows.some((one) => one.kind === "hook" && lower(one.name) === lower(name));
+
 /** A new hook, or null when one is called so. */
 export function newHookText(asked: NewHook, rows: readonly Row[]): string | null {
-  const { name, event, tools, timeoutSeconds, agents, everyone } = asked;
+  const { name, everyone } = asked;
   const kind = name.slice(name.lastIndexOf(".") + 1);
-  if (rows.some((one) => one.kind === "hook" && one.name === name)) return null;
-  const trigger = [
-    `hook-event: ${event}`,
-    `hook-tools: ${tools}`,
-    `hook-timeout: ${timeoutSeconds}`,
-    `hook-agents: [${agents.join(", ")}]`,
-    "",
-  ].join("\n");
-  const top = topped(`${ALL}/hook/${name}`, name, everyone, trigger);
+  if (isHookNamed(name, rows)) return null;
+  const top = hookTop(name, asked, everyone ? [] : [HERE]);
   return `${top}\`\`\`${kind}\n${STARTS.get(kind) ?? ""}\`\`\`\n`;
 }
 
