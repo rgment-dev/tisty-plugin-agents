@@ -64,6 +64,10 @@ describe("the assistants of a hook", () => {
     assert.equal(asks(told), true);
   });
 
+  it("are not missed where the plugin may not tell how their files stand", () => {
+    assert.deepEqual([standsOf(own("unknown")), missedBy(own("unknown")).length], [["there", "there"], 0]);
+  });
+
   it("without a folder or with no such moment are not missed unless there is no other", () => {
     const places = [runnable("claude")];
     const some = seat(registered(HOOK, null, { ...NOTHING, places }));
