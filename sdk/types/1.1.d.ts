@@ -653,6 +653,7 @@ export interface AgentsState {
   /**
    * How the skills and the hooks of Tisty itself stand on this computer, or null when there is
    * nothing to show of them.
+   * @deprecated Since 1.1: use settings.check, with agents as section.
    */
   readonly own: OwnState | null;
 }
@@ -2421,6 +2422,11 @@ export interface ReviewsProposeArgs {
 
 export type SettingsChangedArgs = Record<string, never>;
 
+export interface SettingsCheckArgs {
+  /** Which page of the settings of Tisty, as ui.open names it. */
+  readonly section: SettingsSection;
+}
+
 export type SettingsGetArgs = Record<string, never>;
 
 export interface ShareCheckArgs {
@@ -3112,7 +3118,13 @@ export interface FieldsOf {
   readonly addTags?: readonly string[];
   /** What each field is to say, by its name, or null to take it out. Those left out stay. */
   readonly fields?: Readonly<Record<string, string | number | boolean | readonly string[] | null>>;
-  /** The id of the folder it goes in, or null for none. Left out, it stays where it is. */
+  /**
+   * The id of the folder it goes in, or null for none. Left out, it stays where it is, save a
+   * document for an assistant that stands in the folder of that assistant on this computer: when
+   * its header names another one, it goes to the folder of that other one, unless another document
+   * for an assistant that the call does not name would go along. A document for assistants goes
+   * only in a folder of theirs for the computer its header says, or for all of them.
+   */
   readonly folder?: string | null;
   /** Which header the fields are in. Left out, that of the document. */
   readonly header?: Header;
@@ -5267,6 +5279,14 @@ export interface TistyMethods {
    * Permission `processes.keep` (critical). Since 1.1.
    */
   "processes.drop": { args: ProcessesDropArgs; value: Settled };
+  /**
+   * Tells whether a page of the settings of Tisty is on, off or waiting for the person. Only that,
+   * and never why nor what is in it. Of agents it is what Tisty itself adds to the agents of this
+   * computer, and of notices, whether the person lets Tisty show them on the screen, whatever the
+   * system says. The other pages have nothing to turn on or off, so they have no state. Permission
+   * `settings.state` (medium). Since 1.1.
+   */
+  "settings.check": { args: SettingsCheckArgs; value: SectionChecked };
   /**
    * Reads what the plugin keeps, with what each hangs from. One name on every task it was kept for,
    * or all there is, in pages. What hangs from something the plugin may not read, or that is in the
@@ -8144,11 +8164,25 @@ export interface PluginPermission {
   readonly root?: "agents";
   // With `network.fetch`, the hosts it asks for, as "api.example.com": no scheme, port or path.
   readonly hosts?: readonly string[];
-  readonly event?: "tasks" | "docs" | "links" | "sync";
+  // With `network.signIn`, and needed there: the one to five services the person may sign in to.
+  readonly accounts?: readonly PluginAccount[];
+  // With `device.programs`, and needed there: up to 20 programs it may ask about, each by its bare name, as "git".
+  readonly programs?: readonly string[];
+  readonly event?: "tasks" | "docs" | "links" | "sync" | "mirrors" | "reviews";
   // The one type of document it is for, needed there: one of its own, `id/name`, for `ui.sheets`; any other, `diary`
   // included, for `ui.sheets-others`; and any for `docs.private`.
   // `diary` with `docs.write` writes in the diary, and in nothing else.
   readonly kind?: string;
+}
+
+// A service the person may sign in to. Both addresses start with https:// and have no port, user, `?` or `#`.
+export interface PluginAccount {
+  // Where the person signs in: no two services share it.
+  readonly signInAt: string;
+  // Where the key comes from.
+  readonly keyFrom: string;
+  // The one to five hosts the key goes to, as "api.example.com".
+  readonly hosts: readonly string[];
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.
@@ -8183,8 +8217,8 @@ export interface PluginDocument {
     // Whether plugins see them. "own" is for the one that declares the type
     // and those given docs.private for it, and "hidden" for none, not even it.
     readonly plugins?: "hidden" | "own" | "visible";
-    // What counts them; each once.
-    readonly indices?: readonly ("brain" | "alike" | "review" | "forgotten")[];
+    // What counts them; each once. "map" is "brain" by another name.
+    readonly indices?: readonly ("brain" | "map" | "alike" | "review" | "forgotten")[];
     readonly notes?: boolean;
   };
 }
@@ -8789,19 +8823,6 @@ export type SaveKind =
   | "zip"
   /** A workbook, which Tisty writes from a table. */
   | "xlsx";
-
-/** A page of the settings of Tisty. */
-export type SettingsSection =
-  /** What Tisty writes for the agents of this computer, and in whose folders. */
-  | "agents"
-  /** How Tisty looks, and its language. Since 1.1. */
-  | "window"
-  /** When and how Tisty tells the person of something. Since 1.1. */
-  | "notices"
-  /** How documents are written and signed. Since 1.1. */
-  | "writing"
-  /** What Tisty keeps on this computer, and how much it weighs. Since 1.1. */
-  | "storage";
 
 /**
  * What is saved, as sheets of cells: up to 100,000 of them and 500 different formats, counting
@@ -9923,6 +9944,34 @@ export interface SaidData {
    */
   readonly said: string;
 }
+
+/** How a page of the settings of Tisty stands. */
+export interface SectionChecked {
+  /** Its state, or null for a page with nothing to turn on or off. */
+  readonly state: SectionState | null;
+}
+
+/** How what a page of the settings of Tisty turns on stands. */
+export type SectionState =
+  /** Something of it is on. */
+  | "on"
+  /** It waits for the person there. */
+  | "asks"
+  /** None of it is on. */
+  | "off";
+
+/** A page of the settings of Tisty. */
+export type SettingsSection =
+  /** What Tisty writes for the agents of this computer, and in whose folders. */
+  | "agents"
+  /** How Tisty looks, and its language. Since 1.1. */
+  | "window"
+  /** When and how Tisty tells the person of something. Since 1.1. */
+  | "notices"
+  /** How documents are written and signed. Since 1.1. */
+  | "writing"
+  /** What Tisty keeps on this computer, and how much it weighs. Since 1.1. */
+  | "storage";
 
 /** How a write ended. */
 export interface Settled {
