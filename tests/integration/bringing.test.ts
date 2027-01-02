@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
-import { refuses } from "../../sdk/simulated.mjs";
+import type { FilesListArgs } from "tisty-api";
+import { type Answers, refuses } from "../../sdk/simulated.mjs";
 import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { called, filesIn, founded, gave, given, offered, quiet, readable, says, sent } from "../agents.ts";
 import { DENIED, no } from "../answered.ts";
@@ -133,6 +134,19 @@ describe("the window to bring files", () => {
     assert.equal(called(mine, "files.list")[0]?.refused, "denied");
     await says(frame, "Your agents’ files could not be looked for.");
     assert.equal(await frame.locator("dialog [role=alert]").count(), 1);
+  });
+
+  it("offers what the others hold when one of them cannot be read", async (t) => {
+    const list = held["files.list"] as (asked: FilesListArgs) => never;
+    const answers: Answers = {
+      ...held,
+      "files.list": (asked) => ("file" in asked.of && asked.of.file === "skills" ? refuses("failed")() : list(asked)),
+    };
+    const { frame, askedToOpen } = await folderPage(t, answers);
+    await askedToOpen("bring");
+    const names = (await ticks(frame)).join();
+    assert.match(names, /CLAUDE\.md/);
+    assert.doesNotMatch(names, /tidy/);
   });
 
   it("says nothing of a folder that is not there", async (t) => {
