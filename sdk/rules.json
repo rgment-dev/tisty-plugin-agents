@@ -5438,6 +5438,9 @@
           "maxLength": 200,
           "minLength": 1
         },
+        "items[].folders": {
+          "maxItems": 200
+        },
         "items[].id": {
           "maxLength": 81,
           "minLength": 1

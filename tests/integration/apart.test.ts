@@ -36,9 +36,9 @@ const optional = [
 const refused = (mine: Mine) => mine.calls.filter((one) => one.refused === "denied");
 
 describe("each permission the person may take away", () => {
-  it("is every one but the two that everything is read with", () => {
+  it("is every one but the one that everything is read with", () => {
     const required = manifest.permissions.filter((one) => one.required).map((one) => one.id);
-    assert.deepEqual(required, ["docs.read", "agents.read"]);
+    assert.deepEqual(required, ["docs.read"]);
   });
 
   for (const id of optional) {

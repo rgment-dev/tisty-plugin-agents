@@ -1,4 +1,4 @@
-import type { Activity, PlaceCard } from "tisty-api";
+import type { Activity, ItemChange, PlaceCard } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
 import { ownSkills, shortIn } from "../core/folder.ts";
 import { reachingHere, type Row } from "../core/held.ts";
@@ -71,7 +71,5 @@ export async function readSidebar(
   };
 }
 
-/** Takes options of the plugin out of the menu of the folder. */
-export const hideOptions = (ids: readonly string[]) =>
-  call("ui.setItems", { items: ids.map((id) => ({ kind: "bar", id, hidden: true })) });
+export const tellMenu = (items: readonly ItemChange[]) => call("ui.setItems", { items });
 export const drawTree = (all: Seen) => call("tree.show", { tree: TREE, rows: treeOf(all) });

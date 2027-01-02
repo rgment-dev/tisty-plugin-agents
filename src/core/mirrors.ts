@@ -55,6 +55,8 @@ export interface OwnFile {
 export interface Mirrored {
   /** Whether they are what keeps the files of the assistants: until Tisty goes over to them there is none. */
   readonly isKept: boolean;
+  /** Whether nothing of the files comes to Tisty. */
+  readonly isOneWay: boolean;
   /** Null where Tisty does not tell them: then they are neither read nor said here. */
   readonly pauses: readonly Pause[] | null;
   /** The places the person took away, or has yet to choose here: nothing is written there, paused or not. */
@@ -65,7 +67,7 @@ export interface Mirrored {
   readonly mirrors: readonly string[];
 }
 
-export const NOT_KEPT: Mirrored = { isKept: false, pauses: null, unplaced: [], files: [], own: new Map(), mirrors: [] };
+export const NOT_KEPT: Mirrored = { isKept: false, isOneWay: false, pauses: null, unplaced: [], files: [], own: new Map(), mirrors: [] };
 
 /** A file as every call takes it. */
 export interface FileAt {
@@ -111,7 +113,8 @@ export function keptIn(cards: readonly Told[]): Mirrored {
   );
   const carrying = cards.filter(({ of }) => !of?.own);
   const mirrors = [...new Set(carrying.map(({ mirror }) => mirror))];
-  const kept = { isKept: carrying.length > 0, unplaced, files, own, mirrors };
+  const isOneWay = carrying.length > 0 && carrying.every(({ way }) => way === "out");
+  const kept = { isKept: carrying.length > 0, isOneWay, unplaced, files, own, mirrors };
   if (cards.some((one) => one.paused === undefined)) return { ...kept, pauses: null };
   const all = new Map<string, Pause>();
   for (const { mirror, paused = [] } of cards) {

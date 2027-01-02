@@ -10,6 +10,9 @@ const isOfAnAgent = ({ by }: ReviewCard): boolean => by.kind === "agent";
 
 /** What an assistant proposes over a document, among all that waits for the person there. */
 export async function proposedTo(doc: string): Promise<ReviewCard | undefined> {
+  // Asked with nothing else, Tisty has it read before the card opens.
+  const { items: all } = await call("reviews.list", { of: { doc } });
+  if (!all.some((one) => one.kind === "change" && isOfAnAgent(one))) return undefined;
   const { items } = await call("reviews.list", { of: { doc }, kinds: ["change"], fields: true });
   return items.find(isOfAnAgent);
 }
