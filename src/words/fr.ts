@@ -126,6 +126,7 @@ export const fr: Words = {
   hookMeterBySeat: "Par endroit",
   hookMeterByVersion: "Par version",
   hookMeterThisVersion: "Celle que tu vois",
+  hookMeterLatestVersion: "La dernière exécutée",
   hookMeterOlderVersion: "Une version antérieure ({{name}})",
   hookMeterRunsOlder:
     "Son dernier appel a exécuté une version antérieure à celle que tu vois : enregistre-la pour exécuter celle-ci.",

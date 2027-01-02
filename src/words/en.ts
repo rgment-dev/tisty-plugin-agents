@@ -124,6 +124,7 @@ export const en = {
   hookMeterBySeat: "By place",
   hookMeterByVersion: "By version",
   hookMeterThisVersion: "The one you see",
+  hookMeterLatestVersion: "The latest to run",
   hookMeterOlderVersion: "An earlier one ({{name}})",
   hookMeterRunsOlder:
     "Its latest call ran an earlier version than the one you see: register it to run this one.",
