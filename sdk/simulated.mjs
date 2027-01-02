@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
-import { added, read } from "./reading.mjs";
+import { added, isOlder, read } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 
 // As long as Tisty waits for a page before it counts it as stopped.
@@ -145,6 +145,7 @@ export const ANSWERS = {
   "card.copyPath": null,
   "card.setEditing": null,
   "activity.get": (asked) => ({ items: (asked?.of ?? [TASK_OF]).map(quietOf) }),
+  "settings.check": (asked) => ({ state: ["agents", "notices"].includes(asked?.section) ? "on" : null }),
   "clock.set": { answer: "done" },
   "clock.list": NONE,
   "device.findPrograms": (asked) => ({ items: (asked?.names ?? []).map((name) => ({ name, found: true })), next: null }),
@@ -245,7 +246,7 @@ export const PAGES = {
   "agents.openImport": BEHIND,
   "agents.runSync": ASKING,
   "agents.setSync": ASKING,
-  "processes.run": BEHIND,
+  "processes.run": ASKING,
   "sync.run": BEHIND,
   "notices.show": BEHIND,
   "block.get": ["block", "block-window"],
@@ -262,7 +263,9 @@ export const PAGES = {
   "card.copyPath": ["card"],
   "card.setEditing": ["card"],
 };
-const hasCall = (method, page) => !Object.hasOwn(PAGES, method) || PAGES[method].includes(page);
+// A page that came to have a call later than the call itself.
+const LATER = { "processes.run": { card: "1.1" } };
+const hasCall = (method, page, api = RULES.api) => (!Object.hasOwn(PAGES, method) || PAGES[method].includes(page)) && !isOlder(api, LATER[method]?.[page] ?? "1.0");
 
 const SIZED = {
   documentBytes: ["text"],
@@ -437,8 +440,10 @@ const LENT = {
   "mermaid@13": `export default { initialize() {}, render: async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>' }) };`,
 };
 
+const manifestOf = (built) => JSON.parse(readFileSync(join(built, "manifest.json"), "utf8"));
+
 function lending(built, uses) {
-  const declared = JSON.parse(readFileSync(join(built, "manifest.json"), "utf8")).uses ?? [];
+  const declared = manifestOf(built).uses ?? [];
   for (const name of Object.keys(uses)) if (!declared.includes(name)) throw new Error(`manifest.json does not declare ${name} in its uses`);
   return (path) => {
     const [, name, file] = /^@uses\/([^/]+)\/(.+)$/.exec(path) ?? [];
@@ -479,9 +484,9 @@ async function served(built, told, uses) {
 const ringing = ({ reminders }) => (Array.isArray(reminders) && reminders.length > 0 ? ["notices.show"] : []);
 const RINGS = { "tasks.create": ringing, "tasks.update": ringing };
 
-export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
+export const answering = ({ told, api, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
-  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page)) return no("unknown");
+  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page, api)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
@@ -546,7 +551,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     throw error;
   }
 
-  const answered = answering({ told, granted, answers, broken });
+  const answered = answering({ told, api: manifestOf(built).api, granted, answers, broken });
   let watches = 0;
   const watching = [];
 

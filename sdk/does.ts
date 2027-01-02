@@ -74,6 +74,9 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
     outcome: "reads",
     propose: "writes",
   },
+  settings: {
+    check: "reads",
+  },
   store: {
     getAll: "reads",
   },
