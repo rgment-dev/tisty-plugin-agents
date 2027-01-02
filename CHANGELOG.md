@@ -41,6 +41,7 @@ each thing they would notice.
 - Every permission but the one it reads your documents with can be taken away by itself.
 - Pausing an assistant in Tisty's Settings shows at once in the sidebar and in the menu of its
   folder.
+- The AGENTS folder fills in by itself in the sidebar when Tisty was busy as it was told.
 
 ## 0.6.1
 
