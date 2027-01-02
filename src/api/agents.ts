@@ -3,23 +3,15 @@ import type {
   TistyMethods,
 } from "tisty-api";
 import { call } from "../../sdk/bridge.ts";
-import type { AgentHook } from "../core/tree.ts";
 
 export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 
 /** How what Tisty has of its own for the assistants stands, as its Settings tell it. */
 export const ownState = async () => (await call("agents.check", {})).own;
 
-export const hooksHeld = async (): Promise<readonly AgentHook[]> => {
-  const { items } = await call("agents.listHooks", { kind: "tisty" });
-  return items.filter((one): one is AgentHook => "id" in one);
-};
-export const hookOf = (id: string, distro?: string) =>
-  call("agents.getHook", distro ? { id, distro } : { id });
+export const hookOf = (id: string) => call("agents.getHook", { id });
 
 // Tisty takes what asks the person only within a second of their click: nothing is awaited before these.
-export const setHook = (id: string, on: boolean, distro?: string) =>
-  call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>

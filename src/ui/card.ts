@@ -109,7 +109,7 @@ function body(tools: With) {
       isIdle ? quiet : null,
       read.isOff ? idle : null,
       here(now),
-      waits(read.here === "not-agreed" || read.hook?.look.state === "not-agreed" ? now : null),
+      waits(read.here === "not-agreed" ? now : null),
       proposed(read.proposed ? [read.proposed, now] : null),
       files.some((one) => isFronted(one, doc)) ? fronted : null,
       still.length > 0 ? held : null,

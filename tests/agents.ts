@@ -2,10 +2,11 @@ import "./browser.ts";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Activity, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
+import type { Activity, AgentLine, DocRead, FolderCard, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
+import { fenced, hooksTold, type HookWorld, hookWorld } from "./hooked.ts";
 import { clashOf, copiesIn, foldersFor, given, mirroredOf, placesFor, runsOf, wordsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, DOC, docCard, fileCard, hookLook, quietActivity } from "./samples.ts";
+import { activityBy, DOC, docCard, fileCard, quietActivity } from "./samples.ts";
 import { doc, type Shown } from "./shown.ts";
 
 export * from "./samples.ts";
@@ -19,7 +20,6 @@ const QUIET_MS = 150;
 const ROOM = { width: "720px", height: "2600px", border: "0" };
 const WRITES: ReadonlySet<string> = new Set([
   "agents.runHook",
-  "agents.setHook",
   "agents.setHookEntry",
   "docs.append",
   "docs.create",
@@ -29,6 +29,8 @@ const WRITES: ReadonlySet<string> = new Set([
   "mirror.pause",
   "mirror.set",
   "places.ask",
+  "processes.drop",
+  "processes.keep",
   "reviews.open",
 ]);
 
@@ -40,7 +42,7 @@ export interface World {
   body: string;
   lines: readonly AgentLine[];
   more: boolean;
-  hooked: HookLook;
+  hooked: HookWorld;
   activity: Activity | null;
   answer: "done" | "declined";
   ran: Partial<Tried>;
@@ -56,7 +58,7 @@ export const worldOf = (over: Partial<World> = {}): World => ({
   body: "---\nagent: global/rule/style.md\n---\nUse tabs\n",
   lines: [],
   more: false,
-  hooked: hookLook(),
+  hooked: hookWorld(),
   activity: quietActivity(),
   answer: "done",
   ran: {},
@@ -135,8 +137,25 @@ export const settled = (answer: World["answer"] = "done") => ({ answer, things: 
 
 /** What Tisty says of the words of the document of the card, or of another that goes to its files. */
 export const docOf = (world: World, id = DOC): DocRead => {
-  const words = { ...readOf(world.body), ...wordsOf(world.shown, world.body, id) };
-  return { ...words, ...world.held, fields: { ...words.fields, ...world.held.fields } };
+  const { shown, hooked, held } = world;
+  const isHook = shown?.kind === "hook" && id === DOC;
+  const body = isHook ? `---\nagent: x\n---\n${fenced(hooked.script)}` : world.body;
+  const words = { ...readOf(body), ...wordsOf(shown, body, id) };
+  return { ...words, ...held, fields: { ...words.fields, ...(isHook && hooked.fields), ...held.fields } };
+};
+
+const hookTold = ({ shown, hooked }: World) => hooksTold(shown?.kind === "hook" ? { [DOC]: hooked } : {});
+
+/** The folders the person gave, the ones of its hooks with all their uses. */
+const placesOf = (world: World): readonly PlaceCard[] => {
+  const its = hookTold(world).places;
+  const named = new Map(its.map((one) => [one.place, one]));
+  const given = placesFor(world.shown).map((one) => {
+    const same = named.get(one.place);
+    named.delete(one.place);
+    return same ? { ...one, uses: [...new Set([...one.uses, ...same.uses])] } : one;
+  });
+  return [...given, ...named.values()];
 };
 
 /** The document of the card, as it is listed with the others. */
@@ -156,17 +175,21 @@ export const answersOf = (world: World): Answers => {
     "docs.listFolders": () => ({ items: [...foldersFor(world.shown), ...world.folders], next: null }),
     "reviews.list": () => ({ items: world.proposals, next: null }),
     "activity.get": activityBy(() => world.activity),
-    "agents.getHook": () => world.hooked,
+    "agents.getHook": () => world.hooked.look,
+    "processes.list": () => hookTold(world).answers["processes.list"],
+    "processes.keep": ({ scripts }) => ({ answer: world.answer, items: scripts.map((one) => ({ script: one.name, lines: [] })) }),
+    "processes.drop": () => settled(world.answer),
+    "platform.listWsl": () => hookTold(world).answers["platform.listWsl"],
+    "store.getAll": (args) => hookTold(world).answers["store.getAll"](args),
     "history.compare": () => runsOf(world.lines, world.more),
     "history.list": ({ of }) => ({ items: copiesIn(world.shown, of), next: null }),
     "history.get": ({ of }) => ({ of, text: "the whole file", print: "p", next: null, veiled: 0 }),
     "history.restore": () => ({ ...done(), things: [], print: null, review: null }),
     "reviews.open": () => ({ ...done(), things: [] }),
-    "places.list": () => ({ items: placesFor(world.shown), next: null }),
-    "mirror.list": () => ({ items: mirroredOf(world.shown), next: null }),
+    "places.list": () => ({ items: placesOf(world), next: null }),
+    "mirror.list": () => ({ items: [...mirroredOf(world.shown), ...hookTold(world).mirrors], next: null }),
     "mirror.pause": () => settled(world.answer),
     "mirror.drop": () => settled(world.answer),
-    "agents.setHook": done,
     "agents.setHookEntry": done,
     "agents.runHook": () => ({
       answer: world.answer,

@@ -8,7 +8,6 @@ import {
 import { NOT_KEPT } from "../core/mirrors.ts";
 import { stanceOf } from "../core/stance.ts";
 import { unusedOf } from "./activity.ts";
-import { hooksHeld } from "./agents.ts";
 import { agentsHeld } from "./docs.ts";
 import type { Files } from "./files.ts";
 import { leftShort } from "./founding.ts";
@@ -30,11 +29,10 @@ const proposedIn = async (
 
 /** All the page of the folder says. The documents have to be read; of the rest, only what the assistants propose is told when they are missed. */
 export async function readFolder(has: (permission: string) => boolean, files: Files): Promise<FolderRead> {
-  const [held, proposed, left, hooks, kept, places] = await Promise.all([
+  const [held, proposed, left, kept, places] = await Promise.all([
     agentsHeld(),
     proposedIn(has),
     leftShort(has),
-    has("agents.hooks") ? orElse(hooksHeld(), null) : [],
     orElse(keptByMirrors(has), null),
     orElse(placesGiven(), []),
   ]);
@@ -46,7 +44,6 @@ export async function readFolder(has: (permission: string) => boolean, files: Fi
     offered: await orElse(files.offered({ places, rows, kept: kept ?? NOT_KEPT }, has), null),
     short: shortIn(own, places, left),
     idle: await unusedOf(ownSkills(own), has),
-    hooks,
     kept,
     places,
   };

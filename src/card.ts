@@ -13,12 +13,14 @@ import { copyRule, goByFolder, moveSkills, setHeader, setTrigger } from "./api/f
 import { openAgentsSettings, openHistory } from "./api/docs.ts";
 import { keptByMirrors, leaveToThem, PausedByThem } from "./api/mirrors.ts";
 import { type Allowed, allowed, NotGiven } from "./api/permissions.ts";
+import { approveAgain, registerHook, takeOutHook } from "./api/hooks.ts";
 import { leadTo, setHere as goHere, setSync, skillCopies } from "./api/places.ts";
 import { differenceOf, openProposed, openWaiting } from "./api/reviews.ts";
 import { asking } from "./core/asking.ts";
 import { type CardFile, isTouched } from "./core/card-files.ts";
 import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { markAt, type Period } from "./core/hook-figures.ts";
+import { isWhole, type Whole } from "./core/hook-links.ts";
 import { latest } from "./core/latest.ts";
 import type { Mirrored, Waits } from "./core/mirrors.ts";
 import { whomOf } from "./core/places.ts";
@@ -28,6 +30,7 @@ import { heard, Unasked } from "./core/unasked.ts";
 import { showTree } from "./handlers/show-tree.ts";
 import type { Actions, Now } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
+import { triggerSaid } from "./ui/saying/hooks.ts";
 import { foundingSaid } from "./ui/saying/founding.ts";
 import { wordsIn } from "./words/index.ts";
 
@@ -63,6 +66,12 @@ function partUnread({ keptFailed, hookFailed, proposedFailed }: CardRead): Now["
   if (hookFailed !== undefined) return { what: "agentHookUnread", why: said(hookFailed) };
   return proposedFailed === undefined ? null : { what: "agentProposedUnread", why: said(proposedFailed) };
 }
+
+const usedSaid = ({ trigger }: Whole): string => triggerSaid(trigger, words());
+
+/** Where a hook is and how, for its rows to be drawn again once that changes. */
+const standing = (card: CardRead | null | undefined): string | undefined =>
+  card?.hook && JSON.stringify(card.hook.seats.map(({ state }) => state));
 
 /** Tisty asks nothing of a script that nothing here runs. That ends as any other try: saying which kind it is. */
 async function tried(id: string, needs: string | null, distro?: string): Promise<HookTried> {
@@ -171,13 +180,12 @@ export async function start(into: HTMLElement): Promise<void> {
   const reads = latest(
     async (id: string) => {
       await allows.ready;
-      const seesHooks = allows.has("agents.hooks");
-      const card = await readCard(id, { seesHooks, has: allows.has, period: page.period });
+      const card = await readCard(id, { has: allows.has, period: page.period });
       return { id, card };
     },
     (read) => {
-      const was = page.read?.id === read.id ? page.read.card?.hook?.look.state : undefined;
-      const state = read.card?.hook?.look.state;
+      const was = page.read?.id === read.id ? standing(page.read.card) : undefined;
+      const state = standing(read.card);
       page.read = read;
       // Registered or taken out from a window of Tisty's own, no document changed and the rows still say it as it was.
       if (was !== undefined && state !== undefined && was !== state) showTree();
@@ -287,6 +295,13 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     const one = page.read?.card && of(page.read.card);
     return one ? done(doing(one)) : false;
   };
+  // What they say yes to here is what the hook runs, so the yes for its script is asked for at once.
+  const changing = async (question: () => Promise<{ readonly answer: Answer }>) => {
+    const { hook: ran } = page.read?.card ?? {};
+    const ended = await question();
+    if (ran && ended.answer === "done") await approveAgain(ran, allows.has, usedSaid).catch(() => undefined);
+    return ended;
+  };
   const isLeft = (path: string) => page.read?.card?.files.some((one) => one.path === path && one.isLeft) === true;
   const leave = async (path: string, isLeftNow: boolean) => leaveToThem(id, fileOf(path).place, isLeftNow);
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
@@ -344,7 +359,7 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     moveSkill: (to) => done(allows.using("docs.organize", () => moveSkills([id], to, page.read?.card?.rows))),
     applyHere: () => done(allows.using("mirror.out", () => setHere(true))),
     takeOutHere: () => done(allows.using("mirror.out", () => setHere(false))),
-    settleProposed: (leaning) => withRead((card) => card.proposed, (one) => openProposed(one, leaning)),
+    settleProposed: (leaning) => withRead((card) => card.proposed, (one) => changing(() => openProposed(one, leaning))),
     agree: () => withRead((card) => card.unagreed, (waits) => openWaiting(waits)),
     goByFolder: () =>
       withRead(
@@ -354,30 +369,39 @@ function actionsOf(id: string, page: Page, allows: Allowed, { draw, reread, retr
     keepTheirs: (path) => done(leave(path, true)),
     writeTisty: (path) => done(isLeft(path) ? leave(path, false) : settle(path, "tisty")),
     setHeader: (header) => done(allows.using("docs.organize", () => setHeader(id, docPrint(), header))),
-    setTrigger: (trigger) => done(allows.using("docs.organize", () => setTrigger(id, docPrint(), trigger))),
+    setTrigger: (trigger) => done(changing(() => allows.using("docs.organize", () => setTrigger(id, docPrint(), trigger)))),
     setSync: (on, agent) => done(allows.using("mirror.out", () => turned(on, agent))),
     edit: (on) => tell(setEditing(on)),
     openHistory: () => tell(allows.using("ui.open", () => openHistory(id))),
     openSettings: () => tell(allows.using("ui.open", openAgentsSettings)),
     copyLink: () => tell(allows.using("ui.copy", () => copyLink(id))),
-    setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
+    registerHook: (script) =>
+      withRead(
+        (card) => card.hook,
+        async ({ hook, seats, known }) => {
+          const seat = seats.find((one) => one.script === script);
+          if (!seat || !isWhole(hook)) throw new Error("it is no longer as it was");
+          const register = () => registerHook(hook, seat, known, usedSaid(hook));
+          return allows.using("mirror.out", () => allows.using("store.own", register));
+        },
+      ),
+    takeOutHook: (script) =>
+      withRead(
+        (card) => card.hook,
+        async ({ seats, known }) => {
+          const seat = seats.find((one) => one.script === script);
+          return seat ? takeOutHook(seat, known) : { answer: "declined" };
+        },
+      ),
     countFrom: (period) => void afresh(counts(period)),
     markCalls: (on) => done(allows.using("store.own", () => setMark(id, markAt(on, new Date())))),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
     tryHook(ended, distro) {
-      const question = tried(id, page.read?.card?.hook?.look.needs ?? null, distro?.id);
+      const question = tried(id, page.read?.card?.hook?.look?.needs ?? null, distro?.id);
       question.then((one) => one.answer === "done" && ended(one)).catch(() => undefined);
       void ask(question);
     },
     copyOf: (of) => shown(wordsOfCopy(of)),
-    async hookIn(distro) {
-      try {
-        return await afresh(agents.hookOf(id, distro.id));
-      } catch (why) {
-        refuse(why);
-        return null;
-      }
-    },
     async copyText(text) {
       try {
         await afresh(allows.using("ui.copy", () => copyText(text)));

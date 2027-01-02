@@ -1,7 +1,6 @@
 import type {
   AgentWhom,
   HookEntry,
-  HookLook,
   HookTried,
   ReviewLeaning,
   Thing,
@@ -9,7 +8,7 @@ import type {
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
 import type { Period } from "../core/hook-figures.ts";
-import type { Distro } from "../core/hook-rules.ts";
+import type { Distro } from "../core/hook-links.ts";
 import type { SkillHeader } from "../core/skill-head.ts";
 import type { Trigger } from "../core/trigger.ts";
 import type { Used } from "../core/used.ts";
@@ -49,7 +48,9 @@ export interface Actions {
   openHistory(): void;
   openSettings(): void;
   copyLink(): void;
-  setHook(on: boolean, distro?: Distro): Promise<boolean>;
+  /** Has the person approve the script and the line that runs it in the files of its assistants, or mends what is there. */
+  registerHook(script: string): Promise<boolean>;
+  takeOutHook(script: string): Promise<boolean>;
   /** Counts its calls from then on in the card, or tells why it could not. */
   countFrom(period: Period): void;
   /** Counts them from now on, or all of them again. */
@@ -57,7 +58,6 @@ export interface Actions {
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
   tryHook(ended: (tried: HookTried) => void, distro?: Distro): void;
   copyOf(copy: Thing): Promise<string | null>;
-  hookIn(distro: Distro): Promise<HookLook | null>;
   /** Thinks of giving the skill to someone else, or null once they no longer do. */
   choose(to: AgentWhom | null): void;
   copyText(text: string): Promise<boolean>;

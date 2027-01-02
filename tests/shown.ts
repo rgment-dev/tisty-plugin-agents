@@ -98,4 +98,4 @@ export const skillDoc = (over: Partial<Shown> = {}) =>
   });
 
 export const hookDoc = (over: Partial<Shown> = {}) =>
-  doc({ kind: "hook", name: "guard", title: "Guard", of: "this", places: [], given: ALL_FOLDERS, ...over });
+  doc({ kind: "hook", name: "guard.sh", title: "Guard", of: "this", places: [], given: ALL_FOLDERS, ...over });

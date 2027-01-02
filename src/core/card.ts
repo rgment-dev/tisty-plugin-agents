@@ -12,13 +12,20 @@ import type { CopyInto, NotCopied } from "./founded.ts";
 import type { Row } from "./held.ts";
 import type { Here, Rival, Whose } from "./here.ts";
 import type { Figures } from "./hook-figures.ts";
+import type { Hook } from "./hook-links.ts";
+import type { Known, Seat } from "./hook-seats.ts";
 import type { Mirrored, Waits } from "./mirrors.ts";
 import type { Reach } from "./reach.ts";
 import type { SkillCopy } from "./skill-copies.ts";
 import type { SkillUse } from "./skill-use.ts";
 
 export interface Hooked {
-  readonly look: HookLook;
+  readonly hook: Hook;
+  /** Where it is, this computer first. */
+  readonly seats: readonly Seat[];
+  readonly known: Known;
+  /** What else Tisty tells of it, when the person lets it. */
+  readonly look?: HookLook;
   /** Null when Tisty does not tell how it runs. */
   readonly figures: Figures | null;
 }
@@ -105,7 +112,14 @@ export interface Rights {
   readonly spread: boolean;
   /** Whether it may copy a rule to another document. */
   readonly add: boolean;
+  /** Whether it may tell where a hook runs, and take it out. */
   readonly hooks: boolean;
+  /** Whether what Tisty ran before for the plugin is told: without these two it goes on by itself. */
+  readonly knows: boolean;
+  /** Whether it may put a hook in the files of its assistants. */
+  readonly register: boolean;
+  /** Whether it may try a hook, and settle the entries of before. */
+  readonly tries: boolean;
   /** Whether it may keep from when the person wants the calls of a hook counted. */
   readonly mark: boolean;
   /** Whether it may open where the person decides on a file that changed outside. */
@@ -149,7 +163,10 @@ export const rightsOf = (
   write: !locked && may("mirror.out"),
   spread: may("mirror.out"),
   add: may("docs.add"),
-  hooks: has("agents.hooks"),
+  hooks: has("processes.keep"),
+  knows: ["mirror.out", "mirror.obeyed"].every(has),
+  register: has("processes.keep") && ["mirror.runnable", "mirror.obeyed"].every(has) && ["mirror.out", "store.own"].every(may),
+  tries: has("agents.hooks"),
   mark: may("store.own"),
   choose: !locked && (has("mirror.out") || has("mirror.in")),
   see: has("reviews.read") && has("mirror.in"),
@@ -165,7 +182,7 @@ export const rightsOf = (
     see: asks("reviews.read"),
     copies: asks("history.read"),
     review: asks("reviews.read"),
-    hooks: asks("agents.hooks"),
+    hooks: asks("processes.keep"),
     figures: asks("activity.read"),
   },
 });

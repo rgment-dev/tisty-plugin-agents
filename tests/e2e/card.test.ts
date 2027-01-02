@@ -1,3 +1,5 @@
+import type { MirrorSetArgs } from "tisty-api";
+import { hookWorld, registeredWorld } from "../hooked.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Place, Shown } from "../shown.ts";
@@ -10,7 +12,6 @@ import {
   count,
   factOf,
   hookDoc,
-  hookLook,
   offered,
   onScreen,
   place,
@@ -86,9 +87,13 @@ test("a skill of the shared folder is given to all and shows its new folders", a
 
 test("a hook is registered, verified, tried once and taken out", async (t) => {
   const remembered = (world: World) => ({
-    "agents.setHook": ({ on }: { on: boolean }) => {
-      world.hooked = hookLook({ state: on ? "registered" : "waiting" });
-      return { answer: "done" as const };
+    "mirror.set": ({ mirrors = [] }: MirrorSetArgs) => {
+      world.hooked = registeredWorld();
+      return { answer: "done" as const, mirrors: mirrors.map(({ mirror }) => mirror ?? ""), changes: [], more: false };
+    },
+    "processes.drop": () => {
+      world.hooked = hookWorld();
+      return settled();
     },
   });
   const ran = { code: 2, error: { text: "no rm", cut: false }, tookMs: 41 };
@@ -100,7 +105,7 @@ test("a hook is registered, verified, tried once and taken out", async (t) => {
   await becomes(() => offered(frame, "Take it out of the agents"), true);
   assert.equal(await offered(frame, "Register"), false);
   await press("Verify");
-  await says(frame, "Claude Code · Registered, runs this Tisty");
+  await says(frame, "Claude Code · Registered");
   await press("Try it once");
   await says(frame, "It ended with 2: it stops the call · 41 ms");
   await press("Take it out of the agents");
@@ -109,11 +114,7 @@ test("a hook is registered, verified, tried once and taken out", async (t) => {
   assert.equal(await offered(frame, "Take it out of the agents"), false);
   assert.ok(!(await text(frame)).includes("Take it out of the agents"));
   assert.deepEqual(
-    asked(mine).map(({ method, args }) => [method, args.on]),
-    [
-      ["agents.setHook", true],
-      ["agents.runHook", undefined],
-      ["agents.setHook", false],
-    ],
+    asked(mine).map(({ method }) => method),
+    ["processes.keep", "mirror.set", "agents.runHook", "mirror.drop", "mirror.drop", "processes.drop"],
   );
 });

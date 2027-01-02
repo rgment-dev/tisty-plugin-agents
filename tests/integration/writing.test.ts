@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { Refusal } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
+import type { Whole } from "../../src/core/hook-links.ts";
+import { DISTRO, hookWorld, registered, WITH_DISTRO } from "../hooked.ts";
 import { es } from "../../src/words/es.ts";
 import {
   button,
@@ -10,10 +12,8 @@ import {
   changed,
   clashOf,
   count,
-  DOC,
   doc,
   hookDoc,
-  hookLook,
   offered,
   outside,
   place,
@@ -34,7 +34,7 @@ const WRITERS = [
   "Register",
   "Take it out of the agents",
 ];
-const NO_WRITING = ["agents.hooks", "docs.add", "docs.organize", "mirror.out", "mirror.in"];
+const NO_WRITING = ["processes.keep", "docs.add", "docs.organize", "mirror.out", "mirror.in"];
 const HIDDEN = [
   ["locked", { locked: true }],
   ["without the permissions", { without: NO_WRITING }],
@@ -95,14 +95,14 @@ describe("what writes", () => {
       assert.deepEqual(await offers(frame), []);
     });
 
-  // Without agents.hooks Tisty does not let the hook be read, so there is nothing to verify.
+  // Without processes.keep Tisty does not tell where it runs, so there is nothing to verify.
   const CHECKS = { locked: 2, "without the permissions": 0 };
   const ON_HOOK = { locked: LOCKED_HOOK, "without the permissions": [] };
   for (const [how, over] of HIDDEN)
     it(`offers on a hook ${how} only what leaves it as it is`, async (t) => {
-      const hooked = hookLook({
-        state: "changed",
-        distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: true }],
+      const before = (hook: Whole) => ({ ...hook, script: "exit 1\n" });
+      const hooked = hookWorld({
+        known: (hook) => registered(before(hook), DISTRO.name, registered(before(hook), null, WITH_DISTRO)),
       });
       const { frame } = await card(t, { shown: hookDoc(), hooked }, over);
       assert.deepEqual(await offers(frame), ON_HOOK[how]);
@@ -112,7 +112,7 @@ describe("what writes", () => {
   it("registers a locked hook and tries it once", async (t) => {
     const { mine, frame, press } = await card(t, { shown: hookDoc() }, { locked: true });
     await press("Register");
-    assert.deepEqual(sent(mine, "agents.setHook"), [{ id: DOC, on: true }]);
+    assert.equal(sent(mine, "processes.keep").length, 1);
     await press("Verify");
     assert.equal(await offered(frame, "Try it once"), true);
   });

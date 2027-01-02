@@ -6,6 +6,7 @@ export const USED_BY = {
   "history.read": "history.list",
   "history.restore": "history.restore",
   "mirror.out": "mirror.set",
+  "processes.keep": "processes.list",
   "agents.hooks": "agents.getHook",
   "files.read": "files.list",
   "activity.read": "activity.get",

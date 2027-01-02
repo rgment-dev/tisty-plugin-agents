@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { card, fullActivity, hookDoc, hookLook, says } from "../agents.ts";
+import { registeredWorld } from "../hooked.ts";
+import { card, fullActivity, hookDoc, says } from "../agents.ts";
 
 test("the details of a grade tell each part, what Tisty noticed, the time and each version", async (t) => {
   const shown = hookDoc();
-  const hooked = hookLook({ state: "registered" });
+  const hooked = registeredWorld();
   const { frame, press } = await card(t, { shown, hooked, activity: fullActivity() });
   await says(frame, "2 of 5");
   await says(frame, "before: 4");

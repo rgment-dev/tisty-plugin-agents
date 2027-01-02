@@ -2,8 +2,6 @@ import type {
   Activity,
   DocListed,
   FolderCard,
-  HookListed,
-  HookLook,
   OwnState,
   TreeAdd,
   TreeRow,
@@ -12,15 +10,16 @@ import { assistantNamed, byRank } from "./assistants.ts";
 import { hasRules } from "./founded.ts";
 import type { Row } from "./held.ts";
 import { warnedOf } from "./hook-figures.ts";
-import { mends, missedBy, registrable, runsNowhere } from "./hook-rules.ts";
+import { missedBy, runsNowhere, type Seat, type SeatState } from "./hook-seats.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 import type { Stance } from "./stance.ts";
 
-export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
-
 export interface SeenHook {
-  readonly hook: AgentHook;
-  readonly look: HookLook | null;
+  readonly row: Pick<Row, "id" | "everyone">;
+  /** Where it is, null when that could not be read, or none while the person does not let it be known. */
+  readonly seats?: readonly Seat[] | null;
+  /** How long each call of it has. */
+  readonly seconds: number | null;
   /** How it has run since its last change, when Tisty tells. */
   readonly counted?: Activity;
 }
@@ -135,18 +134,20 @@ const ruleChoices = ({ state, forAll }: Seen, rules: readonly Row[]) => {
   return levels.map((level) => ({ name: lined(named(level, forAll)), value: level }));
 };
 
-export const hookState = ({ hook, look, counted }: SeenHook): string => {
-  if (!registrable(hook.state)) return "hook-off";
-  if (!look) return "hook-failed";
-  if (!look.doorOpen) return "hook-off";
-  const seats = [look, ...look.distros];
-  if (mends(look) || seats.some((one) => one.state === "changed" && !one.kept))
-    return "hook-failed";
-  if (seats.some((one) => one.state !== "registered")) return "hook-waits";
-  if (look.distros.length === 0 && runsNowhere(look)) return "hook-off";
-  if (!runsNowhere(look) && missedBy(look).length > 0) return "hook-failed";
-  return counted && warnedOf(counted, look.timeoutSeconds) ? "hook-warns" : "hook-on";
-};
+const RESTS: readonly SeatState[] = ["paused", "unfit", "misread", "away", "distro-missing"];
+const FAILS: readonly SeatState[] = ["broken", "no-program"];
+
+export function hookState({ seats, seconds, counted }: SeenHook): string | null {
+  if (!seats) return seats === null ? "hook-failed" : null;
+  const [here, ...others] = seats;
+  if (RESTS.includes(here.state)) return "hook-off";
+  const there = [here, ...others.filter((one) => one.state !== "distro-missing")];
+  if (there.some((one) => FAILS.includes(one.state))) return "hook-failed";
+  if (there.some((one) => one.state !== "registered")) return "hook-waits";
+  if (there.every(runsNowhere)) return "hook-off";
+  if (there.some((one) => !runsNowhere(one) && missedBy(one).length > 0)) return "hook-failed";
+  return counted && warnedOf(counted, seconds ?? 0) ? "hook-warns" : "hook-on";
+}
 
 const weight = (rows: readonly TreeRow[]): number =>
   new TextEncoder().encode(JSON.stringify(rows)).length;
@@ -171,9 +172,10 @@ const section = (id: string, rows: readonly TreeRow[], add?: TreeAdd): TreeRow[]
   rows.length > 0 || add ? [{ kind: "section", id, ...(add && { add }), rows }] : [];
 
 const hookRows = (hooks: readonly SeenHook[]): TreeRow[] =>
-  hooks
-    .filter(({ hook }) => hook.state !== "elsewhere")
-    .map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) }));
+  hooks.map((one) => {
+    const state = hookState(one);
+    return { kind: "doc", id: one.row.id, ...(state !== null && { state }) };
+  });
 
 const OWN = { on: "own-on", asks: "own-asks", off: "own-off" } as const;
 
@@ -213,7 +215,7 @@ const everyones = (seen: Seen): TreeRow[] => {
     ),
     ...section(
       "hooks",
-      hookRows(hooks.filter(({ hook }) => hook.everyone)),
+      hookRows(hooks.filter(({ row }) => row.everyone)),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
     ...section(
@@ -333,7 +335,7 @@ const homes = (seen: Seen): TreeRow[] => {
       ownSkills(seen, skills),
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
-    ...section("hooks", hookRows(hooks.filter(({ hook }) => !hook.everyone && held.has(hook.id)))),
+    ...section("hooks", hookRows(hooks.filter(({ row }) => !row.everyone && held.has(row.id)))),
     ...section("rules-memory", rest),
   ];
   return mine.length > 0 ? [{ kind: "folder", id: home, rows: mine }] : [];

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { HookLook, TreeRow } from "tisty-api";
+import type { TreeRow } from "tisty-api";
 import type { Row } from "../../src/core/held.ts";
 import { fitting, hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
-import { activity, docCard, folder, hook, hookLook, like, row, slowActivity, state } from "../samples.ts";
+import { seatsOf, type Known } from "../../src/core/hook-seats.ts";
+import { DISTRO, GIVEN, registered, WITH_DISTRO, wholeSaid } from "../hooked.ts";
+import { activity, docCard, folder, like, row, slowActivity, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
 const ALL = { rules: true, skills: true, hooks: true };
@@ -36,10 +38,16 @@ const sectionIn = (rows: readonly TreeRow[], id: string) =>
 const skill = (file: string, name: string, over: Partial<Row> = {}) =>
   row(file, { kind: "skill", name, ...over });
 
-const seenHook = (over: Partial<HookLook> = {}, stateOfIt = over.state ?? "registered") => ({
-  hook: hook("h1", { state: stateOfIt }),
-  look: hookLook({ state: "registered", ...over }),
+const SAID = wholeSaid({ "hook-agents": ["claude-code", "codex"] });
+const ON = registered(SAID, null, GIVEN);
+
+const seenHook = (known: Known = ON, over: Partial<SeenHook> = {}, hook = SAID): SeenHook => ({
+  row: row("h1", { kind: "hook" }),
+  seats: seatsOf(hook, known, null),
+  seconds: 10,
+  ...over,
 });
+const here = (id: string, everyone = true) => seenHook(ON, { row: row(id, { kind: "hook", everyone }) });
 
 describe("the skills of the sidebar", () => {
   it("puts the files of one skill under one row, its SKILL.md first and its label as the name", () => {
@@ -175,26 +183,8 @@ describe("the rules and the + of each section", () => {
 });
 
 describe("the hooks of the sidebar", () => {
-  it("leaves out those of another computer", () => {
-    const hooks: SeenHook[] = [
-      { hook: hook("here"), look: hookLook({ state: "registered" }) },
-      { hook: hook("there", { state: "elsewhere" }), look: null },
-    ];
-    assert.deepStrictEqual(sectionIn(tree({ hooks }), "hooks")?.rows, [
-      { kind: "doc", id: "here", state: "hook-on" },
-    ]);
-  });
-
   it("puts under this computer the ones only for it, and never those of another", () => {
-    const seen = (id: string, over = {}): SeenHook => ({
-      hook: hook(id, over),
-      look: hookLook({ state: "registered" }),
-    });
-    const hooks = [
-      seen("all"),
-      seen("only", { everyone: false }),
-      seen("far", { everyone: false, state: "not-agreed" }),
-    ];
+    const hooks = [here("all"), here("only", false), here("far", false)];
     const docs = [docCard("only", "mine"), docCard("far", "other")];
     const folders = [folder("g", "root", "Global"), folder("other", "root")];
     const [first, mine, ...rest] = tree({ hooks, docs, folders, home: "mine" });
@@ -208,72 +198,45 @@ describe("the hooks of the sidebar", () => {
     assert.deepStrictEqual(rest, []);
   });
 
-  it("says a hook that cannot be registered does not run here", () => {
-    for (const one of ["not-agreed", "placed-by-agent", "away", "elsewhere"] as const)
-      assert.equal(hookState(seenHook({}, one)), "hook-off");
+  const script = (state: "changed" | "no-program" | "paused" | "away"): Known => ({
+    ...ON,
+    scripts: new Map([...ON.scripts].map(([name, one]) => [name, { ...one, state }])),
   });
 
-  it("says something failed when it cannot be read, was lost or runs a copy that is gone", () => {
-    assert.equal(hookState({ hook: hook("h1"), look: null }), "hook-failed");
-    assert.equal(hookState(seenHook({ kept: false })), "hook-failed");
-    assert.equal(hookState(seenHook({ state: "changed", kept: false })), "hook-failed");
-    assert.equal(
-      hookState(
-        seenHook({ distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: false }] }),
-      ),
-      "hook-failed",
-    );
+  it("says a hook that is paused, in the trash or says no moment does not run here", () => {
+    for (const one of ["paused", "away"] as const) assert.equal(hookState(seenHook(script(one))), "hook-off", one);
+    assert.equal(hookState(seenHook(GIVEN, { seats: seatsOf({ ...SAID, trigger: null }, GIVEN, null) })), "hook-off");
+  });
+
+  it("says something failed when it cannot be read, was touched or nothing can run it", () => {
+    assert.equal(hookState(seenHook(ON, { seats: null })), "hook-failed");
+    for (const one of ["changed", "no-program"] as const) assert.equal(hookState(seenHook(script(one))), "hook-failed", one);
+  });
+
+  it("says nothing of it while the person does not let it be known", () => {
+    assert.equal(hookState(seenHook(ON, { seats: undefined })), null);
+    assert.deepStrictEqual(sectionIn(tree({ hooks: [{ ...here("quiet"), seats: undefined }] }), "hooks")?.rows, [
+      { kind: "doc", id: "quiet" },
+    ]);
   });
 
   it("is never green while an assistant that is here does not run it", () => {
-    const [there] = hookLook().places;
-    assert.ok(there);
-    for (const state of [
-      "would-override",
-      "apart",
-      "unread",
-      "puzzling",
-      "linked",
-      "missing",
-      "astray",
-    ] as const) {
-      const amiss = { ...there, agent: "factory", name: "Factory Droid", state };
-      assert.equal(hookState(seenHook({ places: [amiss] })), "hook-failed", state);
-      assert.equal(hookState(seenHook({ places: [there, amiss] })), "hook-failed", state);
-    }
+    for (const state of ["missing", "changed-outside", "cannot"] as const)
+      assert.equal(hookState(seenHook(registered(SAID, null, GIVEN, { state }))), "hook-failed", state);
   });
 
-  it("says it does not run here when none of its assistants is, and stays green when only some are not", () => {
-    const [there] = hookLook().places;
-    assert.ok(there);
-    for (const state of ["not-installed", "no-moment"] as const) {
-      const absent = { ...there, agent: "cursor", name: "Cursor", state };
-      assert.equal(hookState(seenHook({ places: [absent] })), "hook-off", state);
-      assert.equal(hookState(seenHook({ places: [there, absent] })), "hook-on", state);
-    }
-    assert.equal(hookState(seenHook({ places: [] })), "hook-off", "Tisty finds none of them");
+  it("says it does not run here when none of its assistants can, and stays green when only some cannot", () => {
+    const [claude] = GIVEN.places;
+    assert.equal(hookState(seenHook(registered(SAID, null, { ...GIVEN, places: [] }))), "hook-off");
+    assert.equal(hookState(seenHook(registered(SAID, null, { ...GIVEN, places: [claude] }))), "hook-on");
   });
 
   it("says it waits while here or in a distro it is not registered", () => {
-    assert.equal(hookState(seenHook({ state: "waiting" })), "hook-waits");
-    assert.equal(hookState(seenHook({ state: "changed" })), "hook-waits");
-    assert.equal(
-      hookState(seenHook({ distros: [{ id: "{u}", name: "U", state: "waiting", kept: true }] })),
-      "hook-waits",
-    );
-  });
-
-  it("says it does not run while the agents' door is closed, whatever else it says", () => {
-    const doorOpen = false;
-    const lost = [{ id: "{u}", name: "U", state: "changed" as const, kept: false }];
-    for (const one of [
-      seenHook({ doorOpen }),
-      seenHook({ doorOpen, state: "waiting" }),
-      seenHook({ doorOpen, kept: false }),
-      seenHook({ doorOpen, distros: lost }),
-      { ...seenHook({ doorOpen }), counted: slowActivity() },
-    ])
-      assert.equal(hookState(one), "hook-off");
+    assert.equal(hookState(seenHook(GIVEN)), "hook-waits");
+    assert.equal(hookState(seenHook(ON, {}, { ...SAID, script: "exit 1\n" })), "hook-waits");
+    const inBoth = registered(SAID, null, WITH_DISTRO);
+    assert.equal(hookState(seenHook(inBoth)), "hook-waits");
+    assert.equal(hookState(seenHook(registered(SAID, DISTRO.name, inBoth))), "hook-on");
   });
 
   it("says it warns or is on once registered everywhere", () => {

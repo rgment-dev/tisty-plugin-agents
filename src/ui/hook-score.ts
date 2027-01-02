@@ -54,11 +54,11 @@ const dots = (grade: number): HTMLElement => {
 const section = (label: string, lines: readonly HTMLElement[]): HTMLElement[] =>
   lines.length > 0 ? [made("section", { ariaLabel: label }, made("h4", {}, label), ...lines)] : [];
 
-function amiss({ look, figures }: Hooked, words: Speech): HTMLElement[] {
+function amiss({ hook: { trigger }, seats, figures }: Hooked, words: Speech): HTMLElement[] {
   if (!figures) return [];
-  const warned = warningsSaid(warnedOf(figures.counted, look.timeoutSeconds), words);
+  const warned = warningsSaid(warnedOf(figures.counted, trigger?.timeoutSeconds ?? 0), words);
   // What is registered is what runs, and the document says something newer.
-  const isOlder = look.state === "changed" && callsIn(figures.month) > 0;
+  const isOlder = seats[0].state === "changed" && callsIn(figures.month) > 0;
   return [
     ...(isOlder ? [warns(words.t("hookMeterRunsOlder"))] : []),
     ...warned.map(warns),

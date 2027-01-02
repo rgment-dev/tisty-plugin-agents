@@ -4,7 +4,6 @@ import type {
   DocListed,
   FolderCard,
   HookListed,
-  HookState,
   PlaceCard,
   ReviewCard,
 } from "tisty-api";
@@ -19,7 +18,6 @@ import { heads, skillsIn } from "./skill-folders.ts";
 import { memoryFolders, type Offered } from "./spots.ts";
 import type { Assistant, Stance } from "./stance.ts";
 import { SYNCED_PLACES } from "./suggested.ts";
-import type { AgentHook } from "./tree.ts";
 import type { Trigger } from "./trigger.ts";
 
 export type FoundHook = Extract<HookListed, { kind: "found" }>;
@@ -56,8 +54,6 @@ export interface FolderRead {
   readonly short: readonly ShortSkill[];
   /** The skills only for this computer that nobody used in a month, of the ones whose use can be seen. */
   readonly idle: readonly Row[];
-  /** The hooks Tisty has here, none without their permission, or null when they could not be read. */
-  readonly hooks: readonly AgentHook[] | null;
   /** What the mirrors of the plugin keep, or null when Tisty could not tell. */
   readonly kept: Mirrored | null;
   /** The folders the person gave the plugin. */
@@ -132,7 +128,6 @@ const WAITS_HERE: Partial<Record<Here, Why>> = {
   contested: "settle",
   apart: "settle",
 };
-const HOOK_WAITS: Partial<Record<HookState, Why>> = { "not-agreed": "approve", "placed-by-agent": "settle" };
 
 export interface Awaiting {
   readonly id: string;
@@ -162,7 +157,6 @@ function awaitingIn(read: FolderRead): readonly Awaiting[] {
   const { docs, folders, places, proposals, kept } = read;
   const proposed = changesIn(proposals);
   const held = kept ?? NOT_KEPT;
-  const hooks = new Map(read.hooks?.map((one) => [one.id, one.state]));
   const inside = new Map(docs.map((one) => [one.id, one.folder]));
   const filed = new Map<string, MirroredFile[]>();
   for (const one of held.files) filed.set(one.doc, [...(filed.get(one.doc) ?? []), one]);
@@ -171,12 +165,10 @@ function awaitingIn(read: FolderRead): readonly Awaiting[] {
     const files = filesIn(id, headed, null, { ...held, files: filed.get(id) ?? [] }, places);
     const whose = whoseOf(whoseIn(inside.get(id) ?? null, folders), headed);
     const changed = files.filter(isTouched);
-    const state = hooks.get(id);
     const found = new Set<Why | undefined>([
       changed.length > 0 ? "outside" : undefined,
       proposed.has(id) ? "approve" : undefined,
       WAITS_HERE[hereOf(id, headed, files, whose, held)],
-      state && HOOK_WAITS[state],
     ]);
     const whys = WHYS.filter((one) => found.has(one));
     return whys.length > 0 ? [{ id, label, whys, changed, files, level }] : [];
@@ -186,7 +178,7 @@ function awaitingIn(read: FolderRead): readonly Awaiting[] {
 /** The documents that wait for the person, and why each does. */
 export const waitedIn = (read: FolderRead): Waited => ({
   docs: awaitingIn(read),
-  isWhole: read.kept?.isKept === true && read.hooks !== null && read.proposalsFailed === undefined,
+  isWhole: read.kept?.isKept === true && read.proposalsFailed === undefined,
 });
 
 /** How many files changed outside. One made of several documents is told by each of them, and is one file. */

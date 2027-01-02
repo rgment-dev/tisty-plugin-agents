@@ -7,7 +7,6 @@ import {
   doc,
   factOf,
   hookDoc,
-  hookLook,
   offered,
   outside,
   place,
@@ -68,7 +67,7 @@ describe("the head of the card", () => {
 
   it("offers no hook of another computer to be registered", async (t) => {
     const shown = hookDoc({ here: "other-computer" });
-    const { frame } = await card(t, { shown, hooked: hookLook({ state: "elsewhere" }) });
+    const { frame } = await card(t, { shown });
     assert.equal(await offered(frame, "Register"), false);
   });
 
@@ -171,7 +170,7 @@ describe("what else the card says", () => {
 
   it("says when a hook runs, with a way to change it where allowed", async (t) => {
     const RUNS = "Before a tool · Terminal · 10 s at most · Claude Code, Codex";
-    const over = { shown: hookDoc(), hooked: hookLook() };
+    const over = { shown: hookDoc() };
     const { frame, tell } = await card(t, over);
     assert.equal(await factOf(frame, "Runs"), `${RUNS}Change`);
     await tell({ locked: true });

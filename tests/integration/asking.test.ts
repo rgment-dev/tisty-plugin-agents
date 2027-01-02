@@ -32,7 +32,7 @@ const OPENS: Readonly<Record<string, string>> = {
   "docs.setFields": "docs.organize",
   "reviews.list": "reviews.read",
   "mirror.set": "mirror.out",
-  "agents.getHook": "agents.hooks",
+  "processes.list": "processes.keep",
   "history.list": "history.read",
   "files.list": "files.read",
   "activity.get": "activity.read",
@@ -208,10 +208,10 @@ describe("a permission nobody asked for yet", () => {
 
   it("to see how a hook runs is asked for from its card", async (t) => {
     const { mine, press } = await card(t, { shown: hookDoc() }, how(true));
-    assert.deepEqual(called(mine, "agents.getHook"), []);
+    assert.deepEqual(called(mine, "processes.list"), []);
     await press("See where it runs");
-    assert.deepEqual(questions(mine), ["agents.getHook"]);
-    assert.deepEqual(sent(mine, "agents.getHook"), [{ id: DOC }]);
+    assert.deepEqual(questions(mine), ["processes.list"]);
+    assert.deepEqual(sent(mine, "processes.list"), [{}]);
   });
 
   it("is asked for when they want to see how much a skill is used", async (t) => {

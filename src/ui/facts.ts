@@ -5,7 +5,7 @@ import type { Carried } from "../core/carried.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { folderOf, type SkillHeader, skillOf } from "../core/skill-head.ts";
 import { isFronted, isNotAllowed, type Pausable, pausable, standOf } from "../core/standing.ts";
-import { settled, type Trigger } from "../core/trigger.ts";
+import { NEW_TRIGGER, settled, type Trigger, triggerIn } from "../core/trigger.ts";
 import { stamped } from "../words/format.ts";
 import type { Word } from "../words/index.ts";
 import { mayEdit, type Now, type With } from "./actions.ts";
@@ -285,17 +285,17 @@ function triggerRow(tools: With) {
   const fold = tools.fold<true>(change.one);
   const ask = asked((from: Trigger) => triggerAsk(tools, fold, from));
   return (now: Now): readonly (HTMLElement | null)[] => {
-    const { read, rights, words } = now;
-    const look = read.hook?.look;
-    if (!look) return [];
-    const isMine = mayEdit(now) && rights.hooks;
+    const { read, words } = now;
+    if (read.doc.kind !== "hook") return [];
+    const trigger = triggerIn(read.fields);
+    const isMine = mayEdit(now);
     const isOpen = isMine && fold.open !== null;
     return [
       row(
-        { label: words.t("agentHookRuns"), value: triggerSaid(look, words), opened: isOpen },
+        { label: words.t("agentHookRuns"), value: trigger ? triggerSaid(trigger, words) : words.t("agentHookNoTrigger"), opened: isOpen },
         isMine ? change.draw({ label: words.t("agentHookRunsChange"), expanded: isOpen }) : null,
       ),
-      ask(isOpen ? settled(look) : null, now),
+      ask(isOpen ? settled(trigger ?? NEW_TRIGGER) : null, now),
     ];
   };
 }

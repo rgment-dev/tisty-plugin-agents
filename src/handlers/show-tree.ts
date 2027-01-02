@@ -32,7 +32,7 @@ async function show(): Promise<void> {
   const opens = allows.may("ui.open");
   const makes = runs && opens;
   const adds = makes && allows.may("docs.add");
-  const read = await readSidebar(allows.has("agents.hooks"), allows.has, files);
+  const read = await readSidebar(allows.has, files);
   await draw({
     ...read,
     opens: runs && opens,

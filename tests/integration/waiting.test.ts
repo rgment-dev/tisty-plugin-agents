@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { ReviewCard } from "tisty-api";
-import { called, clashOf, count, DOC, doc, hookDoc, hookLook, offered, says, sent, type World } from "../agents.ts";
+import { hookWorld } from "../hooked.ts";
+import { called, clashOf, count, DOC, doc, hookDoc, offered, says, sent, type World } from "../agents.ts";
 import { alerted, answered, no, review, RUNS } from "../answered.ts";
 
 const APPROVE = "Approve the change";
@@ -24,7 +25,7 @@ const asks = (over: Partial<ReviewCard> = {}, world: Partial<World> = {}): Parti
 });
 const HOOK = { agent: ["global/hook/guard.ps1", "on-{computer}"], "hook-event": "before-tool", "hook-tools": "shell" };
 const overHook = (over: Partial<ReviewCard> = {}) =>
-  asks({ fields: HOOK, ...over }, { shown: hookDoc(), held: { fields: HOOK } });
+  asks({ fields: HOOK, ...over }, { shown: hookDoc(), held: { fields: HOOK }, hooked: hookWorld({ fields: HOOK }) });
 
 describe("what an assistant proposes", () => {
   it("is told with who, what changes and two buttons", async (t) => {
@@ -203,11 +204,6 @@ describe("words the person has not approved", () => {
     await says(frame, "no permission to compare");
     assert.deepEqual(called(mine, "history.compare"), []);
     assert.deepEqual(await buttons(frame), [AGREE]);
-  });
-
-  it("have no button in a hook, which no mirror keeps yet", async (t) => {
-    const { frame } = await answered(t, { shown: hookDoc(), hooked: hookLook({ state: "not-agreed" }) });
-    assert.equal(await offered(frame, AGREE), false);
   });
 
   it("has no button on a locked document", async (t) => {

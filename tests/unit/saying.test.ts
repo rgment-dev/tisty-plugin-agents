@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { HookOverride, HookTried } from "tisty-api";
+import type { HookTried } from "tisty-api";
 import { hookAgentNamed } from "../../src/core/assistants.ts";
 import { addressOf, unfronted } from "../../src/core/front.ts";
 import { latest } from "../../src/core/latest.ts";
 import { faultsOf, skillOf } from "../../src/core/skill-head.ts";
 import { type SkillUse, skillUseOf, tokensIn } from "../../src/core/skill-use.ts";
 import { copiesSaid, formatOf, noteOf, sizeOf, syncsOf } from "../../src/ui/saying/facts.ts";
-import { standsSaid, toolsNamed, triedSaid, warningsOf } from "../../src/ui/saying/hooks.ts";
+import { toolsNamed, triedSaid } from "../../src/ui/saying/hooks.ts";
 import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
 import { wordsIn } from "../../src/words/index.ts";
@@ -15,7 +15,7 @@ import { weigh } from "../../src/words/weigh.ts";
 import type { Shown } from "../shown.ts";
 import type { CardFile } from "../../src/core/card-files.ts";
 import { carriedOf, filesOf } from "../mirrored.ts";
-import { cardFile, hookLook, quietActivity, skillActivity, skillBody } from "../samples.ts";
+import { cardFile, quietActivity, skillActivity, skillBody } from "../samples.ts";
 import { doc, place, skillDoc } from "../shown.ts";
 import { review } from "../answered.ts";
 
@@ -240,45 +240,5 @@ describe("figures and refusals in words", () => {
     await Promise.all([ask(true), ask(false)]);
     await ask(true);
     assert.deepEqual(heard, ["yes", "no"]);
-  });
-});
-
-describe("a hook Tisty leaves out so as not to override the person's", () => {
-  const stands = (wouldOverride: HookOverride) => {
-    const [seat] = hookLook().places;
-    assert.ok(seat);
-    return standsSaid({ ...seat, state: "would-override", wouldOverride }, words);
-  };
-
-  for (const [why, event, said] of [
-    [
-      "settings",
-      "PreToolUse",
-      "Your ~/.factory/settings.json has hooks of your own at PreToolUse, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
-    ],
-    [
-      "legacy",
-      null,
-      "Droid reads your hooks from the old ~/.factory/hooks/hooks.json, which Tisty's would override, so move that file to ~/.factory/hooks.json and try again.",
-    ],
-    [
-      "emptied",
-      "Stop",
-      "Your ~/.factory/hooks.json leaves Stop as an empty list, so take that list out and try again.",
-    ],
-  ] as const)
-    it(`says what would be overridden and how to mend it: ${why}`, () => {
-      assert.equal(stands({ why, event }), said);
-    });
-});
-
-describe("a hook while the agents' door is closed", () => {
-  const SHUT = "The agents' door is closed, so the hook lets everything through without running";
-
-  it("is said before any other warning, and not with the door open", () => {
-    const over = { state: "registered" as const, kept: false, needs: "py" };
-    const open = warningsOf(hookLook(over), words);
-    assert.ok(open.length > 0 && !open.includes(SHUT));
-    assert.deepEqual(warningsOf(hookLook({ ...over, doorOpen: false }), words), [SHUT, ...open]);
   });
 });

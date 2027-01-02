@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { DocRead } from "tisty-api";
+import { DISTRO, hookWorld, WITH_DISTRO } from "../hooked.ts";
 import { refuses } from "../../sdk/simulated.mjs";
 import {
   docOf,
@@ -116,19 +117,18 @@ describe("trying a hook once", () => {
     });
 
   it("runs in the distro its details are of", async (t) => {
-    const distros = [{ id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true }];
     const ran = { ...TRIED, code: null, needs: "py" };
-    const { mine, frame, press } = await card(t, { shown, hooked: hookLook({ distros }), ran });
+    const { mine, frame, press } = await card(t, { shown, hooked: hookWorld({ known: WITH_DISTRO }), ran });
     await press("Verify", 1);
     await press("Try it once");
-    assert.deepEqual(asked(mine), [{ method: "agents.runHook", args: { id: DOC, distro: "{u}" } }]);
+    assert.deepEqual(asked(mine), [{ method: "agents.runHook", args: { id: DOC, distro: DISTRO.id } }]);
     await says(frame, "Nothing in Ubuntu runs a .py script");
   });
 
   it("is offered though nothing here runs it, and then says which kind of script is missing", async (t) => {
     const { frame, press } = await card(
       t,
-      { shown, hooked: hookLook({ needs: "py" }) },
+      { shown, hooked: hookWorld({ look: hookLook({ needs: "py" }) }) },
       { answers: { "agents.runHook": refuses("missing") } },
     );
     await press("Verify");

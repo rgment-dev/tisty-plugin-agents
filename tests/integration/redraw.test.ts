@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import { lookIn } from "../../sdk/simulated.mjs";
+import { hookWorld, registeredWorld } from "../hooked.ts";
 import { es } from "../../src/words/es.ts";
 import type { Shown } from "../shown.ts";
 import {
@@ -17,7 +18,6 @@ import {
   factOf,
   focused,
   hookDoc,
-  hookLook,
   offered,
   onScreen,
   outside,
@@ -290,10 +290,10 @@ describe("while something asked is on its way", () => {
   });
 
   it("goes on where it was when the button pressed is another one by then", async (t) => {
-    const one = await card(t, { shown: hookDoc(), hooked: hookLook() });
+    const one = await card(t, { shown: hookDoc(), hooked: hookWorld() });
     const { frame, world } = one;
     await tabTo(frame, "Register");
-    world.hooked = hookLook({ state: "registered" });
+    world.hooked = registeredWorld();
     await frame.page().keyboard.press("Enter");
     await becomes(() => offered(frame, "Take it out of the agents"), true);
     await becomes(() => focused(frame), "Take it out of the agents");

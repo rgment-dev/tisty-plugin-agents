@@ -4,8 +4,11 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { TreeRow } from "tisty-api";
 import { ASKS, IDLE } from "../../src/core/folder.ts";
-import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, treeOf } from "../../src/core/tree.ts";
-import { docCard, folder, hook, hookLook, row, slowActivity, state } from "../samples.ts";
+import type { Row } from "../../src/core/held.ts";
+import { seatsOf } from "../../src/core/hook-seats.ts";
+import { hookState, MOST_BYTES, MOST_LEVELS, MOST_ROWS, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
+import { registered, GIVEN as GAVE, wholeSaid } from "../hooked.ts";
+import { docCard, folder, row, slowActivity, state } from "../samples.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -60,6 +63,10 @@ const askedAnew = (all: readonly Asked[]): Asked[] =>
       : !GIVEN.includes(id) && !CARRIED.includes(id),
   );
 
+const SAID = wholeSaid({ "hook-agents": ["claude-code", "codex"] });
+const ON = registered(SAID, null, GAVE);
+const seen = (its: Row, known = ON): SeenHook => ({ row: its, seats: seatsOf(SAID, known, null), seconds: 10 });
+
 const KINDS = ["rule", "skill", "hook"] as const;
 const THEIRS = [
   row("their-rule", { everyone: false }),
@@ -79,7 +86,7 @@ const full = (own: Seen["own"] = "on", idleFirst = false) =>
       ),
       ...THEIRS,
     ],
-    hooks: [{ hook: hook("guard"), look: hookLook({ state: "registered" }) }],
+    hooks: [seen(row("guard", { kind: "hook" }))],
     folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine"), folder("theirs", "root")],
     docs: [
       ...KINDS.flatMap((kind) =>
@@ -112,13 +119,13 @@ describe("what the manifest declares", () => {
     assert.deepStrictEqual([...new Set(sections)].sort(), ids(tree.sections).sort());
     assert.deepStrictEqual([...new Set(actions)].sort(), ids(tree.actions).sort());
     assert.deepStrictEqual([...new Set(notes)].sort(), ids(tree.notes).sort());
-    const seen = { hook: hook("h"), look: hookLook({ state: "registered" }) };
+    const one = seen(row("h", { kind: "hook" }));
     const states = [
-      hookState(seen),
-      hookState({ ...seen, counted: slowActivity() }),
-      hookState({ ...seen, look: null }),
-      hookState({ ...seen, look: hookLook({ state: "waiting" }) }),
-      hookState({ ...seen, hook: hook("h", { state: "away" }) }),
+      hookState(one),
+      hookState({ ...one, counted: slowActivity() }),
+      hookState({ ...one, seats: null }),
+      hookState(seen(row("h"), GAVE)),
+      hookState({ ...one, seats: seatsOf({ ...SAID, trigger: null }, GAVE, null) }),
       ...(["on", "asks", "off"] as const).flatMap((own) =>
         every(full(own)).flatMap((one) => (one.kind === "action" && one.state ? [one.state] : [])),
       ),

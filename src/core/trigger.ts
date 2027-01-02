@@ -25,6 +25,9 @@ export interface Trigger {
   readonly agents: readonly string[];
 }
 
+/** What a hook whose header says none is offered. */
+export const NEW_TRIGGER: Trigger = { event: "before-tool", tools: "any", timeoutSeconds: SECONDS, agents: [] };
+
 export const triggerFits = ({ agents, timeoutSeconds }: Trigger): boolean =>
   agents.length > 0 &&
   Number.isInteger(timeoutSeconds) &&

@@ -81,9 +81,19 @@
       "why": "Bring to your documents what changes in your assistants' files, once you say yes."
     },
     {
+      "id": "processes.keep",
+      "required": false,
+      "why": "Ask you to approve the script of each hook, and tell you where it runs."
+    },
+    {
+      "id": "mirror.runnable",
+      "required": false,
+      "why": "Put the line that runs each hook you approve in your assistants' files, and take it out."
+    },
+    {
       "id": "agents.hooks",
       "required": false,
-      "why": "Bring hooks, register them in your assistants' files, and take them out. Runs one here when you try it, and deletes or restores your entry."
+      "why": "Bring the hooks you already have, run one when you try it, and delete or restore its own entry."
     },
     {
       "id": "activity.read",
