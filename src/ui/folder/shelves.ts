@@ -41,7 +41,7 @@ function shelf({ act, redraw }: FolderWith) {
   let isWhole = false;
   const title = made("h2");
   const awaits = made("small");
-  const bring = button("link", () => act.openImport());
+  const bring = button("link", () => act.openBring());
   const head = made("div", { className: "shelf-head" });
   const papers = each(
     ({ id, kind }: Paper) => `${id}:${kind}`,

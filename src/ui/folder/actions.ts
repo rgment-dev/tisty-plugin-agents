@@ -2,6 +2,7 @@ import type { AgentWhom, ReviewCard, ReviewLeaning } from "tisty-api";
 import type { Asked } from "../../core/asking.ts";
 import type { Plan } from "../../core/card.ts";
 import type { Asks, Awaited, FolderRead, FoundHook, NewHook, NewSkill } from "../../core/folder.ts";
+import type { Offered } from "../../core/spots.ts";
 import type { Speech } from "../../words/index.ts";
 
 /** What the person can do in the page of the folder. What asks them says whether it was done. */
@@ -9,15 +10,19 @@ export interface FolderActions {
   retry(): void;
   ask(what: Asks | null): void;
   openDoc(id: string): void;
-  openImport(): void;
+  /** Opens the window to bring files, once the person lets some folder be looked in. */
+  openBring(): void;
+  /** Has the person let the other folders they gave be looked in. */
+  letRead(): void;
+  bring(chosen: readonly Offered[]): void;
   /** Looks for what is new in the files of the assistants; where it may not bring them, it only keeps them up. */
   lookAgain(): void;
   openSettings(): void;
   makeSkill(asked: NewSkill, everyone: boolean): Promise<boolean>;
   makeHook(asked: NewHook): Promise<boolean>;
   bringHook(key: string): Promise<boolean>;
-  /** Looks at the files again and writes what is missing; the first time, Tisty asks before it does. */
-  runSync(): void;
+  /** Has Tisty keep the files of the assistants, and then offers to bring the ones there are. */
+  startUp(): void;
   setSync(on: boolean, agent?: string): void;
   /** Has the person give the folder of another assistant. */
   addAssistant(): void;
@@ -31,6 +36,12 @@ export interface FolderActions {
   seeProposed(): void;
   /** Thinks of whom the skill to make is for. */
   choose(name: string, to: AgentWhom): void;
+}
+
+/** A file that did not come in. */
+export interface NotIn {
+  readonly name: string;
+  readonly why: string;
 }
 
 export interface FolderRights {
@@ -59,6 +70,9 @@ export interface FolderNow {
   readonly plan: Asked<Plan> | null;
   /** The hooks already in the files of the assistants, or null until they are read. */
   readonly found: readonly FoundHook[] | null;
+  /** Whether the files of the assistants were looked for since the window to bring them opened. */
+  readonly isLooked: boolean;
+  readonly left: readonly NotIn[];
   /** Why what the assistants propose could not be read, or null. */
   readonly proposalsUnread: string | null;
   /** Why the last thing was not done, or null. */

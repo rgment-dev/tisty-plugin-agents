@@ -5,7 +5,7 @@ import type { Frame } from "playwright-core";
 import type { Activity, AgentDoc, AgentLine, DocRead, FolderCard, HookLook, PlaceCard, ReviewCard, TistyMethods } from "tisty-api";
 import { clashOf, copiesIn, mirroredOf, runsOf } from "./mirrored.ts";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
-import { activityBy, DOC, doc, hookLook, quietActivity, row } from "./samples.ts";
+import { activityBy, DOC, doc, fileCard, hookLook, quietActivity, row } from "./samples.ts";
 
 export * from "./samples.ts";
 export { clashOf };
@@ -96,6 +96,31 @@ export const given = (name: string): PlaceCard => ({
   once: false,
   suggested: `{home}/.${name}`,
 });
+
+/** The same, that the person lets be looked in too. */
+export const readable = (name: string): PlaceCard => ({ ...given(name), uses: ["out", "obeyed", "in", "read"] });
+
+/** Those files, each in a folder that may be read, with what it says. */
+export const filesIn = (told: Readonly<Record<string, string>>): Answers => {
+  const all = Object.entries(told).map(([at, text]) => {
+    const [place] = at.split("/", 1);
+    return { of: { place, file: at.slice(place.length + 1) }, text };
+  });
+  const under = (place: string | undefined, file: string) => (one: (typeof all)[number]) =>
+    one.of.place === place && (one.of.file === file || one.of.file.startsWith(`${file}/`));
+  return {
+    "places.list": { items: [...new Set(all.map(({ of }) => of.place))].map(readable), next: null },
+    "files.list": ({ of: { place, file = "" } }) => ({
+      items: all.filter(under(place, file)).map(({ of, text }) => fileCard(of.place, of.file, { bytes: text.length })),
+      next: null,
+    }),
+    "files.read": ({ of, form }) => {
+      const text = all.find(under(of.place, of.file ?? ""))?.text ?? "";
+      const content = form === "bytes" ? ({ form, bytes: Buffer.from(text).toString("base64") } as const) : ({ form: "text", text } as const);
+      return { of, content, next: null, print: "f1", unchecked: false, veiled: text.includes("SECRET") ? 1 : 0 };
+    },
+  };
+};
 
 export const places = (...names: readonly string[]) => ({ items: names.map(given), next: null });
 

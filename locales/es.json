@@ -18,7 +18,7 @@
     "agents.hooks": "Traer hooks, registrarlos en los archivos de tus asistentes y quitarlos. Ejecuta uno aquí si lo pruebas, y borra o repone tu entrada.",
     "activity.read": "Mostrar cuánto se usan tus skills y hooks, cuánto tardan tus hooks y qué tan bien corren.",
     "store.own": "Recordar desde cuándo quieres contar las llamadas de cada hook, y qué skills dejas como están.",
-    "agents.import": "Ofrecerte traer los archivos que tus asistentes ya tienen y que todavía no están en la carpeta AGENTS.",
+    "files.read": "Buscar en las carpetas que elijas las reglas, skills y memoria que tus asistentes ya tienen, y traer a la carpeta AGENTS las que marques.",
     "platform.wsl": "Mostrar tus hooks en los asistentes que usas dentro de WSL, y registrarlos, quitarlos o ejecutarlos allí cuando lo pides. Para eso enciende una distribución que estaba detenida.",
     "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills, hooks y memoria, y mostrar la página que ves al abrirla.",
     "ui.cards": "Mostrar sobre cada archivo a quién llega y qué puedes hacer con él.",

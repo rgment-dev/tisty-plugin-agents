@@ -1,20 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { activityBy, becomes, called, doc, folder, gave, row, sent, skillActivity, state } from "../agents.ts";
+import { activityBy, becomes, called, doc, filesIn, folder, gave, row, sent, skillActivity, state } from "../agents.ts";
+import { SYNCED_PLACES } from "../../src/core/suggested.ts";
 import { mirroredOf } from "../mirrored.ts";
 import { shown, sidebar, told } from "../sidebar.ts";
 
 const asks = [
   ["sync-all", undefined, "mirror.pause", { paused: false }],
   ["sync-stop", undefined, "mirror.pause", { paused: true }],
-  ["look-again", undefined, "agents.openImport", { again: true }],
-  ["import", undefined, "agents.openImport", {}],
+  ["look-again", undefined, "ui.open", { kind: "page", id: "bring-new" }],
+  ["import", undefined, "ui.open", { kind: "page", id: "bring" }],
   ["agent-pause", "claude", "mirror.pause", { paused: true, place: "claude" }],
   ["agent-resume", "claude", "mirror.pause", { paused: false, place: "claude" }],
 ] as const;
 
-const kept = { "mirror.list": { items: mirroredOf(doc()), next: null } };
+const kept = {
+  "mirror.list": { items: mirroredOf(doc()), next: null },
+  ...filesIn({ "claude/rules/plain.md": "Be brief\n" }),
+};
 
 describe("the menu of the folder", () => {
   for (const [command, agent, method, args] of asks) {
@@ -33,17 +37,31 @@ describe("the menu of the folder", () => {
   }
 
   it("only keeps the files up on looking again where it may not bring any", async (t) => {
-    const { mine, run } = await sidebar(t, { answers: kept, without: ["agents.import"] });
+    const { mine, run } = await sidebar(t, { answers: kept, without: ["files.read"] });
     await run("look-again");
     assert.deepEqual(sent(mine, "mirror.run"), [{}]);
-    assert.deepEqual(called(mine, "agents.openImport"), []);
+    assert.deepEqual(called(mine, "ui.open"), []);
+  });
+
+  it("has them let a folder be looked in before it opens, and opens nothing on a no", async (t) => {
+    const asked = [{ kind: "folder", uses: ["read"], suggest: [{ place: "claude", at: SYNCED_PLACES[0].at }] }];
+    const gives = (answer: "done" | "declined") => ({ ...gave("claude"), "places.ask": { answer, items: [] } });
+    const { mine, run } = await sidebar(t, { answers: gives("done") });
+    await run("import");
+    assert.deepEqual(sent(mine, "places.ask"), asked);
+    assert.deepEqual(sent(mine, "ui.open"), [{ kind: "page", id: "bring" }]);
+    const shut = await sidebar(t, { answers: gives("declined") });
+    await shut.run("import");
+    assert.deepEqual(called(shut.mine, "ui.open"), []);
   });
 
   it("hides what brings files where that is not allowed, and only there", async (t) => {
-    const shut = await sidebar(t, { without: ["agents.import"] });
-    assert.deepEqual(sent(shut.mine, "ui.setItems"), [
-      { items: [{ kind: "bar", id: "import", hidden: true }] },
-    ]);
+    for (const lacked of ["files.read", "ui.open", "docs.add"]) {
+      const shut = await sidebar(t, { without: [lacked] });
+      assert.deepEqual(sent(shut.mine, "ui.setItems"), [
+        { items: [{ kind: "bar", id: "import", hidden: true }] },
+      ]);
+    }
     const { mine } = await sidebar(t);
     assert.deepEqual(called(mine, "ui.setItems"), []);
   });
@@ -57,7 +75,7 @@ describe("the menu of the folder", () => {
     };
     const syncs = ["sync-all", "sync-stop", "agent-pause", "agent-resume"];
     assert.deepEqual(await hidden(["mirror.out"]), syncs);
-    assert.deepEqual(await hidden(["mirror.out", "agents.import"]), [
+    assert.deepEqual(await hidden(["mirror.out", "files.read"]), [
       "import",
       "look-again",
       ...syncs,
@@ -67,7 +85,7 @@ describe("the menu of the folder", () => {
 
   it("says why it could not look again where it may not bring any", async (t) => {
     const { mine, run } = await sidebar(t, {
-      without: ["agents.import"],
+      without: ["files.read"],
       answers: { ...kept, "mirror.run": refuses("denied") },
     });
     assert.equal((await run("look-again")).refused?.message, "denied");
@@ -76,7 +94,7 @@ describe("the menu of the folder", () => {
 
   it("tells the rows all the same when Tisty does not let it hide that", async (t) => {
     const { mine } = await sidebar(t, {
-      without: ["agents.import"],
+      without: ["files.read"],
       answers: { "ui.setItems": refuses("denied") },
     });
     assert.equal(called(mine, "ui.setItems")[0]?.refused, "denied");
@@ -104,14 +122,13 @@ const waits = {
     next: null,
   },
   "activity.get": activityBy(() => skillActivity(0)),
-  "agents.getWaiting": { files: null, fresh: 0, memories: ["claude"] },
-  ...gave("claude"),
+  ...filesIn({ "claude/projects/one/memory/likes.md": "Tabs\n" }),
   "store.getAll": ({ key = "" }: { key?: string }) => ({
     items: key === "left-short" ? [{ key, of: { doc: "old" }, value: true, synced: false }] : [],
     next: null,
   }),
   "docs.listFolders": {
-    items: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
+    items: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine", "Claude")],
     next: null,
   },
 };
@@ -140,7 +157,7 @@ describe("the rows that lead somewhere", () => {
       answers: {
         ...waits,
         "activity.get": no,
-        "agents.getWaiting": no,
+        "files.list": no,
         "places.list": no,
       },
     });
@@ -150,7 +167,7 @@ describe("the rows that lead somewhere", () => {
   });
 
   it("offer nothing that could not be opened or brought", async (t) => {
-    const { mine } = await sidebar(t, { answers: waits, without: ["ui.open", "agents.import"] });
+    const { mine } = await sidebar(t, { answers: waits, without: ["ui.open"] });
     const rows = JSON.stringify(told(mine).at(-1)).match(/"kind":"action","id":"[^"]+"/g);
     assert.deepEqual(rows, ['"kind":"action","id":"skills-idle"']);
   });

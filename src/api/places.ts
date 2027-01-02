@@ -6,6 +6,7 @@ import type { Mirrored } from "../core/mirrors.ts";
 import { copiesOfSkill, type SkillCopy } from "../core/skill-copies.ts";
 import { wholeSkill } from "../core/skill-folders.ts";
 import { ended } from "../core/settling.ts";
+import { unreadIn } from "../core/spots.ts";
 import { SYNCED_PLACES } from "../core/suggested.ts";
 import { agentRows, agentsState } from "./agents.ts";
 import { applyHere, pauseMirrors, type Round, runMirrors, takeOutHere } from "./mirrors.ts";
@@ -17,6 +18,10 @@ type Has = (permission: string) => boolean;
 /** The folders the person gave the plugin. */
 export const placesGiven = async (): Promise<readonly PlaceCard[]> =>
   (await call("places.list", {})).items;
+
+/** Has the person let the folders they gave be read, or the ones of any assistant when they gave none. */
+export const letRead = (places: readonly PlaceCard[]) =>
+  call("places.ask", { kind: "folder", uses: ["read"], suggest: unreadIn(places) });
 
 /** What would change in each folder if a skill were for someone else, or were made for them. */
 export const skillCopies = async (name: string, to: AgentWhom, from?: AgentWhom): Promise<readonly SkillCopy[]> =>
@@ -35,7 +40,12 @@ export async function keepInStep(has: Has): Promise<{ readonly answer: Answer }>
   const led = ledHere().catch((): readonly string[] => []);
   const { answer, items } = await call("places.ask", {
     kind: "folder",
-    uses: ["out", "obeyed", ...(has("mirror.in") ? (["in"] as const) : [])],
+    uses: [
+      "out",
+      "obeyed",
+      ...(has("mirror.in") ? (["in"] as const) : []),
+      ...(has("files.read") ? (["read"] as const) : []),
+    ],
     suggest: SYNCED_PLACES,
   });
   const given = new Set(items.flatMap(({ place, state }) => (state === "ready" ? [place] : [])));

@@ -23,8 +23,5 @@ export const setHook = (id: string, on: boolean, distro?: string) =>
   call("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   call("agents.runHook", distro ? { id, distro } : { id });
-/** Opens Tisty's window to bring files: looking again, with what is new already marked. */
-export const openImport = () => call("agents.openImport", {});
-export const lookAgain = () => call("agents.openImport", { again: true });
 export const setHookEntry = (id: string, { agent, path }: HookEntry, what: EntryTurn) =>
   call("agents.setHookEntry", { id, agent, path, do: what });

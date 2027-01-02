@@ -1,5 +1,6 @@
 import { Refused } from "../../sdk/bridge.ts";
 import { oneAtATime } from "../../sdk/line.ts";
+import { filesOfAssistants } from "../api/files.ts";
 import { allowed } from "../api/permissions.ts";
 import { drawTree, readSidebar } from "../api/sidebar.ts";
 import type { Seen } from "../core/tree.ts";
@@ -9,6 +10,10 @@ const BETWEEN_MS = 300;
 
 /** What the person gave the plugin, for its sidebar and its commands. */
 export const allows = allowed(() => showTree());
+
+/** Whether it may offer the files of the assistants: to look for them, to show them and to make them documents. */
+export const mayBring = () => (["files.read", "ui.open", "docs.add"] as const).every(allows.may);
+const files = filesOfAssistants();
 
 let last: Omit<Seen, "idleFirst"> | null = null;
 let idleFirst = false;
@@ -27,11 +32,11 @@ async function show(): Promise<void> {
   const opens = allows.may("ui.open");
   const makes = runs && opens;
   const adds = makes && allows.may("docs.add");
-  const read = await readSidebar(allows.has("agents.hooks"), allows.has);
+  const read = await readSidebar(allows.has("agents.hooks"), allows.has, files);
   await draw({
     ...read,
     opens: runs && opens,
-    brings: runs && allows.may("agents.import"),
+    brings: runs && mayBring(),
     makes: { rules: runs && allows.may("docs.add"), skills: adds, hooks: adds || (makes && allows.may("agents.hooks")) },
     forAll: wordsIn(document.documentElement.lang).t("agentForAll"),
   });

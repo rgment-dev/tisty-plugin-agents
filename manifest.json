@@ -97,9 +97,9 @@
       "why": "Remember from when you want the calls of each hook counted, and which skills you leave as they are."
     },
     {
-      "id": "agents.import",
+      "id": "files.read",
       "required": false,
-      "why": "Offer to bring the files your assistants already have that are not in the AGENTS folder yet."
+      "why": "Look in the folders you choose for the rules, skills and memory your assistants already have, and bring the ones you pick to the AGENTS folder."
     },
     {
       "id": "platform.wsl",
@@ -281,7 +281,7 @@
         "root": "agents",
         "folder": { "title": "Agents" },
         "page": "folder.html",
-        "opens": ["skill", "skill-here", "hook", "found", "short", "idle"],
+        "opens": ["skill", "skill-here", "hook", "found", "short", "bring", "bring-new", "idle"],
         "hides": ["new-folder", "rename", "move", "pack"],
         "sections": [
           {
